@@ -37,7 +37,7 @@
 	aria-label="Поиск по порталу"
 	aria-keyshortcuts="Control+K Meta+K"
 	aria-haspopup="dialog"
-	class="w-9.5 gap-2 px-0 lg:w-52 lg:justify-start lg:px-4 lg:font-normal lg:text-fg-faint"
+	class="w-9.5 gap-2 px-0 transition-colors lg:w-52 lg:justify-start lg:px-4 lg:font-normal lg:text-fg-faint"
 	onclick={() => (open = true)}
 >
 	<SearchIcon />
