@@ -144,6 +144,25 @@ export class PayrollStaffRepository extends BaseRepository<typeof staff> {
 		}
 	}
 
+	activeCrmStaffIds(tx?: Tx): number[] {
+		return this.db(tx)
+			.select({ id: staff.id })
+			.from(staff)
+			.innerJoin(users, eq(users.id, staff.userId))
+			.where(
+				and(
+					eq(staff.isActive, true),
+					isNull(staff.firedAt),
+					eq(users.scope, 'crm'),
+					eq(users.isActive, true),
+					eq(users.isServiceAdmin, false),
+					isNull(users.deletedAt)
+				)
+			)
+			.all()
+			.map(({ id }) => id);
+	}
+
 	userChoices(): { id: number; fullName: string }[] {
 		return this.db()
 			.select({ id: users.id, fullName: users.fullName })

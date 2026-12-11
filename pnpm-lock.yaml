@@ -29,6 +29,9 @@ importers:
       pino:
         specifier: ^10.3.1
         version: 10.3.1
+      svelte-dnd-action:
+        specifier: 0.9.81
+        version: 0.9.81(svelte@5.56.10(@typescript-eslint/types@8.67.0))
       tsx:
         specifier: ^4.23.12
         version: 4.23.12
@@ -2616,6 +2619,11 @@ packages:
       svelte: ^4.0.0 || ^5.0.0-next.0
       typescript: ^5.0.0 || ^6.0.0
 
+  svelte-dnd-action@0.9.81:
+    resolution: {integrity: sha512-MYRwG5s+G7c+I3VWAkLGbb+X2laHsU+qo2MdNwZd2mCT+PkgReTr9I8yKaF5HVkykRddPWJiUfiTa7jJ3/58pA==}
+    peerDependencies:
+      svelte: '>=3.23.0 || ^5.0.0-next.0'
+
   svelte-eslint-parser@1.8.1:
     resolution: {integrity: sha512-5zgKBqAf6V8Jyrmr1jViksyG4NKT8NheYwkdxRaMRDAqpGWi9wR8ktcGrAZbfMn/PHUp1BWzAp0cYQECkWuAMA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0, pnpm: 10.34.5}
@@ -4921,6 +4929,10 @@ snapshots:
       typescript: 5.9.3
     transitivePeerDependencies:
       - picomatch
+
+  svelte-dnd-action@0.9.81(svelte@5.56.10(@typescript-eslint/types@8.67.0)):
+    dependencies:
+      svelte: 5.56.10(@typescript-eslint/types@8.67.0)
 
   svelte-eslint-parser@1.8.1(svelte@5.56.10(@typescript-eslint/types@8.67.0)):
     dependencies:

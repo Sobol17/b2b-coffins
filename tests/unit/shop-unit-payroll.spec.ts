@@ -6,11 +6,19 @@ import { ConflictError, ForbiddenError } from '../../src/lib/server/core/errors'
 import { ShopService } from '../../src/lib/server/crm-shop/shop.service';
 import { ShopTaskService } from '../../src/lib/server/crm-shop/shop-task.service';
 import { WorkDayConfirmService } from '../../src/lib/server/crm-payroll/work-day-confirm.service';
+import { WorkDayService } from '../../src/lib/server/crm-payroll/work-day.service';
 import { PayrollCloseService } from '../../src/lib/server/crm-payroll/payroll-close.service';
 import { PayrollWeekService } from '../../src/lib/server/crm-payroll/payroll-week.service';
 import { CrmRequestItemsService } from '../../src/lib/server/crm-request/crm-request-items.service';
-import { auditLog, shopUnitWorks, workEntries, workTypes } from '../../src/lib/server/db/schema';
-import { insertStaff } from './helpers/crm-payroll';
+import {
+	auditLog,
+	shopUnitWorks,
+	staff,
+	users,
+	workEntries,
+	workTypes
+} from '../../src/lib/server/db/schema';
+import { calendarAt, insertStaff } from './helpers/crm-payroll';
 import {
 	db,
 	world,
@@ -29,6 +37,76 @@ import {
 beforeEach(resetUnitPayroll);
 
 describe('one physical unit at a station', () => {
+	it('keeps new self-marks after leaving and saving, without treating old manual marks as new', () => {
+		const presence = new ShopAttendanceService(world.actors.carpenter, calendar());
+		const legacyId = insertStaff('Старая ручная отметка');
+		const day = days();
+		presence.mark(false);
+		day.save({ date: DAY, staffIds: [legacyId], entries: [] });
+		expect(day.attendanceFormStaffIds(DAY)).toEqual([]);
+
+		presence.mark(true);
+		presence.mark(true);
+		presence.mark(false);
+		const carpenterId = staffOf(world.ids.carpenter);
+		expect(day.attendanceFormStaffIds(DAY)).toEqual([carpenterId]);
+		expect(() =>
+			day.save(
+				{ date: DAY, staffIds: [legacyId], carpenterStaffIds: [legacyId], entries: [] },
+				undefined,
+				{ useRecordedAttendance: true }
+			)
+		).toThrow('только отметившихся в цехе');
+
+		day.save(
+			{ date: DAY, staffIds: [], carpenterStaffIds: [carpenterId], entries: [] },
+			undefined,
+			{ useRecordedAttendance: true }
+		);
+		expect(day.attendanceFormStaffIds(DAY)).toEqual([carpenterId]);
+		expect(day.get(DAY).staff).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ id: legacyId, present: true, selfMarked: false }),
+				expect.objectContaining({ id: carpenterId, present: true, selfMarked: true })
+			])
+		);
+	});
+
+	it('records attendance by CRM account when older staff records have the same name', () => {
+		const actor = world.actors.carpenter;
+		const account = db
+			.select({ name: users.fullName })
+			.from(users)
+			.where(eq(users.id, actor.userId))
+			.get()!;
+		const first = insertStaff(account.name);
+		const second = insertStaff(account.name);
+		const presence = new ShopAttendanceService(actor, calendar());
+		presence.mark(false);
+		presence.mark(true);
+
+		expect(days().attendanceFormStaffIds(DAY)).toEqual([staffOf(actor.userId)]);
+		expect(
+			db.select({ userId: staff.userId }).from(staff).where(eq(staff.id, first)).get()
+		).toEqual({ userId: null });
+		expect(
+			db.select({ userId: staff.userId }).from(staff).where(eq(staff.id, second)).get()
+		).toEqual({ userId: null });
+	});
+
+	it('preserves a historical carpenter crew before its first confirmation', () => {
+		const legacyId = insertStaff('Столяр прежней бригады');
+		const day = days();
+		day.save({ date: DAY, staffIds: [legacyId], carpenterStaffIds: [legacyId], entries: [] });
+		expect(day.attendanceFormStaffIds(DAY)).toEqual([legacyId]);
+
+		day.save({ date: DAY, staffIds: [], carpenterStaffIds: [legacyId], entries: [] }, undefined, {
+			useRecordedAttendance: true
+		});
+		expect(day.get(DAY).carpenterStaffIds).toEqual([legacyId]);
+		expect(day.get(DAY).carpenterLocked).toBe(false);
+	});
+
 	it('requires a presence mark and keeps the selected carpenters after the shift ends', () => {
 		const attendance = new ShopAttendanceService(world.actors.carpenter);
 		const row = job('carpenter', 2);
@@ -142,6 +220,49 @@ describe('one physical unit at a station', () => {
 });
 
 describe('automatic earnings and daily confirmation', () => {
+	it('offers the recorded performer of a past pending job without converting them into a self-mark', () => {
+		const row = job();
+		const item = row.units[0]!.id;
+		units().take(item);
+		units().complete(item);
+		db.update(shopUnitWorks)
+			.set({ workDate: new Date(calendar().instantOf(DAY).getTime() + 5 * 3600_000) })
+			.where(eq(shopUnitWorks.unitId, item))
+			.run();
+		const own = staffOf(world.ids.carpenter);
+		const stranger = insertStaff('Другой сотрудник');
+		const nextDay = calendarAt('2026-10-12T15:00:00Z');
+		const day = new WorkDayService(world.actors.manager, nextDay);
+		const confirmation = new WorkDayConfirmService(world.actors.manager, nextDay);
+
+		expect(
+			new PayrollWeekService(world.actors.manager, nextDay).week(DAY).days.at(-1)?.pendingCount
+		).toBe(1);
+		expect(() => new PayrollCloseService(world.actors.manager, nextDay).close(DAY)).toThrow(
+			'Сначала подтвердите все выполненные работы недели'
+		);
+		expect(days().attendanceFormStaffIds(DAY)).toEqual([]);
+		expect(day.attendanceFormStaffIds(DAY)).toEqual([own]);
+		expect(() =>
+			day.save({ date: DAY, staffIds: [], carpenterStaffIds: [stranger], entries: [] }, undefined, {
+				useRecordedAttendance: true
+			})
+		).toThrow('только отметившихся в цехе');
+		confirmation.confirm(
+			DAY,
+			{ date: DAY, staffIds: [own], carpenterStaffIds: [own], entries: [] },
+			{
+				useRecordedAttendance: true
+			}
+		);
+		expect(day.get(DAY)).toMatchObject({
+			pendingCount: 0,
+			carpenterStaffIds: [own],
+			autoEntries: [{ staffIds: [own] }]
+		});
+		expect(day.get(DAY).staff.find((person) => person.id === own)?.selfMarked).toBe(false);
+	});
+
 	it('rounds the pending increment together with work already confirmed for the day', () => {
 		db.update(workTypes).set({ rateMinor: 10_000 }).run();
 		const row = job('carpenter', 3);

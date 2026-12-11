@@ -13,7 +13,7 @@ import {
 	requests
 } from '../../src/lib/server/db/schema';
 import { enterRequest } from './crm-flow';
-import { ACCOUNTS, login, pickRowAction } from './fixtures';
+import { ACCOUNTS, login, pickRowAction, recordShopAttendance } from './fixtures';
 import { e2eDb, emptyShelf } from './transitions';
 
 const db = e2eDb();
@@ -65,23 +65,21 @@ test('a worker claims one piece and the manager confirms and pays the earned sha
 			.run();
 	const account = db.select().from(users).where(eq(users.email, ACCOUNTS.carpenter.email)).get()!;
 	const own = db.select().from(staff).where(eq(staff.userId, account.id)).get()!;
-	const other = db
-		.insert(staff)
-		.values({ fullName: `E2E Второй столяр ${Date.now()}`, position: 'Столяр' })
-		.returning()
+	const otherAccount = db
+		.select()
+		.from(users)
+		.where(eq(users.email, ACCOUNTS.grinder.email))
 		.get()!;
+	const other = db.select().from(staff).where(eq(staff.userId, otherAccount.id)).get()!;
+	await recordShopAttendance(page, 'grinder');
+	await page.context().clearCookies();
+	await login(page, 'manager');
 	await page.goto('/crm/payroll');
 	await page.getByTestId('mark-today').click();
 	await expect(page).toHaveURL(/\/crm\/payroll\/day\/\d{4}-\d{2}-\d{2}$/);
 	const dayPath = new URL(page.url()).pathname;
-	await page.context().clearCookies();
-	await login(page, 'carpenter');
+	await recordShopAttendance(page, 'carpenter');
 	await page.goto(`/crm/shop?q=${encodeURIComponent(number)}`);
-	const presence = page.getByRole('button', { name: 'Я на работе', exact: true });
-	if (await presence.isVisible()) {
-		await presence.click();
-		await expect(page.getByRole('button', { name: 'Я закончил работу' })).toBeVisible();
-	}
 	await page.getByTestId('shop-task').filter({ hasText: number }).click();
 	await expect(page.getByTestId('shop-task-number')).toHaveText(number);
 	const visitPath = new URL(page.url()).pathname;
@@ -112,10 +110,6 @@ test('a worker claims one piece and the manager confirms and pays the earned sha
 	await page.getByTestId('week-pending').getByRole('link').click();
 	await expect(page).toHaveURL(new RegExp(dayPath + '$'));
 	for (const worker of [own, other]) {
-		await page
-			.getByTestId('day-staff')
-			.getByRole('checkbox', { name: new RegExp(worker.fullName) })
-			.check();
 		await page
 			.getByTestId('day-carpenters')
 			.getByRole('checkbox', { name: worker.fullName, exact: true })

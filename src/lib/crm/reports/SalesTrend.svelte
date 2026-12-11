@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { roubles } from '$lib/crm/payroll/labels';
-	import { SALES_BUCKET_TITLE } from '$lib/crm/reports/labels';
 	import { Card } from '$lib/ui';
-	import * as Table from '$lib/ui/base/table/index.js';
 	import type { DashboardDto } from '$lib/types/crm-reports';
 	import { formatDate } from '$lib/utils/format';
 
 	let { trend }: { trend: DashboardDto['salesTrend'] } = $props();
+
+	let hovered = $state<string | undefined>();
+	let focused = $state<string | undefined>();
+	const active = $derived(trend.rows.find((row) => row.bucketFrom === (hovered ?? focused)));
 
 	const date = (day: string) => formatDate(`${day}T00:00:00Z`);
 	const period = (from: string, to: string) =>
@@ -48,10 +50,9 @@
 	<Card.Content class="flex flex-col gap-4">
 		{#if hasSales}
 			<div
-				aria-hidden="true"
 				class="grid grid-cols-[auto_minmax(0,1fr)] items-stretch gap-x-3 gap-y-2 text-xs text-muted-foreground"
 			>
-				<div class="flex flex-col justify-between pb-px text-right tabular-nums">
+				<div aria-hidden="true" class="flex flex-col justify-between pb-px text-right tabular-nums">
 					<span>{roubles(peak)}</span>
 					<span>{roubles(Math.round(peak / 2))}</span>
 					<span>0 ₽</span>
@@ -66,8 +67,39 @@
 						class="absolute inset-0 bg-primary"
 						style:clip-path={`polygon(${top}, ${bottom})`}
 					></div>
+					<div class="absolute inset-0 flex">
+						{#each trend.rows as row, index (row.bucketFrom)}
+							<button
+								type="button"
+								aria-label={`${period(row.bucketFrom, row.bucketTo)}, ${roubles(row.totalMinor)}`}
+								class={[
+									'border-r border-transparent focus-visible:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary/50',
+									trend.rows.length > 1 && (index === 0 || index === trend.rows.length - 1)
+										? 'flex-[0.5]'
+										: 'flex-1'
+								]}
+								onfocus={() => (focused = row.bucketFrom)}
+								onblur={() => (focused = undefined)}
+								onpointerenter={() => (hovered = row.bucketFrom)}
+								onpointerleave={() => (hovered = undefined)}
+								onclick={() => (focused = row.bucketFrom)}
+							></button>
+						{/each}
+					</div>
+					{#if active}
+						<p
+							aria-hidden="true"
+							data-testid="sales-trend-value"
+							class="pointer-events-none absolute start-2 top-2 rounded-md border border-border bg-popover px-3 py-1.5 text-popover-foreground shadow-sm"
+						>
+							{period(active.bucketFrom, active.bucketTo)} · {roubles(active.totalMinor)}
+						</p>
+					{/if}
 				</div>
-				<div class="relative col-start-2 flex justify-between gap-2 tabular-nums">
+				<div
+					aria-hidden="true"
+					class="relative col-start-2 flex justify-between gap-2 tabular-nums"
+				>
 					{#if first}<span>{date(first.bucketFrom)}</span>{/if}
 					{#if middle > 0 && middleRow}
 						<span
@@ -79,28 +111,6 @@
 					{#if last && last !== first}<span>{date(last.bucketFrom)}</span>{/if}
 				</div>
 			</div>
-			<details class="rounded-md border border-border px-3 py-2 text-sm">
-				<summary
-					class="rounded-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					>Данные графика</summary
-				>
-				<Table.Root class="mt-2" aria-label="Продажи по периодам">
-					<Table.Header>
-						<Table.Row>
-							<Table.Head>{SALES_BUCKET_TITLE[trend.bucket]}</Table.Head>
-							<Table.Head class="text-right">Продажи</Table.Head>
-						</Table.Row>
-					</Table.Header>
-					<Table.Body>
-						{#each trend.rows as row (row.bucketFrom)}
-							<Table.Row>
-								<Table.Cell>{period(row.bucketFrom, row.bucketTo)}</Table.Cell>
-								<Table.Cell class="text-right tabular-nums">{roubles(row.totalMinor)}</Table.Cell>
-							</Table.Row>
-						{/each}
-					</Table.Body>
-				</Table.Root>
-			</details>
 		{:else}
 			<p
 				class="rounded-md border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground"

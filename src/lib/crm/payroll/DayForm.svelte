@@ -6,15 +6,9 @@
 	import { draftsOf, previewOf, rateOf, setCrewMember } from './day-draft';
 	import { roubles, workTitle } from './labels';
 
-	/*
-	 * The whole day in one form: tick who came, then add each work with its quantity and the
-	 * people who did it (tech.md v1.55). A work is split among its crew only.
-	 */
 	let { day }: { day: WorkDayDto } = $props();
 
 	// The page re-creates the form when the day reloads, so the props seed the state once.
-	// svelte-ignore state_referenced_locally
-	let people = $state(day.staff.map((row) => ({ ...row })));
 	// svelte-ignore state_referenced_locally
 	let drafts = $state(draftsOf(day));
 	// svelte-ignore state_referenced_locally
@@ -29,7 +23,25 @@
 			label: `${workTitle(work)}, ${roubles(work.rateMinor)}`
 		}))
 	);
-	const present = $derived(people.filter((row) => row.present));
+	const present = $derived(day.staff.filter((row) => row.present));
+	const marked = $derived(present.filter((row) => row.selfMarked));
+	const carpenterOptions = $derived(
+		day.staff.filter(
+			(row) =>
+				(day.carpenterStaffIds ?? []).includes(row.id) ||
+				(!day.carpenterLocked && (row.selfMarked || day.historicalCarpenterIds.includes(row.id)))
+		)
+	);
+
+	function crewOptions(draft: (typeof drafts)[number]) {
+		const saved = day.entries[draft.key];
+		return present.filter(
+			(row) =>
+				row.selfMarked ||
+				(saved?.workTypeId === Number(draft.workTypeId) && saved.staffIds.includes(row.id))
+		);
+	}
+
 	const preview = $derived(
 		previewOf(
 			day,
@@ -39,7 +51,7 @@
 	);
 	const named = $derived(
 		preview.shares.flatMap((share) => {
-			const worker = people.find((row) => row.id === share.staffId);
+			const worker = day.staff.find((row) => row.id === share.staffId);
 			return worker?.archived ? [] : [{ ...share, fullName: worker?.fullName ?? '' }];
 		})
 	);
@@ -62,32 +74,19 @@
 	})}
 >
 	<input type="hidden" name="carpenterCrewPresent" value="1" />
-	<section class="flex flex-col gap-3">
-		<h2 class="text-2xl">Кто работал</h2>
-		{#if day.staff.length === 0}
-			<p class="text-fg-muted">Сотрудников нет. Добавьте их в разделе «Сотрудники».</p>
-		{/if}
-		<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="day-staff">
-			{#each people as worker (worker.id)}
-				<Checkbox
-					name={`staff.${worker.id}`}
-					value="on"
-					label={worker.position ? `${worker.fullName}, ${worker.position}` : worker.fullName}
-					bind:checked={worker.present}
-				/>
-			{/each}
-		</div>
-	</section>
 	<section class="flex flex-col gap-3" data-testid="day-carpenters">
 		<h2 class="text-2xl">Столярная бригада</h2>
 		<p class="text-sm text-fg-muted">
 			Столярную сумму дня система делит поровну между отмеченными здесь сотрудниками.
 		</p>
+		{#if day.historicalCarpenterIds.length > 0}
+			<p class="text-sm text-fg-muted">Для этой даты доступны исполнители уже завершённых работ.</p>
+		{/if}
 		{#if day.carpenterLocked}<p class="text-sm text-fg-muted">
 				Состав зафиксирован при подтверждении работ.
 			</p>{/if}
 		<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-			{#each present as worker (worker.id)}
+			{#each carpenterOptions as worker (worker.id)}
 				<Checkbox
 					name={`carpenter.${worker.id}`}
 					value="on"
@@ -106,7 +105,7 @@
 						name={`carpenter.${worker.id}`}
 						value="on"
 					/>{/if}
-			{:else}<p class="text-sm text-fg-muted">Сначала отметьте, кто работал.</p>{/each}
+			{:else}<p class="text-sm text-fg-muted">За этот день нет отметок из цеха.</p>{/each}
 		</div>
 	</section>
 
@@ -129,7 +128,14 @@
 							placeholder="Выберите работу"
 							options={works}
 							hint={rateMinor === null ? undefined : `${roubles(rateMinor)} за единицу`}
-							bind:value={draft.workTypeId}
+							bind:value={
+								() => draft.workTypeId,
+								(value) => {
+									draft.workTypeId = value;
+									const allowed = crewOptions(draft);
+									draft.crew = draft.crew.filter((id) => allowed.some((row) => row.id === id));
+								}
+							}
 						/>
 						<NumberInput
 							name={`entry.${draft.key}.qty`}
@@ -142,11 +148,8 @@
 					</div>
 					<div class="flex flex-col gap-2">
 						<span class="text-sm text-fg-muted">Кто сделал</span>
-						{#if present.length === 0}
-							<p class="text-fg-muted">Сначала отметьте, кто работал.</p>
-						{/if}
 						<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-							{#each present as worker (worker.id)}
+							{#each crewOptions(draft) as worker (worker.id)}
 								<Checkbox
 									name={`entry.${draft.key}.staff.${worker.id}`}
 									value="on"
@@ -156,7 +159,7 @@
 										(ticked) => setCrewMember(draft, worker.id, ticked)
 									}
 								/>
-							{/each}
+							{:else}<p class="text-fg-muted">За этот день нет отметок из цеха.</p>{/each}
 						</div>
 					</div>
 					<Button
@@ -178,7 +181,7 @@
 		{/if}
 	</section>
 
-	<DaySummary presentCount={present.length} totalMinor={preview.totalMinor} shares={named} />
+	<DaySummary presentCount={marked.length} totalMinor={preview.totalMinor} shares={named} />
 	<div class="flex flex-wrap gap-3">
 		{#if (day.pendingCount ?? 0) > 0}
 			<Button type="submit" formaction="?/confirm" loading={pending}

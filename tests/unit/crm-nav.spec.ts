@@ -24,7 +24,6 @@ const work = (rights: CrmNavRights) =>
 describe('CRM sections and support threads (v1.57)', () => {
 	it('closes the work group with «Обращения» for a role that answers counterparties', () => {
 		expect(work({ ...NONE, requests: true, shop: true, delivery: true, support: true })).toEqual([
-			'Доска',
 			'Заявки',
 			'Цех',
 			'Доставка',
@@ -37,12 +36,8 @@ describe('CRM sections and support threads (v1.57)', () => {
 	});
 
 	it('puts analytics first only when the role can read reports', () => {
-		expect(work({ ...NONE, requests: true, reports: true })).toEqual([
-			'Аналитика',
-			'Доска',
-			'Заявки'
-		]);
-		expect(work({ ...NONE, requests: true })).toEqual(['Доска', 'Заявки']);
+		expect(work({ ...NONE, requests: true, reports: true })).toEqual(['Аналитика', 'Заявки']);
+		expect(work({ ...NONE, requests: true })).toEqual(['Заявки']);
 	});
 });
 

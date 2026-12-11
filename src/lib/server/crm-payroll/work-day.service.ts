@@ -2,6 +2,7 @@ import { PayrollPeriodRepository } from './payroll-period.repository';
 import { ConflictError, ValidationError } from '../core/errors';
 import { ShopUnitWorkRepository } from '../crm-shop/shop-unit-work.repository';
 import type { Tx } from '../db/client';
+import { WorkDayAttendance } from './work-day-attendance';
 import { PayrollBaseService } from './payroll-base.service';
 import { PayrollCalendar } from './payroll-calendar';
 import { PayrollPeriodGate } from './payroll-period-gate';
@@ -18,6 +19,8 @@ import type { WorkDaySaveInput } from '$lib/validation/crm-payroll';
  * equally among its crew, and a worker's day is the sum of their parts down to a whole rouble.
  */
 export class WorkDayService extends PayrollBaseService {
+	private readonly attendance: WorkDayAttendance;
+
 	constructor(
 		ctx: ActorContext,
 		private readonly calendar: PayrollCalendar = new PayrollCalendar(),
@@ -27,6 +30,11 @@ export class WorkDayService extends PayrollBaseService {
 		private readonly gate: PayrollPeriodGate = new PayrollPeriodGate(calendar)
 	) {
 		super(ctx);
+		this.attendance = new WorkDayAttendance(calendar, days, staff);
+	}
+
+	attendanceFormStaffIds(date: string): number[] {
+		return this.attendance.formStaffIds(date);
 	}
 
 	/** @throws ValidationError for a text that is not a calendar date. */
@@ -34,9 +42,16 @@ export class WorkDayService extends PayrollBaseService {
 		const instant = this.calendar.instantOf(date);
 		const day = this.days.findByDate(instant);
 		const staffIds = day ? this.days.staffIdsOf(day.id) : [];
+		const selfMarked = new Set(day ? this.days.selfMarkedIdsOf(day.id) : []);
 		const allEntries = day ? this.days.entriesOf(day.id) : [];
 		const entries = allEntries.filter((row) => !row.shopUnitWorkId);
-		const pending = new ShopUnitWorkRepository().pending(instant, instant);
+		const pending = new ShopUnitWorkRepository().pending(instant, this.calendar.endOfDay(date));
+		const carpenterStaffIds = day ? this.days.carpenterIdsOf(day.id) : [];
+		const historicalCarpenterIds = this.attendance.historicalCarpenterIds(
+			date,
+			selfMarked.size + carpenterStaffIds.length,
+			pending
+		);
 		const used = new Set(entries.map((entry) => entry.workTypeId));
 		const period = this.gate.find(date);
 		const periodStatus = period?.status ?? 'open';
@@ -62,6 +77,7 @@ export class WorkDayService extends PayrollBaseService {
 					fullName: row.fullName,
 					position: row.position,
 					present: staffIds.includes(row.id),
+					selfMarked: selfMarked.has(row.id),
 					...(row.firedAt ? { archived: true } : {})
 				})),
 			workTypes: this.works.all(undefined, true).filter((row) => row.isActive || used.has(row.id)),
@@ -72,7 +88,8 @@ export class WorkDayService extends PayrollBaseService {
 				({ staffId }) => frozen.has(staffId) || !people.get(staffId)?.firedAt
 			),
 			autoEntries: allEntries.filter((row) => row.shopUnitWorkId),
-			carpenterStaffIds: day ? this.days.carpenterIdsOf(day.id) : [],
+			carpenterStaffIds,
+			historicalCarpenterIds,
 			carpenterLocked: day ? this.days.carpenterLocked(day.id) : false,
 			pendingCount: pending.length,
 			pendingTotalMinor: pending.reduce((sum, row) => sum + row.work.rateMinor, 0)
@@ -85,11 +102,12 @@ export class WorkDayService extends PayrollBaseService {
 	 * works without anybody to split them; ConflictError when the week is closed. The input
 	 * schema already holds every crew to the people who came.
 	 */
-	save(input: WorkDaySaveInput, tx?: Tx): WorkDayDto {
+	save(input: WorkDaySaveInput, tx?: Tx, { useRecordedAttendance = false } = {}): WorkDayDto {
 		this.assertManage();
 		this.audited(
 			{ action: 'payroll.day.save', entity: 'work_days' },
-			(tx) => this.write(input, tx),
+			(tx) =>
+				this.write(useRecordedAttendance ? this.attendance.withRecordedCrew(input, tx) : input, tx),
 			tx
 		);
 		return this.get(input.date);

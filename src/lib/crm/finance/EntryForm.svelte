@@ -2,7 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { FINANCE_KIND_TITLE } from '$lib/crm/finance/labels';
 	import { FINANCE_COMMENT_MAX, FINANCE_KINDS, type FinanceOperationDto } from '$lib/types/finance';
-	import { Button, DatePicker, MoneyInput, RadioGroup, Textarea, withToast } from '$lib/ui';
+	import { Button, DatePicker, MoneyInput, Textarea, withToast } from '$lib/ui';
 
 	/*
 	 * One form for a new entry and for an edit. Expenses come first: the owner books them far more
@@ -52,7 +52,23 @@
 	{#if entry?.manualId}
 		<input type="hidden" name="id" value={entry.manualId} />
 	{/if}
-	<RadioGroup name="kind" label="Тип" options={KINDS} bind:value={kind} required />
+	<fieldset class="flex min-w-0 flex-col gap-2">
+		<legend class="mb-2 text-sm font-medium">Тип операции</legend>
+		<input type="hidden" name="kind" value={kind} />
+		<div class="inline-flex w-fit gap-1 rounded-lg bg-muted p-1">
+			{#each KINDS as option (option.value)}
+				<Button
+					type="button"
+					variant={kind === option.value ? 'primary' : 'ghost'}
+					size="sm"
+					aria-pressed={kind === option.value}
+					onclick={() => (kind = option.value)}
+				>
+					{option.label}
+				</Button>
+			{/each}
+		</div>
+	</fieldset>
 	<MoneyInput
 		name="amountMinor"
 		label="Сумма, ₽"

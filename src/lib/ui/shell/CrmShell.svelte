@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import type { Snippet } from 'svelte';
@@ -40,7 +41,12 @@
 
 	// The deepest link that prefixes the path wins, so /crm/settings/users does not light Настройки.
 	const current = $derived.by(() => {
-		const path = page.url.pathname;
+		const registry = resolve('/crm/requests');
+		const pathname = page.url.pathname;
+		const path =
+			pathname === registry || pathname.startsWith(`${registry}/`)
+				? resolve('/crm/board')
+				: pathname;
 		return links
 			.filter((link) => path === link.href || path.startsWith(`${link.href}/`))
 			.reduce<ShellLink | undefined>(

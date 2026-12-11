@@ -62,7 +62,8 @@ export const workDayStaff = sqliteTable(
 		staffId: integer('staff_id')
 			.notNull()
 			.references(() => staff.id),
-		isCarpenter: bool('is_carpenter').notNull().default(false)
+		isCarpenter: bool('is_carpenter').notNull().default(false),
+		selfMarked: bool('self_marked').notNull().default(false)
 	},
 	(t) => [uniqueIndex('work_day_staff_uq').on(t.workDayId, t.staffId)]
 );

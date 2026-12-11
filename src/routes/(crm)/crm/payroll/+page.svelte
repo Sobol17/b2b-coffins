@@ -49,7 +49,7 @@
 				href={resolve(`/crm/payroll/day/${data.today}`)}
 				data-testid="mark-today"
 			>
-				Отметить сегодня
+				Открыть сегодняшний день
 			</a>
 		</div>
 	</div>
@@ -150,7 +150,9 @@
 <WeekActionModal
 	open={confirming === 'close'}
 	title="Закрыть неделю?"
-	description="Ведомость зафиксируется: дни, работы и корректировки этой недели нельзя будет менять, пока неделю не откроют снова."
+	description={week.retainedPayoutMinor
+		? `При закрытии в ведомость войдут также начисления вне списка действующих пользователей: ${roubles(week.retainedPayoutMinor)}. Полная сумма к выплате: ${roubles(week.totalPayoutMinor + week.retainedPayoutMinor)}.`
+		: 'Ведомость зафиксируется. Чтобы изменить дни, работы или корректировки, понадобится открыть неделю снова.'}
 	action="?/close"
 	field="week"
 	value={week.startsOn}

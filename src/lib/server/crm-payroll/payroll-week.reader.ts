@@ -52,7 +52,7 @@ export class PayrollWeekReader {
 					);
 		const pending = new ShopUnitWorkRepository().pending(
 			this.calendar.instantOf(startsOn),
-			this.calendar.instantOf(endsOn),
+			this.calendar.endOfDay(endsOn),
 			tx,
 			ownStaffId
 		);

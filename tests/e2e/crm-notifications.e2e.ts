@@ -58,6 +58,22 @@ test('C12: the administrator sees a new request in the bell and opens its card',
 	await expect(page.getByTestId('bell-count')).toBeHidden();
 });
 
+test('the CRM notification bell fills the screen on desktop and on a phone', async ({ page }) => {
+	await login(page, 'owner');
+	for (const viewport of [
+		{ width: 1280, height: 800 },
+		{ width: 390, height: 844 }
+	]) {
+		await page.setViewportSize(viewport);
+		await openBell(page);
+		const dialog = page.getByRole('dialog', { name: 'Уведомления' });
+		await expect(dialog).toBeVisible();
+		await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
+		await dialog.getByRole('button', { name: 'Закрыть' }).click();
+		await expect(dialog).toBeHidden();
+	}
+});
+
 test('C12: a ready request reaches the driver, and the line leads to the delivery screen', async ({
 	page
 }) => {

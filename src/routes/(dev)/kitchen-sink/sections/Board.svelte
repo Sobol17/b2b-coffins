@@ -1,12 +1,5 @@
 <script lang="ts">
-	import {
-		KanbanBoard,
-		KanbanCard,
-		KanbanColumn,
-		PhotoGallery,
-		PhotoUploader,
-		type KanbanItem
-	} from '$lib/ui';
+	import { KanbanBoard, KanbanCard, PhotoGallery, PhotoUploader, type KanbanItem } from '$lib/ui';
 	import type { RequestStatus } from '$lib/types/request';
 	import Showcase from '../Showcase.svelte';
 
@@ -38,17 +31,13 @@
 </Showcase>
 
 <Showcase name="KanbanColumn">
-	<KanbanColumn
-		status="in_work"
-		items={items.filter((item) => item.status === 'in_work')}
-		onDrop={move}
-	/>
+	<div class="w-full">
+		<KanbanBoard columns={['in_work']} {items} onDrop={move} />
+	</div>
 </Showcase>
 
 <Showcase name="KanbanCard">
-	<KanbanCard
-		item={{ id: 9, status: 'ready', title: 'З-1050', subtitle: 'Сосна', href: '#kanban-card' }}
-	/>
+	<KanbanCard item={{ id: 9, status: 'ready', title: 'З-1050', subtitle: 'Сосна' }} />
 </Showcase>
 
 <Showcase name="PhotoGallery">

@@ -39,8 +39,12 @@ test('C13: the owner reads the period, downloads a sheet and records a transfer'
 	await login(page, 'owner');
 	await crmNavLink(page, 'Аналитика').click();
 	await expect(page.getByTestId('tile-sales')).toBeVisible();
-	await page.getByText('Данные графика', { exact: true }).click();
-	await expect(page.getByRole('table', { name: 'Продажи по периодам' })).toBeVisible();
+	await expect(page.getByText('Данные графика', { exact: true })).toHaveCount(0);
+	const firstDay = page
+		.getByRole('button', { name: /^\d{2}\.\d{2}\.\d{4}(?: – .*?)?, .*₽$/ })
+		.first();
+	await firstDay.focus();
+	await expect(page.getByTestId('sales-trend-value')).toBeVisible();
 
 	await page.goto(`/crm/reports/sales${RANGE}`);
 	await expect(page.getByTestId('sales-total')).toBeVisible();

@@ -12,7 +12,7 @@ import {
 	workTypes,
 	shopUnitWorks
 } from '../../src/lib/server/db/schema';
-import { crmNavLink, login, pickRowAction } from './fixtures';
+import { crmNavLink, login, pickRowAction, recordShopAttendance } from './fixtures';
 import { e2eDb } from './transitions';
 
 const ORIGIN = 'http://localhost:4173';
@@ -98,11 +98,18 @@ test('v1.61: a work of the grinder carries its role on the list and in the day',
 test('C10: the administrator marks a day, closes the week and pays it out', async ({ page }) => {
 	const suffix = Date.now();
 	const work = `E2E Ящик ${suffix}`;
-	const crew = [`E2E Анна ${suffix}`, `E2E Борис ${suffix}`, `E2E Виктор ${suffix}`];
 
 	await login(page, 'manager');
 	await addWork(page, work, 850);
-	for (const fullName of crew) await addWorker(page, fullName);
+	const legacy = `E2E Не привязан ${suffix}`;
+	await addWorker(page, legacy);
+	const crew = [
+		await recordShopAttendance(page, 'carpenter'),
+		await recordShopAttendance(page, 'grinder'),
+		await recordShopAttendance(page, 'painter')
+	];
+	await page.context().clearCookies();
+	await login(page, 'manager');
 	const [anna = '', boris = '', viktor = ''] = crew;
 
 	// The customer sample: three joiners came, Anna and Boris made one box for 850 roubles.
@@ -110,14 +117,8 @@ test('C10: the administrator marks a day, closes the week and pays it out', asyn
 	await page.getByTestId('mark-today').click();
 	await expect(page).toHaveURL(/\/crm\/payroll\/day\/\d{4}-\d{2}-\d{2}$/);
 	const dayUrl = page.url();
-	const present = page.getByTestId('day-staff');
-	await expect(async () => {
-		for (const fullName of crew) {
-			const box = present.getByRole('checkbox', { name: new RegExp(fullName) });
-			if ((await box.getAttribute('aria-checked')) !== 'true') await box.click();
-			await expect(box).toHaveAttribute('aria-checked', 'true', { timeout: 1000 });
-		}
-	}).toPass();
+	await expect(page.getByTestId('day-staff')).toHaveCount(0);
+	await expect(page.getByTestId('day-present')).toHaveText('3');
 	await page.getByRole('button', { name: 'Добавить работу' }).click();
 	const entry = page.getByTestId('day-entry');
 	await entry.getByLabel('Работа').click();
@@ -142,6 +143,7 @@ test('C10: the administrator marks a day, closes the week and pays it out', asyn
 
 	await page.goto('/crm/payroll');
 	await expect(page.getByTestId('week-status')).toHaveText('Открыта');
+	await expect(lineOf(page, legacy)).toHaveCount(0);
 	await expect(lineOf(page, anna).getByTestId('line-payout')).toHaveText('425 ₽');
 	await expect(lineOf(page, viktor).getByTestId('line-payout')).toHaveText('0 ₽');
 	await expect(page.getByTestId('week-total')).toHaveText('850 ₽');

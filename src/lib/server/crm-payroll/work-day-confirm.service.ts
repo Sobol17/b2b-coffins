@@ -20,17 +20,17 @@ export class WorkDayConfirmService extends PayrollBaseService {
 		this.assertManage();
 	}
 
-	confirm(date: string, input?: WorkDaySaveInput): void {
+	confirm(date: string, input?: WorkDaySaveInput, { useRecordedAttendance = false } = {}): void {
 		this.audited({ action: 'payroll.day.confirm', entity: 'work_days' }, (tx) => {
 			if (input) {
 				if (input.date !== date) throw new ValidationError('Дата формы не совпадает с днём');
-				new WorkDayService(this.ctx, this.calendar).save(input, tx);
+				new WorkDayService(this.ctx, this.calendar).save(input, tx, { useRecordedAttendance });
 			}
 			const at = this.calendar.instantOf(date);
 			if (date > this.calendar.today())
 				throw new ValidationError('Будущий день подтвердить нельзя');
 			new PayrollPeriodGate(this.calendar).requireOpen(date, tx);
-			const pending = this.works.pending(at, at, tx);
+			const pending = this.works.pending(at, this.calendar.endOfDay(date), tx);
 			const day = this.days.findByDate(at, tx);
 			const carpenters = day ? this.days.carpenterIdsOf(day.id, tx) : [];
 			if (pending.some((row) => row.work.station === 'carpenter') && !carpenters.length)

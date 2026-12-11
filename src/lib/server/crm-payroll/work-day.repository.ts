@@ -67,6 +67,15 @@ export class WorkDayRepository extends BaseRepository<typeof workDays> {
 			.map((row) => row.staffId);
 	}
 
+	selfMarkedIdsOf(dayId: number, tx?: Tx): number[] {
+		return this.db(tx)
+			.select({ id: workDayStaff.staffId })
+			.from(workDayStaff)
+			.where(and(eq(workDayStaff.workDayId, dayId), eq(workDayStaff.selfMarked, true)))
+			.all()
+			.map((row) => row.id);
+	}
+
 	carpenterIdsOf(dayId: number, tx?: Tx): number[] {
 		return this.db(tx)
 			.select({ id: workDayStaff.staffId })
@@ -142,12 +151,27 @@ export class WorkDayRepository extends BaseRepository<typeof workDays> {
 		return saved.id;
 	}
 
+	recordAttendance(workDate: Date, staffId: number, userId: number, tx: Tx): void {
+		const dayId =
+			this.findByDate(workDate, tx)?.id ??
+			this.save({ workDate, totalMinor: 0, createdById: userId }, tx);
+		this.db(tx)
+			.insert(workDayStaff)
+			.values({ workDayId: dayId, staffId, selfMarked: true })
+			.onConflictDoUpdate({
+				target: [workDayStaff.workDayId, workDayStaff.staffId],
+				set: { selfMarked: true }
+			})
+			.run();
+	}
+
 	replaceStaff(
 		dayId: number,
 		staffIds: readonly number[],
 		tx: Tx,
 		carpenterIds: readonly number[] = []
 	): void {
+		const marked = new Set(this.selfMarkedIdsOf(dayId, tx));
 		this.db(tx).delete(workDayStaff).where(eq(workDayStaff.workDayId, dayId)).run();
 		if (staffIds.length === 0) return;
 		this.db(tx)
@@ -156,7 +180,8 @@ export class WorkDayRepository extends BaseRepository<typeof workDays> {
 				staffIds.map((staffId) => ({
 					workDayId: dayId,
 					staffId,
-					isCarpenter: carpenterIds.includes(staffId)
+					isCarpenter: carpenterIds.includes(staffId),
+					selfMarked: marked.has(staffId)
 				}))
 			)
 			.run();

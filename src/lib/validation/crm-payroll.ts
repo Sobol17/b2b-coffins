@@ -156,11 +156,14 @@ function dayOfForm(value: unknown): unknown {
 		else if (match[3]) row.staffIds.push(match[3]);
 		rows.set(match[1], row);
 	}
+	const recorded = fields.find(([key]) => key === 'recordedStaffIds')?.[1];
 	return {
 		date: fields.find(([key]) => key === 'date')?.[1],
-		staffIds: fields
-			.filter(([key]) => key.startsWith(STAFF_PREFIX))
-			.map(([key]) => key.slice(STAFF_PREFIX.length)),
+		staffIds: Array.isArray(recorded)
+			? recorded
+			: fields
+					.filter(([key]) => key.startsWith(STAFF_PREFIX))
+					.map(([key]) => key.slice(STAFF_PREFIX.length)),
 		...(fields.some(([key]) => key === 'carpenterCrewPresent')
 			? {
 					carpenterStaffIds: fields

@@ -69,9 +69,32 @@ test('C4: the board shows the request in its column and a dropped card asks the 
 	const card = board.locator('[data-slot="kanban-card"]').filter({ hasText: number });
 	await expect(card).toHaveAttribute('data-status', 'new');
 
-	// The arrow key moves the card to «В работе»; «Готов к выдаче» belongs to the system alone.
-	await card.getByRole('link').focus();
-	await page.keyboard.press('ArrowRight');
+	const handle = card.getByRole('button', { name: `Перетащить заявку ${number}` });
+	const destination = board.locator('[data-status="in_work"] [data-slot="kanban-dropzone"]');
+	await expect(page.getByRole('link', { name: 'Реестр', exact: true })).toHaveCount(0);
+	await expect(page.getByRole('searchbox', { name: 'Поиск' })).toBeVisible();
+	await page.getByRole('button', { name: 'Фильтры' }).click();
+	await expect(page.getByText('Приоритет', { exact: true })).toBeVisible();
+	await expect(page.getByText('Внимание', { exact: true })).toHaveCount(0);
+	await page.getByRole('button', { name: 'Фильтры' }).click();
+
+	await handle.focus();
+	await page.keyboard.press('Space');
+	await expect(destination).toHaveAttribute('tabindex', '0');
+	await destination.focus();
+	await expect(destination.locator('[data-slot="kanban-card"]')).toContainText(number);
+	await page.keyboard.press('Escape');
+	await expect(destination.locator('[data-slot="kanban-card"]')).toHaveCount(0);
+	await expect(card).toHaveAttribute('data-status', 'new');
+
+	const from = await handle.boundingBox();
+	const to = await destination.boundingBox();
+	if (!from || !to) throw new Error('Kanban drag target unavailable');
+	await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+	await page.mouse.down();
+	await page.mouse.move(to.x + to.width / 2, to.y + 35, { steps: 20 });
+	await expect(destination.locator('[data-is-dnd-shadow-item-hint]')).toHaveCount(1);
+	await page.mouse.up();
 	await expect(card).toHaveAttribute('data-status', 'in_work');
 	await card.getByRole('link').focus();
 	await page.keyboard.press('ArrowRight');
@@ -80,6 +103,25 @@ test('C4: the board shows the request in its column and a dropped card asks the 
 
 	await card.getByRole('link').click();
 	await expect(page.getByTestId('request-number')).toHaveText(number);
+});
+
+test('a keyboard drop commits the request only when confirmed', async ({ page }) => {
+	await login(page, 'manager');
+	const number = await enterRequest(page, `Клавиатура ${Date.now()}`);
+	await page.goto(`/crm/board?search=${encodeURIComponent(number)}`);
+	const board = page.getByTestId('request-board');
+	const destination = board.getByRole('list', { name: 'В работе' });
+	const handle = board.getByRole('button', { name: `Перетащить заявку ${number}` });
+	await expect(handle).toBeVisible();
+	await handle.press('Space');
+	await expect(destination).toHaveAttribute('tabindex', '0');
+	await destination.focus();
+	await expect(destination.getByText(number)).toBeVisible();
+	await page.keyboard.press('Enter');
+	await expect(destination.locator('[data-slot="kanban-card"]')).toHaveAttribute(
+		'data-status',
+		'in_work'
+	);
 });
 
 test('C4: the registry hides XLSX export and the direct URL remains usable', async ({ page }) => {

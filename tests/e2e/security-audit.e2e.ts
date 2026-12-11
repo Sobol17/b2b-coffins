@@ -57,7 +57,7 @@ test('the redirect after login never leaves the host', async ({ page }) => {
 		await page.context().clearCookies();
 		await page.goto(`/login?redirectTo=${encodeURIComponent(target)}`);
 		await submitLogin(page, 'manager@workshop.example', 'Crm!Manager1');
-		await expect(page, target).toHaveURL('/crm/requests');
+		await expect(page, target).toHaveURL('/crm/board');
 	}
 
 	await page.context().clearCookies();

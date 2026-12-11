@@ -42,6 +42,11 @@ export class PayrollCalendar {
 		return instant;
 	}
 
+	/** The inclusive bound for SQLite timestamps, which have second precision. */
+	endOfDay(date: string): Date {
+		return new Date(this.instantOf(addDays(date, 1)).getTime() - 1000);
+	}
+
 	dateOf(instant: Date): string {
 		return isoDay(instant.toISOString(), this.timeZone);
 	}

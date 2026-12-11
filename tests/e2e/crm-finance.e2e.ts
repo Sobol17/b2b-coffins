@@ -62,6 +62,32 @@ test('C18: the owner records, edits and deletes an expense', async ({ page }) =>
 	await expect.poll(() => roublesOf(page, 'finance-expense')).toBe(before);
 });
 
+test('the operation selector submits income and the dates explain the period', async ({ page }) => {
+	await login(page, 'owner');
+	await page.goto('/crm/finance?source=manual_income');
+	await expect(page.getByText('Начало периода', { exact: true })).toBeVisible();
+	await expect(page.getByText('Конец периода', { exact: true })).toBeVisible();
+	const form = page.getByTestId('finance-form');
+	const income = form.getByRole('button', { name: 'Доход', exact: true });
+	await expect(async () => {
+		await income.click();
+		await expect(income).toHaveAttribute('aria-pressed', 'true', { timeout: 500 });
+	}).toPass();
+	await expect(form.getByRole('button', { name: 'Расход', exact: true })).toHaveAttribute(
+		'aria-pressed',
+		'false'
+	);
+	const comment = `E2E доход ${Date.now()}`;
+	await form.getByLabel('Сумма, ₽').fill('432');
+	await form.getByLabel('Комментарий').fill(comment);
+	await form.getByRole('button', { name: 'Добавить', exact: true }).click();
+	const row = page.getByTestId('finance-feed').getByRole('row', { name: new RegExp(comment) });
+	await expect(row).toContainText('432');
+	await pickRowAction(page, row, 'Удалить');
+	await page.getByRole('alertdialog').getByRole('button', { name: 'Удалить', exact: true }).click();
+	await expect(row).toHaveCount(0);
+});
+
 test('C18: the direct sheet URL accepts the default period', async ({ page }) => {
 	await login(page, 'owner');
 	const sheet = await page.request.get('/crm/finance/export.xlsx');

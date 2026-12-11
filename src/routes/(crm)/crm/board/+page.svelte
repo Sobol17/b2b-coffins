@@ -14,7 +14,9 @@
 
 	let { data }: PageProps = $props();
 
-	const fields = $derived(requestFilterFields(data.counterparties, false));
+	const fields = $derived(
+		requestFilterFields(data.counterparties, false).filter(({ key }) => key !== 'flag')
+	);
 	let filters = $state(filtersOf(page.url, REQUEST_FILTER_KEYS));
 
 	const cards = $derived(data.board.columns.flatMap((column) => column.cards));
@@ -41,35 +43,28 @@
 		};
 	}
 
+	let pending = $state(false);
 	let moveForm = $state<HTMLFormElement | undefined>();
 	let moving = $state({ id: '', to: '' });
 
 	// The drop is a form action like any other mutation: the server decides, the page reloads.
 	function drop(id: number, status: RequestStatus): void {
 		const card = cards.find((candidate) => candidate.id === id);
-		if (card === undefined || card.status === status) return;
+		if (pending || card === undefined || card.status === status || !moveForm) return;
+		pending = true;
 		moving = { id: String(id), to: status };
 		queueMicrotask(() => moveForm?.requestSubmit());
 	}
 </script>
 
-<svelte:head><title>Доска заявок</title></svelte:head>
+<svelte:head><title>Заявки</title></svelte:head>
 
-<div class="flex w-full flex-col gap-6">
+<div class="flex w-full min-w-0 flex-col gap-6">
 	<div class="flex flex-wrap items-end gap-4">
 		<div>
-			<h1 class="mb-2 text-3xl">Доска заявок</h1>
-			<p class="max-w-2xl text-fg-muted">
-				Шесть статусов основного потока. Перетащите карточку или сдвиньте её стрелками.
-			</p>
+			<h1 class="text-3xl">Заявки</h1>
 		</div>
 		<div class="flex flex-wrap gap-2 sm:ml-auto">
-			<a
-				class={getButtonClasses({ standard: true, variant: 'secondary' })}
-				href={resolve('/crm/requests')}
-			>
-				Реестр
-			</a>
 			<a
 				class={getButtonClasses({ standard: true, variant: 'primary' })}
 				href={resolve('/crm/requests/new')}
@@ -79,20 +74,23 @@
 		</div>
 	</div>
 
-	<FilterBar {fields} bind:filters />
+	<FilterBar {fields} searchKey="search" bind:filters />
 
 	<form
 		bind:this={moveForm}
 		method="POST"
 		action="?/move"
 		class="hidden"
-		use:enhance={withToast({ success: 'Статус заявки изменён' })}
+		use:enhance={withToast({
+			success: 'Статус заявки изменён',
+			pending: (value) => (pending = value)
+		})}
 	>
 		<input type="hidden" name="id" value={moving.id} />
 		<input type="hidden" name="to" value={moving.to} />
 	</form>
 
-	<div data-testid="request-board">
-		<KanbanBoard {columns} {items} {totals} onDrop={drop} />
+	<div data-testid="request-board" class="min-w-0">
+		<KanbanBoard {columns} {items} {totals} disabled={pending} onDrop={drop} />
 	</div>
 </div>
