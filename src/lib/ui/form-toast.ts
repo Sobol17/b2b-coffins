@@ -17,6 +17,8 @@ export interface FormToastOptions {
 	readonly reset?: boolean;
 	/** Runs before the page updates, for example to close the modal the form lives in. */
 	readonly onSuccess?: (data: SuccessData) => void;
+	/** Runs after a successful action has refreshed the page data. */
+	readonly onApplied?: () => void;
 	/** Drives the `loading` state of the submit button while the request is out. */
 	readonly pending?: (value: boolean) => void;
 }
@@ -83,8 +85,10 @@ export function withToast(options: FormToastOptions = {}): SubmitFunction {
 				toastForResult(result, options);
 				if (result.type !== 'error' || !options.preserveOnError)
 					await update({ reset: options.reset ?? true });
-				if (result.type === 'success')
+				if (result.type === 'success') {
+					options.onApplied?.();
 					formElement.dispatchEvent(new CustomEvent('app:form-saved', { bubbles: true }));
+				}
 			} finally {
 				options.pending?.(false);
 			}

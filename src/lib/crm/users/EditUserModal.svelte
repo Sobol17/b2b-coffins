@@ -19,6 +19,7 @@
 		onClose: () => void;
 	} = $props();
 
+	const formId = $props.id();
 	let pending = $state(false);
 </script>
 
@@ -26,6 +27,7 @@
 	{#snippet body()}
 		{#if user}
 			<form
+				id={formId}
 				method="POST"
 				action="?/update"
 				class="flex flex-col gap-4"
@@ -77,13 +79,13 @@
 				{#if user.isSelf}
 					<p class="text-sm text-fg-muted">Снять с себя роль руководителя нельзя.</p>
 				{/if}
-				<div class="flex flex-wrap justify-end gap-2">
-					<Button standard type="button" variant="outline" disabled={pending} onclick={onClose}
-						>Отмена</Button
-					>
-					<Button standard type="submit" loading={pending}>Сохранить изменения</Button>
-				</div>
 			</form>
+		{/if}
+	{/snippet}
+	{#snippet footer()}
+		{#if user}
+			<Button standard variant="outline" disabled={pending} onclick={onClose}>Отмена</Button>
+			<Button standard type="submit" form={formId} loading={pending}>Сохранить изменения</Button>
 		{/if}
 	{/snippet}
 </Modal>

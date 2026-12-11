@@ -7,11 +7,13 @@
 	let {
 		user,
 		onDelete,
-		onReset
+		onReset,
+		onAccessChange
 	}: {
 		user: CrmUserDto;
 		onDelete: (trigger: HTMLElement | null) => void;
 		onReset: (trigger: HTMLElement | null) => void;
+		onAccessChange: (trigger: HTMLElement | null) => void;
 	} = $props();
 	let trigger = $state<HTMLElement | null>(null);
 	let open = $state(false);
@@ -66,7 +68,10 @@
 					? `Доступ включён: ${user.fullName}`
 					: `Доступ отключён: ${user.fullName}`,
 				pending: (value) => (pending = value),
-				onSuccess: () => (open = false)
+				onApplied: () => {
+					open = false;
+					onAccessChange(trigger);
+				}
 			})}
 		>
 			<input type="hidden" name="id" value={user.id} />

@@ -37,17 +37,16 @@
 			event.preventDefault();
 			restoreFocus();
 		}}
-		class={standard ? 'max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto' : ''}
 	>
-		<Dialog.Header>
-			<Dialog.Title>{title}</Dialog.Title>
+		<Dialog.Header class={standard ? 'pr-6' : ''}>
+			<Dialog.Title class={standard ? 'text-lg font-semibold' : ''}>{title}</Dialog.Title>
 			{#if description}
 				<Dialog.Description>{description}</Dialog.Description>
 			{/if}
 		</Dialog.Header>
 		{@render body()}
 		{#if footer}
-			<Dialog.Footer>{@render footer()}</Dialog.Footer>
+			<Dialog.Footer {standard}>{@render footer()}</Dialog.Footer>
 		{/if}
 	</Dialog.Content>
 </Dialog.Root>

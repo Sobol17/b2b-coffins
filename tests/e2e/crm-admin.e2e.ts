@@ -27,6 +27,20 @@ test.describe('the owner runs the workshop without a developer (C1)', () => {
 		await search.focus();
 		await expect(search).toHaveCSS('border-top-color', 'rgb(28, 43, 72)');
 
+		const table = page.getByRole('table', { name: 'Пользователи мастерской' });
+		await expect(table.getByRole('columnheader', { name: 'Роли' })).toBeVisible();
+		await expect(table.getByRole('columnheader', { name: 'Статус' })).toBeVisible();
+		const lastLogin = table.getByRole('columnheader', { name: 'Последний вход' });
+		await lastLogin.getByRole('button').click();
+		await expect(lastLogin).toHaveAttribute('aria-sort', 'ascending');
+		await lastLogin.getByRole('button').click();
+		await expect(lastLogin).toHaveAttribute('aria-sort', 'descending');
+		await expect(page).toHaveURL(/[?&]sort=lastLoginAt(?:&|$)/);
+		await search.fill('missing-users-test');
+		await expect(table.getByRole('cell', { name: 'Пользователей не найдено' })).toBeVisible();
+		await search.fill('');
+		await expect(table.getByTestId('data-table-row').first()).toBeVisible();
+
 		const more = page.getByRole('button', { name: /^Ещё: / }).first();
 		await more.focus();
 		await page.keyboard.press('Enter');
@@ -35,7 +49,19 @@ test.describe('the owner runs the workshop without a developer (C1)', () => {
 		await expect(more).toBeFocused();
 		await expect(page.getByRole('button', { name: 'Сгенерировать пароль' })).toBeHidden();
 
+		await page.setViewportSize({ width: 800, height: 800 });
+		await expect(table.getByRole('button', { name: 'Последний вход', exact: true })).toHaveCount(0);
+		await page.getByRole('button', { name: 'Сортировка', exact: true }).click();
+		await page.getByRole('option', { name: 'Пользователь, по возрастанию' }).click();
+		await expect(page).toHaveURL(/[?&]sort=fullName(?:&|$)/);
 		await page.setViewportSize({ width: 390, height: 540 });
+		await page.getByRole('button', { name: 'Сортировка', exact: true }).click();
+		await page.getByRole('option', { name: 'Пользователь, по убыванию' }).click();
+		await expect(page).toHaveURL(/[?&]dir=desc(?:&|$)/);
+		const mobileRow = table.getByTestId('data-table-row').first();
+		await expect(mobileRow.getByTestId('user-status')).toBeVisible();
+		await expect(mobileRow.getByRole('button', { name: 'Изменить' })).toBeVisible();
+		expect(await table.evaluate((el) => el.scrollWidth === el.clientWidth)).toBe(true);
 		await add.click();
 		const modal = page.getByTestId('modal');
 		await expect(modal.getByLabel('Имя и фамилия')).toHaveCSS('height', '36px');
@@ -169,9 +195,11 @@ test.describe('the owner runs the workshop without a developer (C1)', () => {
 		await moreActions.click();
 		await page.getByRole('button', { name: 'Отключить', exact: true }).click();
 		await expect(editedRow.getByTestId('user-status')).toHaveText('Отключён');
+		await expect(moreActions).toBeFocused();
 		await moreActions.click();
 		await page.getByRole('button', { name: 'Включить', exact: true }).click();
 		await expect(editedRow.getByTestId('user-status')).not.toHaveText('Отключён');
+		await expect(moreActions).toBeFocused();
 		await editedRow.getByRole('button', { name: 'Изменить', exact: true }).click();
 		await page.setViewportSize({ width: 390, height: 540 });
 		await expect(modal).toBeInViewport({ ratio: 1 });
@@ -184,7 +212,15 @@ test.describe('the owner runs the workshop without a developer (C1)', () => {
 		await page.setViewportSize({ width: 1280, height: 900 });
 		await editedRow.getByRole('button', { name: /^Ещё: / }).click();
 		await page.getByRole('button', { name: 'Удалить', exact: true }).click();
-		await expect(modal).toContainText('Работы, выплаты и журнал сохранятся');
+		const confirm = page.getByRole('alertdialog');
+		await expect(confirm).toContainText('Работы, выплаты и журнал сохранятся');
+		await expect(confirm.getByRole('button', { name: 'Отмена' })).toBeFocused();
+		const deleteRequests: string[] = [];
+		page.on('request', (request) => {
+			if (request.method() === 'POST' && request.url().includes('?/delete')) {
+				deleteRequests.push(request.url());
+			}
+		});
 		await modal.getByRole('button', { name: 'Отмена' }).click();
 		await expect(moreActions).toBeFocused();
 		await expect(editedRow).toContainText('Алексей Петров');
@@ -193,6 +229,8 @@ test.describe('the owner runs the workshop without a developer (C1)', () => {
 		await modal.getByRole('button', { name: 'Удалить пользователя', exact: true }).click();
 		await expect(modal).toBeHidden();
 		await expect(editedRow).toHaveCount(0);
+		expect(deleteRequests).toHaveLength(1);
+		await expect(page.getByRole('button', { name: 'Добавить пользователя' })).toBeFocused();
 		await page.getByRole('button', { name: 'Добавить пользователя' }).click();
 		await expect(modal.getByLabel('Имя и фамилия')).toBeFocused();
 		await modal.getByLabel('Имя и фамилия').fill('Новый сотрудник');

@@ -16,6 +16,7 @@
 		formError?: string | undefined;
 	} = $props();
 
+	const formId = $props.id();
 	let pending = $state(false);
 </script>
 
@@ -27,6 +28,7 @@
 >
 	{#snippet body()}
 		<form
+			id={formId}
 			method="POST"
 			action="?/create"
 			class="flex flex-col gap-4"
@@ -68,13 +70,12 @@
 			{#if formError}
 				<p role="alert" data-testid="create-error" class="text-sm text-danger">{formError}</p>
 			{/if}
-
-			<div class="flex flex-wrap justify-end gap-2">
-				<Button standard variant="outline" disabled={pending} onclick={() => (open = false)}>
-					Отмена
-				</Button>
-				<Button standard type="submit" loading={pending}>Создать пользователя</Button>
-			</div>
 		</form>
+	{/snippet}
+	{#snippet footer()}
+		<Button standard variant="outline" disabled={pending} onclick={() => (open = false)}
+			>Отмена</Button
+		>
+		<Button standard type="submit" form={formId} loading={pending}>Создать пользователя</Button>
 	{/snippet}
 </Modal>

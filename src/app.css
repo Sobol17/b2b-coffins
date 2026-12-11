@@ -7,6 +7,20 @@
  */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The standard registry fits its columns against the available space beside the sidebar. */
+@custom-variant registry-card {
+	@container registry (width < 45rem) {
+		:where([data-slot='data-table'][data-standard]) & {
+			@slot;
+		}
+	}
+	@media (width < 40rem) {
+		:where([data-slot='data-table']:not([data-standard])) & {
+			@slot;
+		}
+	}
+}
+
 /*
  * Design tokens (tech.md 9, palette of tech.md 18.2). Every colour, radius, shadow and spacing step
  * in the app comes from here. A slice that hard-codes a colour in a component gets rolled back.

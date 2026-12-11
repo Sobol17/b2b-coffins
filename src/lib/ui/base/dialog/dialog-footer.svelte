@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { standardDialogFooter } from './standard-styles';
 	import { Dialog as DialogPrimitive } from 'bits-ui';
 	import { Button } from '$lib/ui/base/button/index.js';
 	import { cn, type WithElementRef } from '$lib/utils/cn.js';
@@ -7,11 +8,13 @@
 	let {
 		ref = $bindable(null),
 		class: className,
+		standard = false,
 		children,
 		showCloseButton = false,
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
 		showCloseButton?: boolean;
+		standard?: boolean;
 	} = $props();
 </script>
 
@@ -19,7 +22,9 @@
 	bind:this={ref}
 	data-slot="dialog-footer"
 	class={cn(
-		'-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end',
+		standard
+			? standardDialogFooter
+			: '-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end',
 		className
 	)}
 	{...restProps}
@@ -28,7 +33,7 @@
 	{#if showCloseButton}
 		<DialogPrimitive.Close>
 			{#snippet child({ props })}
-				<Button variant="secondary" {...props}>Закрыть</Button>
+				<Button {standard} variant="secondary" {...props}>Закрыть</Button>
 			{/snippet}
 		</DialogPrimitive.Close>
 	{/if}

@@ -41,7 +41,11 @@
 	let actionTrigger: HTMLElement | null = null;
 	let filters = $state(filtersOf(page.url, ['search', 'role', 'status']));
 
-	const query = $derived(listQueryOf(page.url, data.users));
+	const query = $derived({
+		sort: 'fullName',
+		dir: 'asc' as const,
+		...listQueryOf(page.url, data.users)
+	});
 
 	function changeQuery(next: ListQuery): void {
 		// Same page with a rewritten query string, so there is no route pattern to resolve.
@@ -49,8 +53,12 @@
 		void goto(withListQuery(page.url, next), { keepFocus: true, noScroll: true });
 	}
 
+	function focusAction(trigger: HTMLElement | null): void {
+		(trigger?.isConnected ? trigger : addUserButton)?.focus();
+	}
+
 	function restoreActionFocus(): void {
-		(actionTrigger?.isConnected ? actionTrigger : addUserButton)?.focus();
+		focusAction(actionTrigger);
 		actionTrigger = null;
 	}
 
@@ -66,10 +74,7 @@
 	<div class="flex flex-wrap items-end gap-4">
 		<div>
 			<h1 class="mb-2 text-3xl">Пользователи мастерской</h1>
-			<p class="max-w-2xl text-fg-muted">
-				Учётные записи сотрудников мастерской и их роли. Доступ контрагентов ведётся в карточке
-				контрагента.
-			</p>
+			<p class="max-w-2xl text-fg-muted">Доступ контрагентов настраивается в их карточках.</p>
 		</div>
 		<Button
 			standard
@@ -108,6 +113,7 @@
 					editing = user;
 				}}
 				onReset={(trigger) => (actionTrigger = trigger)}
+				onAccessChange={focusAction}
 				onDelete={(user, trigger) => {
 					actionTrigger = trigger;
 					form = null;
@@ -129,9 +135,9 @@
 	>
 		{#snippet body()}
 			<AccessCard access={access.access} isReset={true} />
-			<div class="flex justify-end">
-				<Button standard onclick={() => (form = null)}>Готово</Button>
-			</div>
+		{/snippet}
+		{#snippet footer()}
+			<Button standard onclick={() => (form = null)}>Готово</Button>
 		{/snippet}
 	</Modal>
 {/if}
