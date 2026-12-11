@@ -104,7 +104,7 @@
 					size="sm"
 					href={cart.href}
 					data-testid="cart-chip"
-					class="gap-2 px-3 transition-colors sm:px-4"
+					class="relative gap-2 transition-colors max-sm:size-11 max-sm:px-0"
 					aria-label="Заявка, изделий: {cart.count}"
 				>
 					<ClipboardListIcon class="sm:hidden" />
@@ -112,7 +112,8 @@
 					{#if cart.count > 0}
 						<span
 							data-testid="cart-count"
-							class="rounded-pill bg-brand px-2 text-xs text-brand-fg tabular-nums"
+							aria-hidden="true"
+							class="rounded-pill bg-brand px-2 text-xs text-brand-fg tabular-nums max-sm:absolute max-sm:-top-1 max-sm:-right-1 max-sm:max-w-full max-sm:truncate max-sm:px-1"
 						>
 							{cart.count}
 						</span>
