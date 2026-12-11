@@ -1,6 +1,7 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, or, desc, eq, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { countExpression, offsetFor } from '../core/list';
+import { containsText } from '../core/search';
 import { BaseRepository } from '../core/repository';
 import type { Tx } from '../db/client';
 import { dictItems, options, requests, stockMoves, users } from '../db/schema';
@@ -77,13 +78,28 @@ export class StockMoveRepository extends BaseRepository<typeof stockMoves> {
 		query: ListQuery<StockJournalFilters>
 	): { rows: StockMoveRow[]; total: number } {
 		const type = query.filters?.type;
+		const { search } = query;
 		const where = and(
 			eq(stockMoves.stockItemId, stockItemId),
-			type === undefined ? undefined : eq(stockMoves.type, type)
+			type === undefined ? undefined : eq(stockMoves.type, type),
+			search === undefined
+				? undefined
+				: or(
+						containsText(requests.number, search),
+						containsText(stockMoves.comment, search),
+						containsText(reason.title, search),
+						containsText(options.title, search),
+						containsText(users.fullName, search)
+					)
 		);
 		const [counted] = this.db()
 			.select({ total: countExpression })
 			.from(stockMoves)
+			.leftJoin(options, eq(options.id, stockMoves.optionId))
+			.leftJoin(requests, eq(requests.id, stockMoves.requestId))
+			.leftJoin(reason, eq(reason.id, stockMoves.reasonId))
+			.leftJoin(users, eq(users.id, stockMoves.actorId))
+			.$dynamic()
 			.where(where)
 			.all();
 		const rows = this.select()

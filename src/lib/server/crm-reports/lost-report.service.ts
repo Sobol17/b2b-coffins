@@ -57,16 +57,20 @@ export class LostReportService extends ReportBaseService {
 			reasons: [...reasons.values()].sort((a, b) => b.count - a.count),
 			page: {
 				rows: this.repo.rows(window, input.status, query).map(toDto),
-				total: this.repo.total(window, input.status),
+				total: this.repo.total(window, input.status, query.search),
 				page: query.page,
 				perPage: query.perPage
 			}
 		};
 	}
 
-	exportRows(input: LostReportInput): LostRequestRowDto[] {
+	exportRows(input: LostReportInput, search?: string): LostRequestRowDto[] {
 		// The repository reads perPage as is: the registry clamp of 200 rows is not for a sheet.
-		const query = { ...normalizeListQuery({}), perPage: LOST_EXPORT_LIMIT };
+		const query = {
+			...normalizeListQuery({}),
+			perPage: LOST_EXPORT_LIMIT,
+			...(search ? { search } : {})
+		};
 		return this.repo.rows(this.window(input), input.status, query).map(toDto);
 	}
 }

@@ -65,9 +65,13 @@ export class FinanceService extends BaseService {
 	}
 
 	/** The feed of the period with the page filters, for the sheet. */
-	feedAll(input: FinanceFiltersInput): FinanceOperationDto[] {
+	feedAll(input: FinanceFiltersInput, search?: string): FinanceOperationDto[] {
 		return this.feed
-			.page(this.window(input), input, { page: 1, perPage: FINANCE_EXPORT_LIMIT })
+			.page(this.window(input), input, {
+				page: 1,
+				perPage: FINANCE_EXPORT_LIMIT,
+				...(search ? { search } : {})
+			})
 			.rows.map((row) => toOperationDto(row, this.timeZone));
 	}
 

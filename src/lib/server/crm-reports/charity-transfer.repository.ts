@@ -1,5 +1,6 @@
-import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, or, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { countExpression, offsetFor } from '../core/list';
+import { containsText } from '../core/search';
 import { BaseRepository } from '../core/repository';
 import type { Tx } from '../db/client';
 import { charityTransfers, counterparties, users } from '../db/schema';
@@ -81,11 +82,22 @@ export class CharityTransferRepository extends BaseRepository<typeof charityTran
 	}
 
 	page(window: ReportWindow, query: ListQuery<unknown>): { rows: TransferRow[]; total: number } {
+		const { search } = query;
+		const where = and(
+			this.within(window),
+			search === undefined
+				? undefined
+				: or(
+						containsText(charityTransfers.documentRef, search),
+						containsText(charityTransfers.comment, search),
+						containsText(users.fullName, search)
+					)
+		);
 		const rows = this.db()
 			.select(COLUMNS)
 			.from(charityTransfers)
 			.innerJoin(users, eq(users.id, charityTransfers.createdById))
-			.where(this.within(window))
+			.where(where)
 			.orderBy(desc(charityTransfers.transferredAt), desc(charityTransfers.id))
 			.limit(query.perPage)
 			.offset(offsetFor(query))
@@ -93,7 +105,8 @@ export class CharityTransferRepository extends BaseRepository<typeof charityTran
 		const [count] = this.db()
 			.select({ total: countExpression })
 			.from(charityTransfers)
-			.where(this.within(window))
+			.innerJoin(users, eq(users.id, charityTransfers.createdById))
+			.where(where)
 			.all();
 		return { rows, total: count?.total ?? 0 };
 	}

@@ -113,6 +113,18 @@ beforeEach(() => {
 });
 
 describe('finance feed (C18, tech.md v1.58)', () => {
+	it('searches before paging and keeps the totals of the whole period', () => {
+		manual('expense', 20_000, '2026-10-12', 'Доставка 100%');
+		manual('expense', 30_000, '2026-10-13', 'Доставка 1000');
+
+		const search = 'ДОСТАВКА 100%';
+		const result = finance().page(OCTOBER, normalizeListQuery({ perPage: 1, search }));
+		expect(result.feed.total).toBe(1);
+		expect(result.feed.rows.map((row) => row.title)).toEqual(['Доставка 100%']);
+		expect(result.summary.expenseMinor).toBe(50_000);
+		expect(finance().feedAll(OCTOBER, search)).toEqual(result.feed.rows);
+	});
+
 	it('shows a payment and its reversal and nets them to no income', () => {
 		const id = pay(100_000, day('2026-10-05'));
 		pay(-100_000, day('2026-10-05'), id);

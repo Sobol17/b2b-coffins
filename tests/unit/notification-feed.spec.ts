@@ -201,6 +201,22 @@ describe('marking the feed read (P12)', () => {
 });
 
 describe('the bell of the workshop header (C12)', () => {
+	it('filters only the workshop reader’s own feed before paging', () => {
+		const requestId = sent(actors.employee);
+		const [item] = db.select().from(stockItems).limit(1).all();
+		db.insert(notificationFeed)
+			.values([
+				{ userId: owner.userId, eventKey: 'request.ready', entityId: requestId },
+				{ userId: owner.userId, eventKey: 'stock.below_threshold', entityId: item?.id ?? 0 },
+				{ userId: world.adminId, eventKey: 'request.ready', entityId: requestId }
+			])
+			.run();
+
+		const result = new NotificationFeedService(owner).list({ search: 'готов', perPage: 1 });
+		expect(result.total).toBe(1);
+		expect(result.rows.map((row) => row.eventKey)).toEqual(['request.ready']);
+	});
+
 	it('shows a workshop reader the request of any counterparty', async () => {
 		const id = sent(actors.outsider);
 		await fanout().drain();
