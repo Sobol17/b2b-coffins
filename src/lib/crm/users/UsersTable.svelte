@@ -54,6 +54,9 @@
 		{#if column.key === 'fullName'}
 			<div class="flex flex-col gap-0.5">
 				<span class="font-medium [overflow-wrap:anywhere]">{row.fullName}</span>
+				{#if row.isServiceAdmin}
+					<span class="text-xs text-muted-foreground">Служебная учётная запись</span>
+				{/if}
 				{#if row.email}<span class="text-xs [overflow-wrap:anywhere] text-muted-foreground"
 						>{row.email}</span
 					>{/if}
@@ -75,7 +78,7 @@
 			<span class="text-muted-foreground">
 				{row.lastLoginAt ? formatDateTime(row.lastLoginAt, timeZone) : 'Ещё не входил'}
 			</span>
-		{:else if column.key === 'actions'}
+		{:else if column.key === 'actions' && !row.isServiceAdmin}
 			<div class="flex justify-end">
 				<UserActions
 					user={row}
