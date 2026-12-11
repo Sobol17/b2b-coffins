@@ -15,6 +15,7 @@
 
 	let {
 		status,
+		dragGroup,
 		items,
 		shown,
 		total,
@@ -26,6 +27,7 @@
 		canMoveRight
 	}: {
 		status: RequestStatus;
+		dragGroup: string;
 		items: DraggableItem[];
 		shown: number;
 		total?: number | undefined;
@@ -64,6 +66,7 @@
 		aria-label={REQUEST_STATUS_META[status].label}
 		class="flex min-h-56 flex-1 flex-col gap-2 rounded-md"
 		use:dragHandleZone={{
+			type: dragGroup,
 			items,
 			flipDurationMs,
 			dragDisabled: disabled,

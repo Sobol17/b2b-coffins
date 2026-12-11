@@ -30,6 +30,12 @@
 	</div>
 </Showcase>
 
+<Showcase name="KanbanColumn">
+	<div class="w-full">
+		<KanbanBoard columns={['in_work']} {items} onDrop={move} />
+	</div>
+</Showcase>
+
 <Showcase name="KanbanCard">
 	<KanbanCard item={{ id: 9, status: 'ready', title: 'З-1050', subtitle: 'Сосна' }} />
 </Showcase>

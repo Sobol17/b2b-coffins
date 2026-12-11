@@ -23,6 +23,7 @@
 		disabled?: boolean;
 	} = $props();
 
+	const dragGroup = $props.id();
 	let keyboardDropConfirmed = false;
 	let preview = $state<Partial<Record<RequestStatus, KanbanItem[]>>>({});
 	const byStatus = $derived(
@@ -89,6 +90,7 @@
 	{#each columns as status (status)}
 		<KanbanColumn
 			{status}
+			{dragGroup}
 			items={[...(preview[status] ?? byStatus[status] ?? [])]}
 			shown={byStatus[status]?.length ?? 0}
 			total={totals?.[status]}
