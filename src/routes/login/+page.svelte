@@ -105,6 +105,7 @@
 							<Input
 								id="login-identifier"
 								name="identifier"
+								placeholder="Введите телефон или почту"
 								type="text"
 								autocomplete="username"
 								autocapitalize="none"
@@ -137,6 +138,7 @@
 								<InputGroup.Input
 									id="login-password"
 									name="password"
+									placeholder="Введите пароль"
 									type={showPassword ? 'text' : 'password'}
 									autocomplete="current-password"
 									required
