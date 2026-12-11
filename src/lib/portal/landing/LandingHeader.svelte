@@ -35,7 +35,7 @@
 			<Button
 				href={resolve('/catalog')}
 				variant="ghost"
-				class="px-2 sm:px-5"
+				class="px-2 transition-colors sm:px-5"
 				aria-current={catalogActive ? 'page' : undefined}>Каталог</Button
 			>
 			{#if phone && telHref}
@@ -46,7 +46,7 @@
 					{phone}
 				</TelLink>
 			{/if}
-			<Button href={resolve('/login')} class="px-3 sm:px-5">
+			<Button href={resolve('/login')} class="px-3 transition-colors sm:px-5">
 				<!-- The full caption does not fit next to the brand on a 390 px phone. -->
 				<span class="lg:hidden">Вход</span>
 				<span class="hidden lg:inline">Вход для контрагентов</span>

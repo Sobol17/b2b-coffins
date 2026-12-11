@@ -7,7 +7,40 @@ async function horizontalOverflow(page: Page): Promise<number> {
 	);
 }
 
+async function expectNoOverflowAfterResize(page: Page): Promise<void> {
+	await page.evaluate(() => {
+		window.addEventListener(
+			'resize',
+			() => {
+				let maxOverflow = 0;
+				let frames = 0;
+				function measure(): void {
+					const root = document.documentElement;
+					maxOverflow = Math.max(maxOverflow, root.scrollWidth - root.clientWidth);
+					frames += 1;
+					if (frames < 6) requestAnimationFrame(measure);
+					else root.setAttribute('data-resize-overflow', String(maxOverflow));
+				}
+				measure();
+			},
+			{ once: true }
+		);
+	});
+
+	await page.setViewportSize({ width: 320, height: 740 });
+	await expect(page.locator('html')).toHaveAttribute('data-resize-overflow', '0');
+}
+
 test.describe('public landing page', () => {
+	test('keeps the public header inside the viewport from the first frame after resizing', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/');
+		await expect(page.getByTestId('landing-header')).toBeVisible();
+		await expectNoOverflowAfterResize(page);
+	});
+
 	test('a guest on the root sees the landing page with a way into the portal', async ({ page }) => {
 		const response = await page.goto('/');
 
@@ -105,6 +138,27 @@ test.describe('portal shell on a desktop', () => {
 		expect(response.status()).toBe(200);
 		expect(response.headers()['content-type']).toContain('font/woff2');
 	});
+});
+
+test('keeps the portal staff controls inside the viewport beside the profile navigation', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1024, height: 768 });
+	await login(page, 'cp_admin');
+	await page.goto('/portal/staff');
+
+	const add = page.getByRole('button', { name: 'Добавить сотрудника' });
+	await expect(add).toBeInViewport({ ratio: 1 });
+	expect(await horizontalOverflow(page)).toBe(0);
+});
+
+test('keeps the portal header inside the viewport from the first frame after resizing', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await login(page, 'cp_admin');
+	await page.getByTestId('cart-chip').waitFor();
+	await expectNoOverflowAfterResize(page);
 });
 
 test.describe('portal shell on a phone', () => {

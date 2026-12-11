@@ -104,7 +104,7 @@
 					size="sm"
 					href={cart.href}
 					data-testid="cart-chip"
-					class="gap-2 px-3 sm:px-4"
+					class="gap-2 px-3 transition-colors sm:px-4"
 					aria-label="Заявка, изделий: {cart.count}"
 				>
 					<ClipboardListIcon class="sm:hidden" />
