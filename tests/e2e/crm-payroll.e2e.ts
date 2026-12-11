@@ -184,8 +184,8 @@ test('C10: the administrator marks a day, closes the week and pays it out', asyn
 	await page.getByTestId('modal').getByRole('button', { name: 'Выплачено' }).click();
 	await expect(lineOf(page, crew[0] ?? '').getByTestId('line-paid')).toContainText('Выплачено');
 
-	const sheetHref = await page.getByRole('link', { name: 'Ведомость XLSX' }).getAttribute('href');
-	const sheet = await page.request.get(sheetHref ?? '');
+	const day = new URL(dayUrl).pathname.split('/').at(-1);
+	const sheet = await page.request.get(`/crm/payroll/sheet.xlsx?week=${day}`);
 	expect(sheet.status()).toBe(200);
 	expect(sheet.headers()['content-type']).toContain('spreadsheetml');
 

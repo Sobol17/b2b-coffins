@@ -13,7 +13,6 @@
 		total,
 		query,
 		onQueryChange,
-		exportUrl,
 		canSeeCost = false,
 		canManage = false,
 		onEdit
@@ -22,7 +21,6 @@
 		total: number;
 		query: ListQuery;
 		onQueryChange: (next: ListQuery) => void;
-		exportUrl: string;
 		/** Adds the cost column: owner and administrator only (v1.62). */
 		canSeeCost?: boolean;
 		canManage?: boolean;
@@ -50,7 +48,6 @@
 	{total}
 	{query}
 	{onQueryChange}
-	{exportUrl}
 	emptyTitle="Позиций не найдено"
 >
 	{#snippet cell(row: StockRegistryRowDto, column: DataTableColumn)}

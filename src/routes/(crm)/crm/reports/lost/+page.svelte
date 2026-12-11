@@ -77,12 +77,7 @@
 </div>
 <Card.Root>
 	<Card.Content>
-		<ReportFilters
-			filters={data.filters}
-			today={data.today}
-			{extra}
-			exportHref={resolve('/crm/reports/lost/export.xlsx')}
-		/>
+		<ReportFilters filters={data.filters} today={data.today} {extra} />
 	</Card.Content>
 </Card.Root>
 

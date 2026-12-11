@@ -62,13 +62,9 @@ test('C18: the owner records, edits and deletes an expense', async ({ page }) =>
 	await expect.poll(() => roublesOf(page, 'finance-expense')).toBe(before);
 });
 
-test('C18: the sheet downloads from a page opened without a query', async ({ page }) => {
+test('C18: the direct sheet URL accepts the default period', async ({ page }) => {
 	await login(page, 'owner');
-	await openFinance(page);
-	const link = page.getByRole('link', { name: 'Выгрузить в XLSX' });
-	const href = await link.getAttribute('href');
-	expect(href).toBeTruthy();
-	const sheet = await page.request.get(href ?? '');
+	const sheet = await page.request.get('/crm/finance/export.xlsx');
 	expect(sheet.status()).toBe(200);
 	expect(sheet.headers()['content-type']).toContain('spreadsheetml');
 });

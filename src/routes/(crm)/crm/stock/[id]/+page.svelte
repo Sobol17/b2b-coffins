@@ -42,7 +42,6 @@
 	];
 	let filters = $state(filtersOf(page.url, ['search', 'type']));
 	const query = $derived(listQueryOf(page.url, data.journal));
-	const exportUrl = $derived(`${resolve(`/crm/stock/${card.id}/export.xlsx`)}${page.url.search}`);
 	let moveOpen = $state(false);
 	let isActive = $derived(card.isActive);
 
@@ -149,7 +148,6 @@
 				total={data.journal.total}
 				{query}
 				onQueryChange={changeQuery}
-				{exportUrl}
 				timeZone={data.timezone}
 			/>
 		</Card.Content>

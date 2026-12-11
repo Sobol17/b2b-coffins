@@ -58,6 +58,26 @@ test('the sweep covers the whole CRM', () => {
 	expect(crmActions().length).toBeGreaterThan(60);
 });
 
+test('CRM screens offer no XLSX downloads', async ({ page }) => {
+	await login(page, 'owner');
+	const tables = screens.filter(
+		({ exists, path }) =>
+			exists &&
+			/^\/crm\/(requests|stock(\/\d+)?|reports\/[^/.?]+|finance|payroll|prices\/\d+|counterparties\/\d+)$/.test(
+				path
+			)
+	);
+	for (const width of [1280, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		for (const { path } of tables) {
+			const url = path.startsWith('/crm/counterparties/') ? `${path}?priceSearch=MDL` : path;
+			const response = await page.goto(url);
+			expect(response?.status(), url).toBe(200);
+			await expect(page.locator('main a[href*=".xlsx"]'), url).toHaveCount(0);
+		}
+	}
+});
+
 for (const role of ROLES) {
 	test(`${role}: every CRM screen and export answers by the right of the role`, async ({
 		page

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import RowActions from '$lib/crm/RowActions.svelte';
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { roubles } from '$lib/crm/payroll/labels';
 	import ReportFilters from '$lib/crm/reports/ReportFilters.svelte';
@@ -69,11 +68,7 @@
 </div>
 <Card.Root>
 	<Card.Content>
-		<ReportFilters
-			filters={data.filters}
-			today={data.today}
-			exportHref={resolve('/crm/reports/charity/export.xlsx')}
-		/>
+		<ReportFilters filters={data.filters} today={data.today} />
 	</Card.Content>
 </Card.Root>
 

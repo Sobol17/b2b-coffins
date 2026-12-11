@@ -20,7 +20,7 @@
 	import * as Table from '$lib/ui/base/table/index.js';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
-	import { Button, getButtonClasses } from '$lib/ui/base/button/index.js';
+	import { Button } from '$lib/ui/base/button/index.js';
 	import EmptyState from './EmptyState.svelte';
 	import Pagination from './Pagination.svelte';
 	import Select from './Select.svelte';
@@ -38,7 +38,6 @@
 		total,
 		query,
 		onQueryChange,
-		exportUrl,
 		search,
 		label,
 		standard = false,
@@ -55,7 +54,6 @@
 		label?: string;
 		standard?: boolean;
 		search?: DataTableSearch<TRow> | undefined;
-		exportUrl?: string | undefined;
 		rowHref?: ((row: TRow) => ResolvedPathname) | undefined;
 		emptyTitle?: string;
 		cell: Snippet<[TRow, DataTableColumn]>;
@@ -156,23 +154,6 @@
 				options={sortOptions}
 				bind:value={() => sortValue, selectSort}
 			/>
-		</div>
-	{/if}
-	{#if exportUrl}
-		<div class="flex justify-end">
-			<!-- The export link carries a query string, so it is a server-built url, not a route pattern. -->
-			<!-- eslint-disable svelte/no-navigation-without-resolve -->
-			<!-- A file, not a page: without these the client router would try to render the url. -->
-			<a
-				href={exportUrl}
-				download
-				data-sveltekit-reload
-				class={getButtonClasses({ standard, variant: 'secondary' })}
-				data-testid="data-table-export"
-			>
-				Выгрузить XLSX
-			</a>
-			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</div>
 	{/if}
 

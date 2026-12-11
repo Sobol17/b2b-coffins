@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { FUNNEL_STAGE_TITLE, percentOfBp } from '$lib/crm/reports/labels';
 	import ReportFilters from '$lib/crm/reports/ReportFilters.svelte';
 	import ReportTable from '$lib/crm/ReportTable.svelte';
@@ -29,11 +28,7 @@
 </div>
 <Card.Root>
 	<Card.Content>
-		<ReportFilters
-			filters={data.filters}
-			today={data.today}
-			exportHref={resolve('/crm/reports/funnel/export.xlsx')}
-		/>
+		<ReportFilters filters={data.filters} today={data.today} />
 	</Card.Content>
 </Card.Root>
 

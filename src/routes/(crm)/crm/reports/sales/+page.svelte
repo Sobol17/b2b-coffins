@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { roubles } from '$lib/crm/payroll/labels';
 	import { SALES_BUCKET_TITLE, SALES_GROUP_TITLE } from '$lib/crm/reports/labels';
@@ -129,12 +128,7 @@
 </div>
 <Card.Root>
 	<Card.Content>
-		<ReportFilters
-			filters={shown}
-			today={data.today}
-			{extra}
-			exportHref={resolve('/crm/reports/sales/export.xlsx')}
-		/>
+		<ReportFilters filters={shown} today={data.today} {extra} />
 	</Card.Content>
 </Card.Root>
 

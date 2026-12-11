@@ -12,7 +12,6 @@
 		ConfirmDialog,
 		MoneyInput,
 		Combobox,
-		buttonVariants,
 		withToast
 	} from '$lib/ui';
 	import PriceSheetImportForm from '$lib/crm/catalog/PriceSheetImportForm.svelte';
@@ -54,15 +53,7 @@
 	<Breadcrumbs
 		items={[{ label: 'Прайсы и скидки', href: resolve('/crm/prices') }, { label: data.list.title }]}
 	/>
-	<div class="flex flex-wrap items-center justify-between gap-3">
-		<h1 class="text-3xl">{data.list.title}</h1>
-		<a
-			class={buttonVariants({ variant: 'secondary' })}
-			href={resolve(`/crm/prices/${data.list.id}/export.xlsx`)}
-			download
-			data-sveltekit-reload>Скачать Excel</a
-		>
-	</div>
+	<h1 class="text-3xl">{data.list.title}</h1>
 	<PriceSheetImportForm />
 	<Card.Root
 		><Card.Content>

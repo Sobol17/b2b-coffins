@@ -32,13 +32,10 @@ async function regionSheet(): Promise<Buffer> {
 	return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
-/** Download exactly what the UI offers, then upload the same model sheet unchanged. */
+/** Read the workbook at its direct URL, then upload the same model sheet through the form. */
 async function roundtrip(page: Page, personal: boolean, price: number): Promise<void> {
-	const href = await page
-		.getByRole('link', { name: 'Скачать Excel', exact: true })
-		.getAttribute('href');
-	expect(href).toBe(`${new URL(page.url()).pathname}/${personal ? 'prices.xlsx' : 'export.xlsx'}`);
-	const response = await page.request.get(href!);
+	const href = `${new URL(page.url()).pathname}/${personal ? 'prices.xlsx' : 'export.xlsx'}`;
+	const response = await page.request.get(href);
 	expect(response.status()).toBe(200);
 	expect(response.headers()['content-type']).toContain('spreadsheetml');
 	const buffer = await response.body();

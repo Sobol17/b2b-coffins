@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
@@ -11,7 +10,6 @@
 		ErrorState,
 		FilterBar,
 		FileInput,
-		buttonVariants,
 		MoneyInput,
 		PriceCell,
 		withToast,
@@ -30,7 +28,6 @@
 	 * region (v1.64). The page saves only what changed.
 	 */
 	let {
-		counterpartyId,
 		prices,
 		categories,
 		regionPriceListId,
@@ -38,7 +35,6 @@
 		attachmentError,
 		formError
 	}: {
-		counterpartyId: number;
 		prices: Page<CounterpartyPriceRowDto>;
 		categories: readonly { readonly id: number; readonly title: string }[];
 		regionPriceListId: number | null;
@@ -112,19 +108,11 @@
 			</Card.Description>
 		</Card.Header>
 		<Card.Content class="flex flex-col gap-4">
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<a
-					class={buttonVariants({ variant: 'secondary' })}
-					href={resolve(`/crm/counterparties/${counterpartyId}/prices.xlsx`)}
-					download
-					data-sveltekit-reload>Скачать Excel</a
-				>
-				{#if regionPriceListId !== null}
-					<Button variant="secondary" onclick={() => (refillOpen = true)}
-						>Заполнить из прайса</Button
-					>
-				{/if}
-			</div>
+			{#if regionPriceListId !== null}
+				<Button variant="secondary" class="self-start" onclick={() => (refillOpen = true)}>
+					Заполнить из прайса
+				</Button>
+			{/if}
 			<FilterBar standard searchKey="priceSearch" {fields} bind:filters pageKey="pricePage" />
 			{#if formError}
 				<div data-testid="prices-error"><ErrorState title={formError} /></div>

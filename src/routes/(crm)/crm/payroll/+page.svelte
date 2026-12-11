@@ -24,7 +24,6 @@
 	const pendingDays = $derived(week.days.filter((day) => day.pendingCount > 0));
 	const pendingCount = $derived(pendingDays.reduce((sum, day) => sum + day.pendingCount, 0));
 	const weekHref = (date: string) => `${resolve('/crm/payroll')}?week=${date}`;
-	const sheetHref = $derived(`${resolve('/crm/payroll/sheet.xlsx')}?week=${week.startsOn}`);
 
 	let adjusting = $state<PayrollLineDto | null>(null);
 	let paying = $state<PayrollLineDto | null>(null);
@@ -128,30 +127,23 @@
 				onAdjust={(line) => (adjusting = line)}
 				onPay={(line) => (paying = line)}
 			/>
-			<div class="flex flex-wrap items-center gap-3">
-				<div class="flex flex-wrap gap-2 sm:ml-auto">
-					<!-- A file with a query string: a built url the client router must not render. -->
-					<!-- eslint-disable svelte/no-navigation-without-resolve -->
-					<a
-						class={buttonVariants({ variant: 'secondary' })}
-						href={sheetHref}
-						download
-						data-sveltekit-reload
-					>
-						Ведомость XLSX
-					</a>
-					<!-- eslint-enable svelte/no-navigation-without-resolve -->
-					{#if week.canManage && week.status === 'open'}
-						<Button disabled={pendingCount > 0} onclick={() => (confirming = 'close')}
-							>Закрыть неделю</Button
-						>
-					{:else if week.canManage && week.status === 'calculated'}
-						<Button variant="secondary" onclick={() => (confirming = 'reopen')}>
-							Открыть неделю
-						</Button>
-					{/if}
-				</div>
-			</div>
+			{#if week.canManage && week.status === 'open'}
+				<Button
+					class="self-start sm:self-end"
+					disabled={pendingCount > 0}
+					onclick={() => (confirming = 'close')}
+				>
+					Закрыть неделю
+				</Button>
+			{:else if week.canManage && week.status === 'calculated'}
+				<Button
+					class="self-start sm:self-end"
+					variant="secondary"
+					onclick={() => (confirming = 'reopen')}
+				>
+					Открыть неделю
+				</Button>
+			{/if}
 		</Card.Content>
 	</Card.Root>
 </div>

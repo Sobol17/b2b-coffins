@@ -119,7 +119,6 @@
 		{#if data.prices}
 			<Tabs.Content value="prices" class="pt-4">
 				<PricesPanel
-					counterpartyId={card.id}
 					prices={data.prices.page}
 					categories={data.prices.categories}
 					regionPriceListId={card.regionPriceListId}

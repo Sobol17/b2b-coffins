@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import EntryForm from '$lib/crm/finance/EntryForm.svelte';
 	import FeedTable from '$lib/crm/finance/FeedTable.svelte';
 	import FinanceChart from '$lib/crm/finance/FinanceChart.svelte';
@@ -57,12 +56,7 @@
 
 	<Card.Root>
 		<Card.Content>
-			<ReportFilters
-				filters={data.filters}
-				today={data.today}
-				{extra}
-				exportHref={resolve('/crm/finance/export.xlsx')}
-			/>
+			<ReportFilters filters={data.filters} today={data.today} {extra} />
 		</Card.Content>
 	</Card.Root>
 

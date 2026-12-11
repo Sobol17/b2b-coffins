@@ -17,14 +17,12 @@
 		total,
 		query,
 		onQueryChange,
-		exportUrl,
 		timeZone
 	}: {
 		rows: readonly StockMoveDto[];
 		total: number;
 		query: ListQuery;
 		onQueryChange: (next: ListQuery) => void;
-		exportUrl: string;
 		timeZone: string;
 	} = $props();
 
@@ -49,7 +47,6 @@
 	{total}
 	{query}
 	{onQueryChange}
-	{exportUrl}
 	emptyTitle="Движений по позиции нет"
 >
 	{#snippet cell(row: StockMoveDto, column: DataTableColumn)}
