@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import RequestsTable from '$lib/crm/requests/RequestsTable.svelte';
 	import { REQUEST_FILTER_KEYS, requestFilterFields } from '$lib/crm/requests/filters';
-	import { Card, FilterBar, buttonVariants } from '$lib/ui';
+	import { Card, FilterBar, getButtonClasses } from '$lib/ui';
 	import type { ListQuery } from '$lib/types/list';
 	import { filtersOf, listQueryOf, withListQuery } from '$lib/utils/list-url';
 	import type { PageProps } from './$types';
@@ -33,8 +33,14 @@
 			</p>
 		</div>
 		<div class="flex flex-wrap gap-2 sm:ml-auto">
-			<a class={buttonVariants({ variant: 'secondary' })} href={resolve('/crm/board')}>Доска</a>
-			<a class={buttonVariants({ variant: 'primary' })} href={resolve('/crm/requests/new')}>
+			<a
+				class={getButtonClasses({ standard: true, variant: 'secondary' })}
+				href={resolve('/crm/board')}>Доска</a
+			>
+			<a
+				class={getButtonClasses({ standard: true, variant: 'primary' })}
+				href={resolve('/crm/requests/new')}
+			>
 				Новая заявка
 			</a>
 		</div>

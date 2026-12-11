@@ -66,7 +66,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				href: resolve('/crm/requests'),
 				label: 'Заявки',
 				icon: ClipboardListIcon,
-				hint: 'Все заявки, поиск, фильтры и выгрузка'
+				hint: 'Все заявки, поиск и фильтры'
 			}
 		},
 		{

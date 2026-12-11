@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { presetRange } from '$lib/domain/report/period';
 	import { REPORT_PRESETS, type ReportPreset } from '$lib/types/crm-reports';
-	import { buttonVariants, FilterBar, type FilterField } from '$lib/ui';
+	import { getButtonClasses, FilterBar, type FilterField } from '$lib/ui';
 
 	/* The period and its presets share one bar across reports. */
 	let {
@@ -46,7 +46,7 @@
 		{#each REPORT_PRESETS as preset (preset)}
 			<a
 				href={presetHref(preset)}
-				class={buttonVariants({ variant: 'ghost', size: 'sm' })}
+				class={getButtonClasses({ standard: true, variant: 'ghost', size: 'sm' })}
 				data-testid={`preset-${preset}`}
 			>
 				{PRESET_TITLE[preset]}

@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import CounterpartiesTable from '$lib/crm/counterparties/CounterpartiesTable.svelte';
 	import { SCHEME_OPTIONS } from '$lib/crm/labels';
-	import { Card, FilterBar, buttonVariants, type FilterField } from '$lib/ui';
+	import { Card, FilterBar, getButtonClasses, type FilterField } from '$lib/ui';
 	import type { ListQuery } from '$lib/types/list';
 	import { filtersOf, listQueryOf, withListQuery } from '$lib/utils/list-url';
 	import type { PageProps } from './$types';
@@ -63,7 +63,7 @@
 			</p>
 		</div>
 		<a
-			class={['sm:ml-auto', buttonVariants({ variant: 'primary' })]}
+			class={['sm:ml-auto', getButtonClasses({ standard: true, variant: 'primary' })]}
 			href={resolve('/crm/counterparties/new')}
 		>
 			Завести контрагента

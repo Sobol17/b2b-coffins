@@ -13,7 +13,7 @@
 		roubles
 	} from '$lib/crm/payroll/labels';
 	import { addDays } from '$lib/domain/payroll/calc';
-	import { Button, Card, TONE_CLASS, buttonVariants } from '$lib/ui';
+	import { Button, Card, TONE_CLASS, getButtonClasses } from '$lib/ui';
 	import type { PayrollLineDto } from '$lib/types/crm-payroll';
 	import { formatDateTime, pluralRu } from '$lib/utils/format';
 	import type { PageProps } from './$types';
@@ -45,7 +45,7 @@
 		</div>
 		<div class="flex flex-wrap gap-2 sm:ml-auto">
 			<a
-				class={buttonVariants()}
+				class={getButtonClasses({ standard: true })}
 				href={resolve(`/crm/payroll/day/${data.today}`)}
 				data-testid="mark-today"
 			>
@@ -65,7 +65,7 @@
 					{#each pendingDays as day (day.date)}
 						<li>
 							<a
-								class={buttonVariants({ variant: 'secondary' })}
+								class={getButtonClasses({ standard: true, variant: 'secondary' })}
 								href={resolve(`/crm/payroll/day/${day.date}`)}
 								>{dayTitle(day.date)} · {day.pendingCount}
 								{pluralRu(day.pendingCount, ['работа', 'работы', 'работ'])} · {roubles(
@@ -95,13 +95,13 @@
 				<!-- eslint-disable svelte/no-navigation-without-resolve -->
 				<div class="flex flex-wrap gap-2 sm:ml-auto">
 					<a
-						class={buttonVariants({ variant: 'ghost', size: 'sm' })}
+						class={getButtonClasses({ standard: true, variant: 'ghost', size: 'sm' })}
 						href={weekHref(addDays(week.startsOn, -7))}
 					>
 						Предыдущая
 					</a>
 					<a
-						class={buttonVariants({ variant: 'ghost', size: 'sm' })}
+						class={getButtonClasses({ standard: true, variant: 'ghost', size: 'sm' })}
 						href={weekHref(addDays(week.startsOn, 7))}
 					>
 						Следующая

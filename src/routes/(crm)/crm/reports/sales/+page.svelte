@@ -6,7 +6,7 @@
 	import ReportTable from '$lib/crm/ReportTable.svelte';
 	import { SALES_BUCKETS, SALES_GROUPS, type SalesGroup } from '$lib/types/crm-reports';
 	import {
-		buttonVariants,
+		getButtonClasses,
 		Card,
 		ErrorState,
 		type DataTableColumn,
@@ -144,7 +144,11 @@
 					<a
 						href={groupHref(value)}
 						aria-current={value === group ? 'page' : undefined}
-						class={buttonVariants({ variant: value === group ? 'secondary' : 'ghost', size: 'sm' })}
+						class={getButtonClasses({
+							standard: true,
+							variant: value === group ? 'secondary' : 'ghost',
+							size: 'sm'
+						})}
 					>
 						{SALES_GROUP_TITLE[value]}
 					</a>

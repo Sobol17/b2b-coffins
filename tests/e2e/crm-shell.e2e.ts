@@ -1,6 +1,25 @@
 import { expect, test } from '@playwright/test';
 import { crmNavLink, login, openCrmMenu } from './fixtures';
 
+test('shell: CRM uses neutral surfaces and keeps primary actions blue', async ({ page }) => {
+	await login(page, 'owner');
+	await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(250, 250, 250)');
+	await expect(page.getByTestId('home-tile').first().locator('[data-slot="card"]')).toHaveCSS(
+		'border-top-width',
+		'1px'
+	);
+	await page.goto('/crm/requests');
+	await expect(page.getByRole('link', { name: 'Новая заявка' })).toHaveCSS(
+		'background-color',
+		'rgb(28, 43, 72)'
+	);
+	await expect(page.getByRole('searchbox', { name: 'Поиск' })).toBeVisible();
+
+	await page.context().clearCookies();
+	await login(page, 'cp_admin');
+	await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(208, 226, 245)');
+});
+
 test('shell: the owner sees grouped sections and the current one is marked', async ({ page }) => {
 	await login(page, 'owner');
 	const nav = page.getByRole('navigation', { name: 'Разделы' });

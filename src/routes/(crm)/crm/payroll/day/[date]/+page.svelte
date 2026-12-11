@@ -11,7 +11,7 @@
 		weekdayTitle
 	} from '$lib/crm/payroll/labels';
 	import { addDays } from '$lib/domain/payroll/calc';
-	import { Breadcrumbs, Button, Card, TONE_CLASS, buttonVariants, withToast } from '$lib/ui';
+	import { Breadcrumbs, Button, Card, TONE_CLASS, getButtonClasses, withToast } from '$lib/ui';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -39,10 +39,16 @@
 			Неделя: {PERIOD_STATUS_TITLE[day.periodStatus].toLowerCase()}
 		</span>
 		<div class="flex flex-wrap gap-2 sm:ml-auto">
-			<a class={buttonVariants({ variant: 'secondary' })} href={dayHref(addDays(day.date, -1))}>
+			<a
+				class={getButtonClasses({ standard: true, variant: 'secondary' })}
+				href={dayHref(addDays(day.date, -1))}
+			>
 				Предыдущий день
 			</a>
-			<a class={buttonVariants({ variant: 'secondary' })} href={dayHref(addDays(day.date, 1))}>
+			<a
+				class={getButtonClasses({ standard: true, variant: 'secondary' })}
+				href={dayHref(addDays(day.date, 1))}
+			>
 				Следующий день
 			</a>
 		</div>
