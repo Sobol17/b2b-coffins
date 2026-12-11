@@ -24,6 +24,10 @@ describe('owner dashboard (C13)', () => {
 		const result = dashboard();
 
 		expect(result.sales).toMatchObject({ requestCount: 1, totalMinor: totalOf(sold) });
+		expect(result.salesTrend).toEqual({
+			bucket: 'day',
+			rows: [expect.objectContaining({ bucketFrom: today, totalMinor: totalOf(sold) })]
+		});
 		expect(result.debtMinor).toBe(totalOf(sold));
 		expect(result.statusCounts).toMatchObject({
 			new: 0,
@@ -45,6 +49,8 @@ describe('owner dashboard (C13)', () => {
 		inWork(1);
 		const result = dashboard('2020-01-01', '2020-01-31');
 		expect(result.sales.requestCount).toBe(0);
+		expect(result.salesTrend.rows).toHaveLength(31);
+		expect(result.salesTrend.rows.every((row) => row.totalMinor === 0)).toBe(true);
 		expect(result.statusCounts.in_work).toBe(1);
 		expect(result.topCounterparties).toEqual([]);
 	});

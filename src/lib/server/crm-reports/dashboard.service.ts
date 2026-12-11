@@ -30,7 +30,7 @@ export class DashboardService extends ReportBaseService {
 	dashboard(input: ReportRangeInput): DashboardDto {
 		const range = { from: input.from, to: input.to };
 		const counts = this.repo.statusCounts();
-		const top = this.sales.top(range, TOP);
+		const sales = this.sales.overview(range, TOP);
 		const fund = this.charity.summary(range);
 		// Object.fromEntries drops the keys: the cast restores what the filter above guarantees.
 		const statusCounts = Object.fromEntries(
@@ -41,15 +41,13 @@ export class DashboardService extends ReportBaseService {
 		) as DashboardDto['statusCounts'];
 		return {
 			range,
-			sales: this.sales.totals(range),
+			...sales,
 			debtMinor: this.debts.total(),
 			statusCounts,
 			payrollAccruedMinor: this.payroll.report(range).accruedTotalMinor,
 			charityAccruedInRangeMinor: fund.accruedInRangeMinor,
 			charityRemainderMinor: fund.remainderMinor,
-			belowThresholdCount: this.repo.belowThresholdCount(),
-			topCounterparties: top.counterparties,
-			topModels: top.models
+			belowThresholdCount: this.repo.belowThresholdCount()
 		};
 	}
 }
