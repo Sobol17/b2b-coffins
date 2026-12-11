@@ -7,14 +7,18 @@
 		title,
 		description,
 		onClose,
+		restoreFocus,
 		body,
+		standard = false,
 		footer
 	}: {
 		open?: boolean;
 		title: string;
 		description?: string | undefined;
 		onClose?: (() => void) | undefined;
+		restoreFocus?: () => void;
 		body: Snippet;
+		standard?: boolean;
 		footer?: Snippet | undefined;
 	} = $props();
 </script>
@@ -25,7 +29,16 @@
 		if (!next) onClose?.();
 	}}
 >
-	<Dialog.Content data-testid="modal">
+	<Dialog.Content
+		data-testid="modal"
+		{standard}
+		onCloseAutoFocus={(event) => {
+			if (!restoreFocus) return;
+			event.preventDefault();
+			restoreFocus();
+		}}
+		class={standard ? 'max-h-[calc(100dvh-2rem)] grid-cols-1 overflow-y-auto' : ''}
+	>
 		<Dialog.Header>
 			<Dialog.Title>{title}</Dialog.Title>
 			{#if description}

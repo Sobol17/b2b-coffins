@@ -14,6 +14,7 @@
 		id,
 		name,
 		placeholder,
+		standard = false,
 		disabled = false
 	}: {
 		options: readonly SelectOption[];
@@ -27,6 +28,7 @@
 		/** Required: a generic «choose a value» tells nothing about the field. */
 		placeholder: string;
 		disabled?: boolean;
+		standard?: boolean;
 	} = $props();
 
 	const generatedId = $props.id();
@@ -37,7 +39,12 @@
 <Field id={fieldId} {label} {hint} {error} {required}>
 	{#snippet control()}
 		<BaseSelect.Root type="single" bind:value {disabled} {required} {...definedProps({ name })}>
-			<BaseSelect.Trigger id={fieldId} class="w-full" aria-invalid={error ? 'true' : undefined}>
+			<BaseSelect.Trigger
+				{standard}
+				id={fieldId}
+				class="w-full"
+				aria-invalid={error ? 'true' : undefined}
+			>
 				{selected?.label ?? placeholder}
 			</BaseSelect.Trigger>
 			<BaseSelect.Content>

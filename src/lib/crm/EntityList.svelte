@@ -12,6 +12,7 @@
 		rows,
 		emptyTitle = 'Ничего не найдено',
 		paging,
+		standard = false,
 		item,
 		actions
 	}: {
@@ -20,6 +21,7 @@
 		/** Server paging, when the list has it. A list without it shows every row. */
 		paging?:
 			{ total: number; query: ListQuery; onQueryChange: (next: ListQuery) => void } | undefined;
+		standard?: boolean;
 		item: Snippet<[TRow]>;
 		actions?: Snippet<[TRow]> | undefined;
 	} = $props();
@@ -45,6 +47,11 @@
 	{/if}
 
 	{#if paging}
-		<Pagination total={paging.total} query={paging.query} onQueryChange={paging.onQueryChange} />
+		<Pagination
+			{standard}
+			total={paging.total}
+			query={paging.query}
+			onQueryChange={paging.onQueryChange}
+		/>
 	{/if}
 </div>

@@ -21,6 +21,7 @@
 		disabled = false,
 		readonly = false,
 		maxlength,
+		standard = false,
 		class: className
 	}: {
 		label?: string | undefined;
@@ -36,6 +37,7 @@
 		autocomplete?: FullAutoFill | undefined;
 		disabled?: boolean;
 		readonly?: boolean;
+		standard?: boolean;
 		maxlength?: number | undefined;
 		class?: string | undefined;
 	} = $props();
@@ -57,6 +59,7 @@
 			{placeholder}
 			{autocomplete}
 			{maxlength}
+			{standard}
 			class={className}
 			bind:value
 			aria-invalid={error ? 'true' : undefined}

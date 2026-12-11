@@ -27,13 +27,15 @@
 		fields,
 		filters = $bindable({}),
 		syncToUrl = true,
-		pageKey = 'page'
+		pageKey = 'page',
+		standard = false
 	}: {
 		fields: readonly FilterField[];
 		filters?: Record<string, string>;
 		syncToUrl?: boolean;
 		/** Paging key of the registry the filters drive: a second table on a page has its own. */
 		pageKey?: string;
+		standard?: boolean;
 	} = $props();
 
 	function apply(): void {
@@ -68,6 +70,7 @@
 
 <div data-slot="filter-bar" class="flex flex-col gap-3">
 	<Button
+		{standard}
 		variant="secondary"
 		class="self-start sm:hidden"
 		aria-expanded={expanded}
@@ -83,6 +86,7 @@
 			<div class="min-w-0 sm:min-w-48">
 				{#if field.type === 'select'}
 					<Select
+						{standard}
 						label={field.label}
 						placeholder={field.placeholder}
 						options={field.options ?? []}
@@ -96,6 +100,7 @@
 					/>
 				{:else}
 					<Input
+						{standard}
 						label={field.label}
 						placeholder={field.placeholder}
 						bind:value={() => filters[field.key] ?? '', (next) => set(field.key, next)}
@@ -104,6 +109,8 @@
 			</div>
 		{/each}
 
-		<Button variant="secondary" class="justify-self-start" onclick={reset}>Сбросить</Button>
+		<Button {standard} variant="secondary" class="justify-self-start" onclick={reset}
+			>Сбросить</Button
+		>
 	</div>
 </div>

@@ -20,6 +20,7 @@
 </script>
 
 <Modal
+	standard
 	bind:open
 	title="Новый пользователь"
 	description="Временный пароль появится здесь один раз. Если указана почта, отправим его письмом."
@@ -36,6 +37,7 @@
 			})}
 		>
 			<Input
+				standard
 				name="fullName"
 				label="Имя и фамилия"
 				placeholder={PLACEHOLDER.fullName}
@@ -44,6 +46,7 @@
 				error={errors?.fullName?.join(', ')}
 			/>
 			<Input
+				standard
 				name="email"
 				type="email"
 				label="Электронная почта"
@@ -52,6 +55,7 @@
 				error={errors?.email?.join(', ')}
 			/>
 			<Input
+				standard
 				name="phone"
 				type="tel"
 				label="Телефон"
@@ -62,10 +66,15 @@
 			<RolePicker error={errors?.roles?.join(', ')} />
 
 			{#if formError}
-				<p data-testid="create-error" class="text-sm text-danger">{formError}</p>
+				<p role="alert" data-testid="create-error" class="text-sm text-danger">{formError}</p>
 			{/if}
 
-			<Button type="submit" loading={pending} class="self-start">Создать пользователя</Button>
+			<div class="flex flex-wrap justify-end gap-2">
+				<Button standard variant="outline" disabled={pending} onclick={() => (open = false)}>
+					Отмена
+				</Button>
+				<Button standard type="submit" loading={pending}>Создать пользователя</Button>
+			</div>
 		</form>
 	{/snippet}
 </Modal>

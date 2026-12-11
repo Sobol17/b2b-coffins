@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { Pagination as PaginationPrimitive } from 'bits-ui';
-	import { buttonVariants, type ButtonSize } from '$lib/ui/base/button/index.js';
+	import { getButtonClasses, type ButtonSize } from '$lib/ui/base/button/index.js';
 	import { cn } from '$lib/utils/cn.js';
 	let {
 		ref = $bindable(null),
+		standard = false,
 		class: className,
 		size = 'md',
 		isActive,
@@ -12,6 +13,7 @@
 		...restProps
 	}: PaginationPrimitive.PageProps & {
 		size?: ButtonSize;
+		standard?: boolean;
 		isActive: boolean;
 	} = $props();
 </script>
@@ -28,7 +30,7 @@
 	data-active={isActive}
 	data-size={size}
 	class={cn(
-		buttonVariants({ size, variant: isActive ? 'secondary' : 'ghost' }),
+		getButtonClasses({ standard, size, variant: isActive ? 'secondary' : 'ghost' }),
 		'cn-pagination-link w-9 px-0',
 		className
 	)}

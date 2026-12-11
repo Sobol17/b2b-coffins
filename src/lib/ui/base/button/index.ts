@@ -2,7 +2,8 @@ import Root, {
 	type ButtonProps,
 	type ButtonSize,
 	type ButtonVariant,
-	buttonVariants
+	buttonVariants,
+	getButtonClasses
 } from './button.svelte';
 
 export {
@@ -11,6 +12,7 @@ export {
 	//
 	Root as Button,
 	buttonVariants,
+	getButtonClasses,
 	type ButtonProps,
 	type ButtonSize,
 	type ButtonVariant

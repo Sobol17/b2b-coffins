@@ -14,11 +14,13 @@
 		portalProps,
 		children,
 		showCloseButton = true,
+		standard = false,
 		...restProps
 	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>;
 		children: Snippet;
 		showCloseButton?: boolean;
+		standard?: boolean;
 	} = $props();
 </script>
 
@@ -37,9 +39,17 @@
 		{#if showCloseButton}
 			<DialogPrimitive.Close data-slot="dialog-close">
 				{#snippet child({ props })}
-					<Button variant="ghost" class="absolute top-2 right-2 w-8 px-0" size="sm" {...props}>
+					<Button
+						{standard}
+						variant="ghost"
+						class={standard
+							? 'absolute top-2 right-2 size-8 p-0'
+							: 'absolute top-2 right-2 w-8 px-0'}
+						size="sm"
+						{...props}
+					>
 						<XIcon />
-						<span class="sr-only">Close</span>
+						<span class="sr-only">{standard ? 'Закрыть' : 'Close'}</span>
 					</Button>
 				{/snippet}
 			</DialogPrimitive.Close>

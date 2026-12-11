@@ -6,10 +6,12 @@
 	let {
 		user,
 		formError,
+		restoreFocus,
 		onClose
 	}: {
 		user: CrmUserDto | null;
 		formError?: string | undefined;
+		restoreFocus: () => void;
 		onClose: () => void;
 	} = $props();
 
@@ -17,10 +19,12 @@
 </script>
 
 <Modal
+	standard
 	open={user !== null}
 	title="Удалить пользователя?"
 	description="Учётная запись исчезнет из списка, доступ на всех устройствах будет закрыт. Работы, выплаты и журнал сохранятся."
 	{onClose}
+	{restoreFocus}
 >
 	{#snippet body()}
 		{#if user}
@@ -41,11 +45,13 @@
 						{formError}
 					</p>
 				{/if}
-				<div class="flex flex-wrap gap-2">
-					<Button type="button" variant="secondary" disabled={pending} onclick={onClose}
+				<div class="flex flex-wrap justify-end gap-2">
+					<Button standard type="button" variant="outline" disabled={pending} onclick={onClose}
 						>Отмена</Button
 					>
-					<Button type="submit" variant="danger" loading={pending}>Удалить пользователя</Button>
+					<Button standard type="submit" variant="danger" loading={pending}
+						>Удалить пользователя</Button
+					>
 				</div>
 			</form>
 		{/if}

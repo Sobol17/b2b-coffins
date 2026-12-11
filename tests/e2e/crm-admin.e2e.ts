@@ -14,6 +14,46 @@ async function journalEntry(page: Page, action: string, title: string) {
 }
 
 test.describe('the owner runs the workshop without a developer (C1)', () => {
+	test('uses compact shadcn controls and accessible row actions on the user directory', async ({
+		page
+	}) => {
+		await login(page, 'owner');
+		await page.goto('/crm/settings/users');
+		const add = page.getByRole('button', { name: 'Добавить пользователя' });
+		const search = page.getByRole('textbox', { name: 'Поиск' });
+		await expect(add).toHaveCSS('height', '36px');
+		await expect(add).toHaveCSS('background-color', 'rgb(28, 43, 72)');
+		await expect(search).toHaveCSS('height', '36px');
+		await search.focus();
+		await expect(search).toHaveCSS('border-top-color', 'rgb(28, 43, 72)');
+
+		const more = page.getByRole('button', { name: /^Ещё: / }).first();
+		await more.focus();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('button', { name: 'Сгенерировать пароль' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(more).toBeFocused();
+		await expect(page.getByRole('button', { name: 'Сгенерировать пароль' })).toBeHidden();
+
+		await page.setViewportSize({ width: 390, height: 540 });
+		await add.click();
+		const modal = page.getByTestId('modal');
+		await expect(modal.getByLabel('Имя и фамилия')).toHaveCSS('height', '36px');
+		await expect(modal.getByRole('button', { name: 'Создать пользователя' })).toBeVisible();
+		const rolePicker = modal.getByRole('button', { name: 'Роли' });
+		await rolePicker.click();
+		for (const checkbox of await page.getByRole('checkbox').all()) await checkbox.click();
+		await page.keyboard.press('Escape');
+		await expect(rolePicker).toBeFocused();
+		const roleSummary = rolePicker.getByText(/^Руководитель, Администратор,/);
+		await expect(roleSummary).toHaveCSS('text-overflow', 'ellipsis');
+		await expect
+			.poll(() => roleSummary.evaluate((el) => el.scrollWidth > el.clientWidth))
+			.toBe(true);
+		expect(await modal.evaluate((el) => el.scrollWidth === el.clientWidth)).toBe(true);
+		await expect(modal).toBeInViewport({ ratio: 1 });
+	});
+
 	test('creates a workshop account that signs in with the temporary password', async ({ page }) => {
 		// global-setup disables e2e.* accounts, so earlier runs leave nothing active behind.
 		const email = `e2e.crm.${Date.now()}@workshop.example`;
@@ -108,7 +148,11 @@ test.describe('the owner runs the workshop without a developer (C1)', () => {
 		await expect(editedRow).toContainText(phone);
 		await expect(editedRow.getByTestId('user-roles')).toHaveText('Водитель');
 
-		await editedRow.getByRole('button', { name: 'Сгенерировать пароль' }).click();
+		const moreActions = editedRow.getByRole('button', { name: /^Ещё: / });
+		await moreActions.focus();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('button', { name: 'Сгенерировать пароль' })).toBeFocused();
+		await page.keyboard.press('Enter');
 		await expect(page.getByTestId('created-access')).toContainText(`Логин: ${phone}`);
 		await expect(page.getByTestId('created-access')).toContainText('Письмо не отправляется');
 		await expect(page.getByTestId('temporary-password')).not.toBeEmpty();
@@ -121,6 +165,13 @@ test.describe('the owner runs the workshop without a developer (C1)', () => {
 			.poll(() => page.evaluate(() => navigator.clipboard.readText()))
 			.toBe(resetPassword);
 		await modal.getByRole('button', { name: 'Готово', exact: true }).click();
+		await expect(moreActions).toBeFocused();
+		await moreActions.click();
+		await page.getByRole('button', { name: 'Отключить', exact: true }).click();
+		await expect(editedRow.getByTestId('user-status')).toHaveText('Отключён');
+		await moreActions.click();
+		await page.getByRole('button', { name: 'Включить', exact: true }).click();
+		await expect(editedRow.getByTestId('user-status')).not.toHaveText('Отключён');
 		await editedRow.getByRole('button', { name: 'Изменить', exact: true }).click();
 		await page.setViewportSize({ width: 390, height: 540 });
 		await expect(modal).toBeInViewport({ ratio: 1 });
@@ -131,11 +182,14 @@ test.describe('the owner runs the workshop without a developer (C1)', () => {
 		await modal.getByRole('button', { name: 'Отмена', exact: true }).click();
 
 		await page.setViewportSize({ width: 1280, height: 900 });
-		await editedRow.getByRole('button', { name: 'Удалить', exact: true }).click();
+		await editedRow.getByRole('button', { name: /^Ещё: / }).click();
+		await page.getByRole('button', { name: 'Удалить', exact: true }).click();
 		await expect(modal).toContainText('Работы, выплаты и журнал сохранятся');
 		await modal.getByRole('button', { name: 'Отмена' }).click();
+		await expect(moreActions).toBeFocused();
 		await expect(editedRow).toContainText('Алексей Петров');
-		await editedRow.getByRole('button', { name: 'Удалить', exact: true }).click();
+		await editedRow.getByRole('button', { name: /^Ещё: / }).click();
+		await page.getByRole('button', { name: 'Удалить', exact: true }).click();
 		await modal.getByRole('button', { name: 'Удалить пользователя', exact: true }).click();
 		await expect(modal).toBeHidden();
 		await expect(editedRow).toHaveCount(0);

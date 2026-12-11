@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { CRM_ROLE_OPTIONS, USER_STATUS_OPTIONS } from '$lib/crm/labels';
 	import AccessCard from '$lib/crm/users/AccessCard.svelte';
 	import CreateUserModal from '$lib/crm/users/CreateUserModal.svelte';
@@ -36,6 +37,8 @@
 	let createOpen = $state(false);
 	let editing = $state<CrmUserDto | null>(null);
 	let deleting = $state<CrmUserDto | null>(null);
+	let addUserButton = $state<HTMLElement | null>(null);
+	let actionTrigger: HTMLElement | null = null;
 	let filters = $state(filtersOf(page.url, ['search', 'role', 'status']));
 
 	const query = $derived(listQueryOf(page.url, data.users));
@@ -44,6 +47,11 @@
 		// Same page with a rewritten query string, so there is no route pattern to resolve.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		void goto(withListQuery(page.url, next), { keepFocus: true, noScroll: true });
+	}
+
+	function restoreActionFocus(): void {
+		(actionTrigger?.isConnected ? actionTrigger : addUserButton)?.focus();
+		actionTrigger = null;
 	}
 
 	const access = $derived(form && 'access' in form ? form : undefined);
@@ -64,12 +72,17 @@
 			</p>
 		</div>
 		<Button
+			standard
+			bind:ref={addUserButton}
 			class="sm:ml-auto"
 			onclick={() => {
 				form = null;
 				createOpen = true;
-			}}>Добавить пользователя</Button
+			}}
 		>
+			<PlusIcon aria-hidden="true" />
+			Добавить пользователя
+		</Button>
 	</div>
 
 	{#if access?.access && access.action !== 'reset'}
@@ -84,7 +97,7 @@
 
 	<Card.Root>
 		<Card.Content class="flex flex-col gap-4">
-			<FilterBar {fields} bind:filters />
+			<FilterBar standard {fields} bind:filters />
 			<UsersTable
 				rows={data.users.rows}
 				total={data.users.total}
@@ -94,7 +107,9 @@
 					form = null;
 					editing = user;
 				}}
-				onDelete={(user) => {
+				onReset={(trigger) => (actionTrigger = trigger)}
+				onDelete={(user, trigger) => {
+					actionTrigger = trigger;
 					form = null;
 					deleting = user;
 				}}
@@ -105,10 +120,18 @@
 </div>
 
 {#if access?.access && access.action === 'reset'}
-	<Modal open title="Новый временный пароль" onClose={() => (form = null)}>
+	<Modal
+		standard
+		open
+		title="Новый временный пароль"
+		onClose={() => (form = null)}
+		restoreFocus={restoreActionFocus}
+	>
 		{#snippet body()}
 			<AccessCard access={access.access} isReset={true} />
-			<Button type="button" onclick={() => (form = null)}>Готово</Button>
+			<div class="flex justify-end">
+				<Button standard onclick={() => (form = null)}>Готово</Button>
+			</div>
 		{/snippet}
 	</Modal>
 {/if}
@@ -128,4 +151,5 @@
 	user={deleting}
 	formError={failure?.action === 'delete' ? failure.formError : undefined}
 	onClose={() => (deleting = null)}
+	restoreFocus={restoreActionFocus}
 />
