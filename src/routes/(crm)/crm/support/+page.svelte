@@ -63,7 +63,7 @@
 
 <svelte:head><title>Обращения</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+<div class="crm-table-page">
 	<div>
 		<h1 data-testid="support-title" class="mb-2 text-3xl">Обращения</h1>
 		<p class="max-w-2xl text-fg-muted">

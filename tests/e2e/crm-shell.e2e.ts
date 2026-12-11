@@ -34,6 +34,42 @@ test('shell: CRM uses neutral surfaces and keeps primary actions blue', async ({
 	await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(208, 226, 245)');
 });
 
+test('table pages share the request registry width and align headings and search', async ({
+	page
+}) => {
+	await login(page, 'owner');
+	const screens = [
+		{ path: '/crm/requests' },
+		{ path: '/crm/settings/users' },
+		{ path: '/crm/catalog/categories' },
+		{ path: '/crm/catalog/options' },
+		{ path: '/crm/notifications' },
+		{ path: '/crm/finance', scope: '#finance-feed' }
+	];
+
+	for (const width of [1720, 390]) {
+		await page.setViewportSize({ width, height: 900 });
+		let registryBounds: { x: number; width: number } | undefined;
+
+		for (const { path, scope = 'main' } of screens) {
+			await page.goto(path);
+			const heading = page.getByRole('heading', { level: 1 });
+			const section = page.locator(scope);
+			const search = section.getByRole('searchbox').first();
+			const table = section.locator('[data-slot="data-table"]').first();
+			await expect(table, path).toBeVisible();
+
+			const bounds = await table.boundingBox();
+			expect(bounds, path).not.toBeNull();
+			const { x, width: tableWidth } = bounds!;
+			registryBounds ??= { x, width: tableWidth };
+			expect({ x, width: tableWidth }, path).toEqual(registryBounds);
+			expect((await heading.boundingBox())?.x, path).toBe(x);
+			expect((await search.boundingBox())?.x, path).toBe(x);
+		}
+	}
+});
+
 test('shell: the owner sees grouped sections and the current one is marked', async ({ page }) => {
 	await login(page, 'owner');
 	const nav = page.getByRole('navigation', { name: 'Разделы', exact: true });

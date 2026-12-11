@@ -69,7 +69,7 @@
 
 <svelte:head><title>{card.name}</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+<div class="crm-table-page">
 	<Breadcrumbs
 		items={[{ label: 'Контрагенты', href: resolve('/crm/counterparties') }, { label: card.name }]}
 	/>

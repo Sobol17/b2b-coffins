@@ -48,7 +48,7 @@
 
 <svelte:head><title>{data.list.title} · CRM</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
+<div class="crm-table-page">
 	<Breadcrumbs
 		items={[{ label: 'Прайсы и скидки', href: resolve('/crm/prices') }, { label: data.list.title }]}
 	/>

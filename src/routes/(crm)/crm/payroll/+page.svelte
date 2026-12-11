@@ -32,7 +32,7 @@
 
 <svelte:head><title>Выплаты</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+<div class="crm-table-page">
 	<SectionTabs tabs={PAYROLL_TABS} label="Выплаты" />
 	<div class="flex flex-wrap items-end gap-4">
 		<div>

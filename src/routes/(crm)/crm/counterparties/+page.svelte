@@ -54,7 +54,7 @@
 
 <svelte:head><title>Контрагенты</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+<div class="crm-table-page">
 	<div class="flex flex-wrap items-end gap-4">
 		<div>
 			<h1 class="mb-2 text-3xl">Контрагенты</h1>

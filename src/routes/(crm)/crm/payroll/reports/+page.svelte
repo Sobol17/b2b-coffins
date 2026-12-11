@@ -39,7 +39,7 @@
 
 <svelte:head><title>Отчёт по выплатам</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+<div class="crm-table-page">
 	<SectionTabs tabs={PAYROLL_TABS} label="Выплаты" />
 	<div>
 		<h1 class="mb-2 text-3xl">Отчёт по выплатам</h1>

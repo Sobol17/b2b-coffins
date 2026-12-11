@@ -23,7 +23,7 @@
 
 <svelte:head><title>Цвета каталога</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
+<div class="crm-table-page">
 	<SectionTabs tabs={CATALOG_TABS} label="Каталог" />
 	<div class="flex flex-wrap items-end gap-4">
 		<div>

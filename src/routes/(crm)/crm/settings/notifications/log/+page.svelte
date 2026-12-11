@@ -51,7 +51,7 @@
 
 <svelte:head><title>Журнал отправок</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+<div class="flex min-w-0 flex-col gap-6">
 	<div>
 		<h1 class="mb-2 text-3xl">Журнал отправок</h1>
 		<p class="max-w-3xl text-fg-muted">

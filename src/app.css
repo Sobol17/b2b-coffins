@@ -159,6 +159,11 @@
 	--color-sidebar-ring: var(--color-brand);
 }
 
+/* Table pages share the request registry width. CrmShell supplies the page gutters. */
+@utility crm-table-page {
+	@apply mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6;
+}
+
 /* Apply the CRM theme at the root so dialogs and sheets portaled to body use it too. */
 :root:has([data-crm-shell]) {
 	--font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;

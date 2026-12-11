@@ -27,7 +27,7 @@
 
 <svelte:head><title>Уведомления</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
+<div class="crm-table-page">
 	<div>
 		<h1 class="mb-2 text-3xl">Уведомления</h1>
 		<p class="max-w-2xl text-fg-muted">

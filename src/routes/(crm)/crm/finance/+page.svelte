@@ -39,7 +39,7 @@
 
 <svelte:head><title>Финансы</title></svelte:head>
 
-<div class="flex flex-col gap-6">
+<div class="crm-table-page">
 	<div>
 		<h1 class="mb-2 text-3xl">Финансы</h1>
 		<p class="max-w-2xl text-fg-muted">

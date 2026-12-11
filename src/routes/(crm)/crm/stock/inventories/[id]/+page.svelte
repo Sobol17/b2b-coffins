@@ -16,7 +16,7 @@
 
 <svelte:head><title>{title}</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+<div class="crm-table-page">
 	<Breadcrumbs
 		items={[
 			{ label: 'Склад', href: resolve('/crm/stock') },
