@@ -6,6 +6,7 @@ import { ConflictError, ForbiddenError } from '../../src/lib/server/core/errors'
 import { ShopService } from '../../src/lib/server/crm-shop/shop.service';
 import { ShopTaskService } from '../../src/lib/server/crm-shop/shop-task.service';
 import { WorkDayConfirmService } from '../../src/lib/server/crm-payroll/work-day-confirm.service';
+import { WorkDayService } from '../../src/lib/server/crm-payroll/work-day.service';
 import { PayrollCloseService } from '../../src/lib/server/crm-payroll/payroll-close.service';
 import { PayrollWeekService } from '../../src/lib/server/crm-payroll/payroll-week.service';
 import { CrmRequestItemsService } from '../../src/lib/server/crm-request/crm-request-items.service';
@@ -17,7 +18,7 @@ import {
 	workEntries,
 	workTypes
 } from '../../src/lib/server/db/schema';
-import { insertStaff } from './helpers/crm-payroll';
+import { calendarAt, insertStaff } from './helpers/crm-payroll';
 import {
 	db,
 	world,
@@ -219,6 +220,39 @@ describe('one physical unit at a station', () => {
 });
 
 describe('automatic earnings and daily confirmation', () => {
+	it('offers the recorded performer of a past pending job without converting them into a self-mark', () => {
+		const row = job();
+		const item = row.units[0]!.id;
+		units().take(item);
+		units().complete(item);
+		const own = staffOf(world.ids.carpenter);
+		const stranger = insertStaff('Другой сотрудник');
+		const nextDay = calendarAt('2026-10-12T15:00:00Z');
+		const day = new WorkDayService(world.actors.manager, nextDay);
+		const confirmation = new WorkDayConfirmService(world.actors.manager, nextDay);
+
+		expect(days().attendanceFormStaffIds(DAY)).toEqual([]);
+		expect(day.attendanceFormStaffIds(DAY)).toEqual([own]);
+		expect(() =>
+			day.save({ date: DAY, staffIds: [], carpenterStaffIds: [stranger], entries: [] }, undefined, {
+				useRecordedAttendance: true
+			})
+		).toThrow('только отметившихся в цехе');
+		confirmation.confirm(
+			DAY,
+			{ date: DAY, staffIds: [own], carpenterStaffIds: [own], entries: [] },
+			{
+				useRecordedAttendance: true
+			}
+		);
+		expect(day.get(DAY)).toMatchObject({
+			pendingCount: 0,
+			carpenterStaffIds: [own],
+			autoEntries: [{ staffIds: [own] }]
+		});
+		expect(day.get(DAY).staff.find((person) => person.id === own)?.selfMarked).toBe(false);
+	});
+
 	it('rounds the pending increment together with work already confirmed for the day', () => {
 		db.update(workTypes).set({ rateMinor: 10_000 }).run();
 		const row = job('carpenter', 3);

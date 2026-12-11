@@ -2,6 +2,7 @@ import { PayrollPeriodRepository } from './payroll-period.repository';
 import { ConflictError, ValidationError } from '../core/errors';
 import { ShopUnitWorkRepository } from '../crm-shop/shop-unit-work.repository';
 import type { Tx } from '../db/client';
+import { WorkDayAttendance } from './work-day-attendance';
 import { PayrollBaseService } from './payroll-base.service';
 import { PayrollCalendar } from './payroll-calendar';
 import { PayrollPeriodGate } from './payroll-period-gate';
@@ -18,6 +19,8 @@ import type { WorkDaySaveInput } from '$lib/validation/crm-payroll';
  * equally among its crew, and a worker's day is the sum of their parts down to a whole rouble.
  */
 export class WorkDayService extends PayrollBaseService {
+	private readonly attendance: WorkDayAttendance;
+
 	constructor(
 		ctx: ActorContext,
 		private readonly calendar: PayrollCalendar = new PayrollCalendar(),
@@ -27,21 +30,11 @@ export class WorkDayService extends PayrollBaseService {
 		private readonly gate: PayrollPeriodGate = new PayrollPeriodGate(calendar)
 	) {
 		super(ctx);
+		this.attendance = new WorkDayAttendance(calendar, days, staff);
 	}
 
 	attendanceFormStaffIds(date: string): number[] {
-		const day = this.days.findByDate(this.calendar.instantOf(date));
-		if (!day) return [];
-		return [
-			...new Set([
-				...this.days.selfMarkedIdsOf(day.id),
-				...this.days.carpenterIdsOf(day.id),
-				...this.days
-					.entriesOf(day.id)
-					.filter((entry) => !entry.shopUnitWorkId)
-					.flatMap((entry) => entry.staffIds)
-			])
-		];
+		return this.attendance.formStaffIds(date);
 	}
 
 	/** @throws ValidationError for a text that is not a calendar date. */
@@ -53,6 +46,12 @@ export class WorkDayService extends PayrollBaseService {
 		const allEntries = day ? this.days.entriesOf(day.id) : [];
 		const entries = allEntries.filter((row) => !row.shopUnitWorkId);
 		const pending = new ShopUnitWorkRepository().pending(instant, instant);
+		const carpenterStaffIds = day ? this.days.carpenterIdsOf(day.id) : [];
+		const historicalCarpenterIds = this.attendance.historicalCarpenterIds(
+			date,
+			selfMarked.size + carpenterStaffIds.length,
+			pending
+		);
 		const used = new Set(entries.map((entry) => entry.workTypeId));
 		const period = this.gate.find(date);
 		const periodStatus = period?.status ?? 'open';
@@ -89,7 +88,8 @@ export class WorkDayService extends PayrollBaseService {
 				({ staffId }) => frozen.has(staffId) || !people.get(staffId)?.firedAt
 			),
 			autoEntries: allEntries.filter((row) => row.shopUnitWorkId),
-			carpenterStaffIds: day ? this.days.carpenterIdsOf(day.id) : [],
+			carpenterStaffIds,
+			historicalCarpenterIds,
 			carpenterLocked: day ? this.days.carpenterLocked(day.id) : false,
 			pendingCount: pending.length,
 			pendingTotalMinor: pending.reduce((sum, row) => sum + row.work.rateMinor, 0)
@@ -106,7 +106,8 @@ export class WorkDayService extends PayrollBaseService {
 		this.assertManage();
 		this.audited(
 			{ action: 'payroll.day.save', entity: 'work_days' },
-			(tx) => this.write(useRecordedAttendance ? this.withSelfMarkedCrew(input, tx) : input, tx),
+			(tx) =>
+				this.write(useRecordedAttendance ? this.attendance.withRecordedCrew(input, tx) : input, tx),
 			tx
 		);
 		return this.get(input.date);
@@ -133,38 +134,6 @@ export class WorkDayService extends PayrollBaseService {
 			return this.write({ date, staffIds: previous, entries }, tx);
 		});
 		return this.get(date);
-	}
-
-	private withSelfMarkedCrew(input: WorkDaySaveInput, tx: Tx): WorkDaySaveInput {
-		const day = this.days.findByDate(this.calendar.instantOf(input.date), tx);
-		const marks = new Set(day ? this.days.selfMarkedIdsOf(day.id, tx) : []);
-		const savedCrew = day ? this.days.carpenterIdsOf(day.id, tx) : [];
-		const carpenterLocked = day !== undefined && this.days.carpenterLocked(day.id, tx);
-		const historical = day
-			? this.days.entriesOf(day.id, tx).filter((entry) => !entry.shopUnitWorkId)
-			: [];
-
-		if (
-			!carpenterLocked &&
-			input.carpenterStaffIds?.some((id) => !marks.has(id) && !savedCrew.includes(id))
-		) {
-			throw new ValidationError('В столярную бригаду можно добавить только отметившихся в цехе');
-		}
-		for (const entry of input.entries) {
-			const absent = entry.staffIds.filter((id) => !marks.has(id));
-			if (absent.length === 0) continue;
-			const matchesSavedWork = historical.some(
-				(saved) =>
-					saved.workTypeId === entry.workTypeId && absent.every((id) => saved.staffIds.includes(id))
-			);
-			if (!matchesSavedWork)
-				throw new ValidationError('Новый исполнитель должен отметиться в цехе');
-		}
-		return {
-			...input,
-			staffIds: day ? this.days.staffIdsOf(day.id, tx) : [],
-			carpenterStaffIds: carpenterLocked ? savedCrew : (input.carpenterStaffIds ?? savedCrew)
-		};
 	}
 
 	private write(input: WorkDaySaveInput, tx: Tx) {

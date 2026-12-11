@@ -26,9 +26,10 @@
 	const present = $derived(day.staff.filter((row) => row.present));
 	const marked = $derived(present.filter((row) => row.selfMarked));
 	const carpenterOptions = $derived(
-		present.filter(
+		day.staff.filter(
 			(row) =>
-				(day.carpenterStaffIds ?? []).includes(row.id) || (!day.carpenterLocked && row.selfMarked)
+				(day.carpenterStaffIds ?? []).includes(row.id) ||
+				(!day.carpenterLocked && (row.selfMarked || day.historicalCarpenterIds.includes(row.id)))
 		)
 	);
 
@@ -78,6 +79,9 @@
 		<p class="text-sm text-fg-muted">
 			Столярную сумму дня система делит поровну между отмеченными здесь сотрудниками.
 		</p>
+		{#if day.historicalCarpenterIds.length > 0}
+			<p class="text-sm text-fg-muted">Для этой даты доступны исполнители уже завершённых работ.</p>
+		{/if}
 		{#if day.carpenterLocked}<p class="text-sm text-fg-muted">
 				Состав зафиксирован при подтверждении работ.
 			</p>{/if}

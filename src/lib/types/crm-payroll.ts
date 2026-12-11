@@ -81,6 +81,7 @@ export interface WorkDayDto {
 	/** One per present worker, 0 for one who is in no crew. */
 	shares: { staffId: number; shareMinor: number }[];
 	carpenterStaffIds?: number[];
+	historicalCarpenterIds: number[];
 	carpenterLocked?: boolean;
 	autoEntries?: WorkEntryDto[];
 	pendingCount?: number;
