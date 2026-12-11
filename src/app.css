@@ -172,8 +172,8 @@
 	@apply flex min-w-0 flex-col gap-4;
 }
 
-/* Apply the CRM theme at the root so dialogs and sheets portaled to body use it too. */
-:root:has([data-crm-shell]) {
+/* Share the CRM theme with sign-in and with dialogs and sheets portaled to body. */
+:root:has([data-crm-shell], [data-login-shell]) {
 	--font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
 	--font-heading: var(--font-sans);
 	--color-surface: #fafafa;
