@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import CounterpartiesTable from '$lib/crm/counterparties/CounterpartiesTable.svelte';
 	import { SCHEME_OPTIONS } from '$lib/crm/labels';
-	import { Card, FilterBar, getButtonClasses, type FilterField } from '$lib/ui';
+	import { FilterBar, getButtonClasses, type FilterField } from '$lib/ui';
 	import type { ListQuery } from '$lib/types/list';
 	import { filtersOf, listQueryOf, withListQuery } from '$lib/utils/list-url';
 	import type { PageProps } from './$types';
@@ -70,15 +70,13 @@
 		</a>
 	</div>
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-4">
-			<FilterBar standard searchKey="search" {fields} bind:filters />
-			<CounterpartiesTable
-				rows={data.counterparties.rows}
-				total={data.counterparties.total}
-				{query}
-				onQueryChange={changeQuery}
-			/>
-		</Card.Content>
-	</Card.Root>
+	<div class="flex flex-col gap-4">
+		<FilterBar standard searchKey="search" {fields} bind:filters />
+		<CounterpartiesTable
+			rows={data.counterparties.rows}
+			total={data.counterparties.total}
+			{query}
+			onQueryChange={changeQuery}
+		/>
+	</div>
 </div>

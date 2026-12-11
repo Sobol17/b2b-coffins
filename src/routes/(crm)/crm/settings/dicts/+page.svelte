@@ -4,7 +4,7 @@
 	import DictItemModal from '$lib/crm/dicts/DictItemModal.svelte';
 	import DictTable from '$lib/crm/dicts/DictTable.svelte';
 	import { DICT_TITLE } from '$lib/crm/labels';
-	import { Button, Card, ErrorState, FilterBar, type FilterField } from '$lib/ui';
+	import { Button, ErrorState, FilterBar, type FilterField } from '$lib/ui';
 	import type { DictItemDto } from '$lib/types/crm';
 	import { DICT_CODES } from '$lib/types/dicts';
 	import type { ListQuery } from '$lib/types/list';
@@ -62,19 +62,17 @@
 		</div>
 	{/if}
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-4">
-			<FilterBar standard searchKey="search" {fields} bind:filters />
-			<h2 class="text-2xl" data-testid="dict-title">{DICT_TITLE[data.dict]}</h2>
-			<DictTable
-				rows={data.items.rows}
-				total={data.items.total}
-				{query}
-				onQueryChange={changeQuery}
-				onEdit={(item) => (editing = item)}
-			/>
-		</Card.Content>
-	</Card.Root>
+	<div class="flex flex-col gap-4">
+		<FilterBar standard searchKey="search" {fields} bind:filters />
+		<h2 class="text-2xl" data-testid="dict-title">{DICT_TITLE[data.dict]}</h2>
+		<DictTable
+			rows={data.items.rows}
+			total={data.items.total}
+			{query}
+			onQueryChange={changeQuery}
+			onEdit={(item) => (editing = item)}
+		/>
+	</div>
 </div>
 
 <DictItemModal

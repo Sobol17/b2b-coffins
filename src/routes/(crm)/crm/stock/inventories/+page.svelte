@@ -6,7 +6,7 @@
 	import { page } from '$app/state';
 	import InventoriesTable from '$lib/crm/stock/InventoriesTable.svelte';
 	import { KIND_OPTIONS } from '$lib/crm/stock/labels';
-	import { Button, Card, Modal, Select, Textarea, withToast } from '$lib/ui';
+	import { Button, Modal, Select, Textarea, withToast } from '$lib/ui';
 	import type { ListQuery } from '$lib/types/list';
 	import { listQueryOf, withListQuery } from '$lib/utils/list-url';
 	import type { PageProps } from './$types';
@@ -41,17 +41,13 @@
 		{/if}
 	</div>
 
-	<Card.Root>
-		<Card.Content>
-			<InventoriesTable
-				rows={data.inventories.rows}
-				total={data.inventories.total}
-				{query}
-				onQueryChange={changeQuery}
-				timeZone={data.timezone}
-			/>
-		</Card.Content>
-	</Card.Root>
+	<InventoriesTable
+		rows={data.inventories.rows}
+		total={data.inventories.total}
+		{query}
+		onQueryChange={changeQuery}
+		timeZone={data.timezone}
+	/>
 </div>
 
 <Modal

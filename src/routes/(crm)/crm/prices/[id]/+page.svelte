@@ -6,7 +6,6 @@
 	import {
 		Breadcrumbs,
 		Button,
-		Card,
 		DataTable,
 		Modal,
 		ConfirmDialog,
@@ -55,73 +54,71 @@
 	/>
 	<h1 class="text-3xl">{data.list.title}</h1>
 	<PriceSheetImportForm />
-	<Card.Root
-		><Card.Content>
-			<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-				<h2 class="text-2xl">Позиции прайс-листа</h2>
-				<div
-					class="ml-auto flex flex-col items-end gap-1 sm:flex-row-reverse sm:items-center sm:gap-3"
-				>
-					<Button
-						disabled={availableModels.length === 0}
-						aria-describedby={allModelsPriced ? 'price-list-add-hint' : undefined}
-						onclick={() => {
-							selectedProductId = '';
-							createOpen = true;
-						}}><Plus aria-hidden="true" />Добавить</Button
-					>
-					{#if allModelsPriced}
-						<p id="price-list-add-hint" class="text-right text-sm text-fg-muted">
-							Все модели уже есть в этом прайсе.
-						</p>
-					{/if}
-				</div>
-			</div>
-			<DataTable
-				standard
-				search={{
-					placeholder: 'Введите изделие или артикул',
-					text: (row) => [row.title, row.sku].join(' ')
-				}}
-				columns={[
-					{ key: 'title', label: 'Изделие' },
-					{ key: 'sku', label: 'Артикул' },
-					{ key: 'price', label: 'Цена, ₽', align: 'end' },
-					{ key: 'actions', label: 'Действия', align: 'end' }
-				]}
-				{rows}
-				total={rows.length}
-				query={{ page: 1, perPage: rows.length || 1 }}
-				onQueryChange={() => {}}
-				emptyTitle="Цен пока нет"
+	<section class="flex flex-col gap-4">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h2 class="text-2xl">Позиции прайс-листа</h2>
+			<div
+				class="ml-auto flex flex-col items-end gap-1 sm:flex-row-reverse sm:items-center sm:gap-3"
 			>
-				{#snippet cell(row, column)}
-					{#if column.key === 'title'}
-						{row.title}
-					{:else if column.key === 'sku'}
-						{row.sku}
-					{:else if column.key === 'price'}
-						{formatMinor(row.priceMinor)}
-					{:else}
-						<RowActions
-							name={row.title}
-							items={[
-								{ label: 'Изменить', run: () => (editing = row) },
-								{
-									label: 'Удалить',
-									destructive: true,
-									run: () => {
-										deleting = row;
-										deleteOpen = true;
-									}
+				<Button
+					disabled={availableModels.length === 0}
+					aria-describedby={allModelsPriced ? 'price-list-add-hint' : undefined}
+					onclick={() => {
+						selectedProductId = '';
+						createOpen = true;
+					}}><Plus aria-hidden="true" />Добавить</Button
+				>
+				{#if allModelsPriced}
+					<p id="price-list-add-hint" class="text-right text-sm text-fg-muted">
+						Все модели уже есть в этом прайсе.
+					</p>
+				{/if}
+			</div>
+		</div>
+		<DataTable
+			standard
+			search={{
+				placeholder: 'Введите изделие или артикул',
+				text: (row) => [row.title, row.sku].join(' ')
+			}}
+			columns={[
+				{ key: 'title', label: 'Изделие' },
+				{ key: 'sku', label: 'Артикул' },
+				{ key: 'price', label: 'Цена, ₽', align: 'end' },
+				{ key: 'actions', label: 'Действия', align: 'end' }
+			]}
+			{rows}
+			total={rows.length}
+			query={{ page: 1, perPage: rows.length || 1 }}
+			onQueryChange={() => {}}
+			emptyTitle="Цен пока нет"
+		>
+			{#snippet cell(row, column)}
+				{#if column.key === 'title'}
+					{row.title}
+				{:else if column.key === 'sku'}
+					{row.sku}
+				{:else if column.key === 'price'}
+					{formatMinor(row.priceMinor)}
+				{:else}
+					<RowActions
+						name={row.title}
+						items={[
+							{ label: 'Изменить', run: () => (editing = row) },
+							{
+								label: 'Удалить',
+								destructive: true,
+								run: () => {
+									deleting = row;
+									deleteOpen = true;
 								}
-							]}
-						/>
-					{/if}
-				{/snippet}
-			</DataTable>
-		</Card.Content></Card.Root
-	>
+							}
+						]}
+					/>
+				{/if}
+			{/snippet}
+		</DataTable>
+	</section>
 </div>
 
 <Modal

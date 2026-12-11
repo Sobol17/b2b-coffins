@@ -9,6 +9,7 @@ test('the CRM registry keeps search above the results on a phone', async ({ page
 	await page.goto('/crm/requests');
 	const search = page.getByRole('searchbox', { name: 'Поиск' });
 	await expect(search).toBeVisible();
+	await expect(page.locator('[data-slot="card"] [data-slot="data-table"]')).toHaveCount(0);
 	await search.fill('missing-registry-request');
 	await expect(page).toHaveURL(/[?&]search=missing-registry-request(?:&|$)/);
 	await expect(page.getByRole('cell', { name: 'Заявок нет' })).toBeVisible();

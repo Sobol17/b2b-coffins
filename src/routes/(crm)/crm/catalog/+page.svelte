@@ -7,7 +7,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import { Button, Card, Input, NumberInput, Modal, Select, TONE_CLASS, withToast } from '$lib/ui';
+	import { Button, Input, NumberInput, Modal, Select, TONE_CLASS, withToast } from '$lib/ui';
 	import type { CrmProductListItemDto } from '$lib/types/crm-catalog';
 	import type { ListQuery } from '$lib/types/list';
 	import { listQueryOf, withListQuery } from '$lib/utils/list-url';
@@ -36,41 +36,38 @@
 		</div>
 		<Button class="sm:ml-auto" onclick={() => (createOpen = true)}>Добавить модель</Button>
 	</div>
-	<Card.Root
-		><Card.Content class="flex flex-col gap-4">
-			<EntityList
-				label="Модель"
-				search={{ placeholder: 'Введите артикул или модель' }}
-				rows={data.products.rows}
-				paging={{ total: data.products.total, query, onQueryChange: changeQuery }}
-				emptyTitle="Моделей пока нет"
-			>
-				{#snippet item(row: CrmProductListItemDto)}
-					<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-						<a class="font-medium text-link" href={resolve(`/crm/catalog/${row.id}`)}>{row.title}</a
-						>
-						<span
-							class={[
-								'inline-flex rounded-pill px-2.5 py-0.5 text-xs',
-								TONE_CLASS[row.isDeleted ? 'danger' : row.isPublished ? 'success' : 'neutral']
-							]}
-						>
-							{row.isDeleted ? 'Удалена' : row.isPublished ? 'Опубликована' : 'Скрыта'}
-						</span>
-					</div>
-					<div class="text-xs text-fg-faint">
-						<code class="font-mono">{row.sku}</code> · вариантов: {row.variantCount}
-					</div>
-				{/snippet}
-				{#snippet actions(row: CrmProductListItemDto)}
-					<RowActions
-						name={row.title}
-						items={[{ label: 'Открыть', href: resolve(`/crm/catalog/${row.id}`) }]}
-					/>
-				{/snippet}
-			</EntityList>
-		</Card.Content></Card.Root
-	>
+	<div class="flex flex-col gap-4">
+		<EntityList
+			label="Модель"
+			search={{ placeholder: 'Введите артикул или модель' }}
+			rows={data.products.rows}
+			paging={{ total: data.products.total, query, onQueryChange: changeQuery }}
+			emptyTitle="Моделей пока нет"
+		>
+			{#snippet item(row: CrmProductListItemDto)}
+				<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+					<a class="font-medium text-link" href={resolve(`/crm/catalog/${row.id}`)}>{row.title}</a>
+					<span
+						class={[
+							'inline-flex rounded-pill px-2.5 py-0.5 text-xs',
+							TONE_CLASS[row.isDeleted ? 'danger' : row.isPublished ? 'success' : 'neutral']
+						]}
+					>
+						{row.isDeleted ? 'Удалена' : row.isPublished ? 'Опубликована' : 'Скрыта'}
+					</span>
+				</div>
+				<div class="text-xs text-fg-faint">
+					<code class="font-mono">{row.sku}</code> · вариантов: {row.variantCount}
+				</div>
+			{/snippet}
+			{#snippet actions(row: CrmProductListItemDto)}
+				<RowActions
+					name={row.title}
+					items={[{ label: 'Открыть', href: resolve(`/crm/catalog/${row.id}`) }]}
+				/>
+			{/snippet}
+		</EntityList>
+	</div>
 </div>
 
 <Modal bind:open={createOpen} title="Новая модель">

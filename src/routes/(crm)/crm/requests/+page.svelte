@@ -4,7 +4,7 @@
 	import { resolve } from '$app/paths';
 	import RequestsTable from '$lib/crm/requests/RequestsTable.svelte';
 	import { REQUEST_FILTER_KEYS, requestFilterFields } from '$lib/crm/requests/filters';
-	import { Card, FilterBar, getButtonClasses } from '$lib/ui';
+	import { FilterBar, getButtonClasses } from '$lib/ui';
 	import type { ListQuery } from '$lib/types/list';
 	import { filtersOf, listQueryOf, withListQuery } from '$lib/utils/list-url';
 	import type { PageProps } from './$types';
@@ -46,17 +46,15 @@
 		</div>
 	</div>
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-4">
-			<FilterBar standard searchKey="search" {fields} bind:filters />
-			<RequestsTable
-				rows={data.requests.rows}
-				total={data.requests.total}
-				{query}
-				onQueryChange={changeQuery}
-				timeZone={data.timezone}
-				withMoney={data.user.canSeePrices}
-			/>
-		</Card.Content>
-	</Card.Root>
+	<div class="flex flex-col gap-4">
+		<FilterBar standard searchKey="search" {fields} bind:filters />
+		<RequestsTable
+			rows={data.requests.rows}
+			total={data.requests.total}
+			{query}
+			onQueryChange={changeQuery}
+			timeZone={data.timezone}
+			withMoney={data.user.canSeePrices}
+		/>
+	</div>
 </div>

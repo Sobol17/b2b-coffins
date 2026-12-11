@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import SupportThreadList from '$lib/support/SupportThreadList.svelte';
-	import { Card, FilterBar, type FilterField } from '$lib/ui';
+	import { FilterBar, type FilterField } from '$lib/ui';
 	import type { ListQuery } from '$lib/types/list';
 	import { filtersOf, listQueryOf, withListQuery } from '$lib/utils/list-url';
 	import type { PageProps } from './$types';
@@ -71,18 +71,16 @@
 		</p>
 	</div>
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-4">
-			<FilterBar standard searchKey="search" {fields} bind:filters />
-			<SupportThreadList
-				threads={data.threads}
-				{query}
-				onQueryChange={changeQuery}
-				contour="crm"
-				showAuthor={true}
-				timeZone={data.timezone}
-				hrefOf={(id) => resolve(`/crm/support/${id}`)}
-			/>
-		</Card.Content>
-	</Card.Root>
+	<div class="flex flex-col gap-4">
+		<FilterBar standard searchKey="search" {fields} bind:filters />
+		<SupportThreadList
+			threads={data.threads}
+			{query}
+			onQueryChange={changeQuery}
+			contour="crm"
+			showAuthor={true}
+			timeZone={data.timezone}
+			hrefOf={(id) => resolve(`/crm/support/${id}`)}
+		/>
+	</div>
 </div>

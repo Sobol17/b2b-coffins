@@ -134,29 +134,25 @@
 		{/if}
 	{/snippet}
 	<div class="grid gap-4 lg:grid-cols-2">
-		<Card.Root>
-			<Card.Content class="flex flex-col gap-3">
-				<h2 class="text-2xl">Контрагенты</h2>
-				<ReportTable
-					rows={counterparties}
-					search={{ placeholder: 'Введите контрагента', text: (row) => row.title }}
-					{columns}
-					emptyTitle="За эти даты продаж нет"
-					{cell}
-				/>
-			</Card.Content>
-		</Card.Root>
-		<Card.Root>
-			<Card.Content class="flex flex-col gap-3">
-				<h2 class="text-2xl">Модели</h2>
-				<ReportTable
-					rows={models}
-					search={{ placeholder: 'Введите модель', text: (row) => row.title }}
-					{columns}
-					emptyTitle="За эти даты продаж нет"
-					{cell}
-				/>
-			</Card.Content>
-		</Card.Root>
+		<div class="flex flex-col gap-3">
+			<h2 class="text-2xl">Контрагенты</h2>
+			<ReportTable
+				rows={counterparties}
+				search={{ placeholder: 'Введите контрагента', text: (row) => row.title }}
+				{columns}
+				emptyTitle="За эти даты продаж нет"
+				{cell}
+			/>
+		</div>
+		<div class="flex flex-col gap-3">
+			<h2 class="text-2xl">Модели</h2>
+			<ReportTable
+				rows={models}
+				search={{ placeholder: 'Введите модель', text: (row) => row.title }}
+				{columns}
+				emptyTitle="За эти даты продаж нет"
+				{cell}
+			/>
+		</div>
 	</div>
 {/if}

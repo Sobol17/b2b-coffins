@@ -4,7 +4,7 @@
 	import DiscountRuleForm from '$lib/crm/catalog/DiscountRuleForm.svelte';
 	import PriceListForm from '$lib/crm/catalog/PriceListForm.svelte';
 	import PriceListActions from '$lib/crm/catalog/PriceListActions.svelte';
-	import { Button, Card, DataTable, Modal, type DataTableColumn } from '$lib/ui';
+	import { Button, DataTable, Modal, type DataTableColumn } from '$lib/ui';
 	import type { CrmDiscountRuleDto, CrmPriceListDto } from '$lib/types/crm-catalog';
 	import type { PageProps } from './$types';
 
@@ -45,84 +45,78 @@
 			Прайс-лист задаёт цены моделей, правило скидки уменьшает их для контрагента или категории.
 		</p>
 	</div>
-	<Card.Root
-		><Card.Content class="flex flex-col gap-4">
-			<div class="flex flex-wrap items-center gap-3">
-				<h2 class="flex-1 text-2xl">Прайс-листы</h2>
-				<Button variant="secondary" onclick={() => (editingList = 'new')}
-					>Добавить прайс-лист</Button
-				>
-			</div>
-			<DataTable
-				standard
-				label="Прайс-листы"
-				columns={listColumns}
-				rows={data.lists}
-				total={data.lists.length}
-				query={{ page: 1, perPage: Math.max(1, data.lists.length) }}
-				onQueryChange={() => undefined}
-				rowHref={(list) => resolve(`/crm/prices/${list.id}`)}
-				search={{ placeholder: 'Введите название прайса', text: (list) => list.title }}
-				emptyTitle="Прайс-листов пока нет"
-			>
-				{#snippet cell(list, column)}
-					{#if column.key === 'title'}
-						<div class="font-medium">{list.title}</div>
-						<p class="text-sm text-fg-muted">{list.isBase ? 'Базовый' : 'Персональный'}</p>
-					{:else if column.key === 'period'}
-						{caption(list.validFrom, list.validTo)}
-					{:else if column.key === 'count'}
-						{list.items.length}
-					{:else}
-						<PriceListActions {list} onEdit={() => (editingList = list)} />
-					{/if}
-				{/snippet}
-			</DataTable>
-		</Card.Content></Card.Root
-	>
-	<Card.Root
-		><Card.Content class="flex flex-col gap-4">
-			<div class="flex flex-wrap items-center gap-3">
-				<h2 class="flex-1 text-2xl">Правила скидки</h2>
-				<Button variant="secondary" onclick={() => (editingRule = 'new')}>Добавить скидку</Button>
-			</div>
-			<DataTable
-				standard
-				label="Правила скидки"
-				columns={ruleColumns}
-				rows={data.rules}
-				total={data.rules.length}
-				query={{ page: 1, perPage: Math.max(1, data.rules.length) }}
-				onQueryChange={() => undefined}
-				search={{ placeholder: 'Введите контрагента или категорию', text: scopeOf }}
-				emptyTitle="Правил скидки пока нет"
-			>
-				{#snippet cell(rule, column)}
-					{#if column.key === 'percent'}
-						{rule.percent} %
-					{:else if column.key === 'scope'}
-						{scopeOf(rule)}
-					{:else if column.key === 'period'}
-						{caption(rule.validFrom, rule.validTo)}
-					{:else}
-						<RowActions
-							name={scopeOf(rule)}
-							items={[
-								{ label: 'Изменить', run: () => (editingRule = rule) },
-								{
-									label: 'Удалить',
-									destructive: true,
-									action: '?/deleteRule',
-									fields: { id: rule.id },
-									toast: { success: 'Правило удалено' }
-								}
-							]}
-						/>
-					{/if}
-				{/snippet}
-			</DataTable>
-		</Card.Content></Card.Root
-	>
+	<div class="flex flex-col gap-4">
+		<div class="flex flex-wrap items-center gap-3">
+			<h2 class="flex-1 text-2xl">Прайс-листы</h2>
+			<Button variant="secondary" onclick={() => (editingList = 'new')}>Добавить прайс-лист</Button>
+		</div>
+		<DataTable
+			standard
+			label="Прайс-листы"
+			columns={listColumns}
+			rows={data.lists}
+			total={data.lists.length}
+			query={{ page: 1, perPage: Math.max(1, data.lists.length) }}
+			onQueryChange={() => undefined}
+			rowHref={(list) => resolve(`/crm/prices/${list.id}`)}
+			search={{ placeholder: 'Введите название прайса', text: (list) => list.title }}
+			emptyTitle="Прайс-листов пока нет"
+		>
+			{#snippet cell(list, column)}
+				{#if column.key === 'title'}
+					<div class="font-medium">{list.title}</div>
+					<p class="text-sm text-fg-muted">{list.isBase ? 'Базовый' : 'Персональный'}</p>
+				{:else if column.key === 'period'}
+					{caption(list.validFrom, list.validTo)}
+				{:else if column.key === 'count'}
+					{list.items.length}
+				{:else}
+					<PriceListActions {list} onEdit={() => (editingList = list)} />
+				{/if}
+			{/snippet}
+		</DataTable>
+	</div>
+	<div class="flex flex-col gap-4">
+		<div class="flex flex-wrap items-center gap-3">
+			<h2 class="flex-1 text-2xl">Правила скидки</h2>
+			<Button variant="secondary" onclick={() => (editingRule = 'new')}>Добавить скидку</Button>
+		</div>
+		<DataTable
+			standard
+			label="Правила скидки"
+			columns={ruleColumns}
+			rows={data.rules}
+			total={data.rules.length}
+			query={{ page: 1, perPage: Math.max(1, data.rules.length) }}
+			onQueryChange={() => undefined}
+			search={{ placeholder: 'Введите контрагента или категорию', text: scopeOf }}
+			emptyTitle="Правил скидки пока нет"
+		>
+			{#snippet cell(rule, column)}
+				{#if column.key === 'percent'}
+					{rule.percent} %
+				{:else if column.key === 'scope'}
+					{scopeOf(rule)}
+				{:else if column.key === 'period'}
+					{caption(rule.validFrom, rule.validTo)}
+				{:else}
+					<RowActions
+						name={scopeOf(rule)}
+						items={[
+							{ label: 'Изменить', run: () => (editingRule = rule) },
+							{
+								label: 'Удалить',
+								destructive: true,
+								action: '?/deleteRule',
+								fields: { id: rule.id },
+								toast: { success: 'Правило удалено' }
+							}
+						]}
+					/>
+				{/if}
+			{/snippet}
+		</DataTable>
+	</div>
 </div>
 
 <Modal

@@ -53,36 +53,29 @@
 {#if data.problem}
 	<div data-testid="report-problem"><ErrorState title={data.problem} /></div>
 {:else if data.report}
-	<Card.Root>
-		<Card.Content>
-			<ReportTable
-				{rows}
-				search={{
-					placeholder: 'Введите код, название или цвет',
-					text: (row) => [row.code, row.title, row.optionTitle].join(' ')
-				}}
-				{columns}
-				emptyTitle="За эти даты движений нет"
-			>
-				{#snippet cell(row: Row, column: DataTableColumn)}
-					{#if column.key === 'code'}
-						{row.code}
-					{:else if column.key === 'title'}
-						<a
-							class="text-link hover:text-link-hover"
-							href={resolve(`/crm/stock/${row.stockItemId}`)}
-						>
-							{row.title}
-						</a>
-					{:else if column.key === 'color'}
-						{row.optionTitle ?? PRICE_DASH}
-					{:else if column.key === 'days'}
-						<span class="tabular-nums">{daysOrDash(row.turnoverDays)}</span>
-					{:else}
-						<span class="tabular-nums">{row[column.key as QtyKey]}</span>
-					{/if}
-				{/snippet}
-			</ReportTable>
-		</Card.Content>
-	</Card.Root>
+	<ReportTable
+		{rows}
+		search={{
+			placeholder: 'Введите код, название или цвет',
+			text: (row) => [row.code, row.title, row.optionTitle].join(' ')
+		}}
+		{columns}
+		emptyTitle="За эти даты движений нет"
+	>
+		{#snippet cell(row: Row, column: DataTableColumn)}
+			{#if column.key === 'code'}
+				{row.code}
+			{:else if column.key === 'title'}
+				<a class="text-link hover:text-link-hover" href={resolve(`/crm/stock/${row.stockItemId}`)}>
+					{row.title}
+				</a>
+			{:else if column.key === 'color'}
+				{row.optionTitle ?? PRICE_DASH}
+			{:else if column.key === 'days'}
+				<span class="tabular-nums">{daysOrDash(row.turnoverDays)}</span>
+			{:else}
+				<span class="tabular-nums">{row[column.key as QtyKey]}</span>
+			{/if}
+		{/snippet}
+	</ReportTable>
 {/if}

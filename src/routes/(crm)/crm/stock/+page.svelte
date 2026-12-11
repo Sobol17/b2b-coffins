@@ -6,7 +6,7 @@
 	import StockItemModal from '$lib/crm/stock/StockItemModal.svelte';
 	import StockTable from '$lib/crm/stock/StockTable.svelte';
 	import { KIND_OPTIONS } from '$lib/crm/stock/labels';
-	import { Button, Card, FilterBar, type FilterField } from '$lib/ui';
+	import { Button, FilterBar, type FilterField } from '$lib/ui';
 	import type { StockRowDto } from '$lib/types/crm-stock';
 	import type { ListQuery } from '$lib/types/list';
 	import { filtersOf, listQueryOf, withListQuery } from '$lib/utils/list-url';
@@ -75,23 +75,21 @@
 		</div>
 	</div>
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-4">
-			<FilterBar standard searchKey="search" {fields} bind:filters />
-			<StockTable
-				rows={data.items.rows}
-				total={data.items.total}
-				{query}
-				onQueryChange={changeQuery}
-				canSeeCost={data.choices.canSeeCost}
-				canManage={data.canManage}
-				onEdit={(item) => {
-					editing = item;
-					editOpen = true;
-				}}
-			/>
-		</Card.Content>
-	</Card.Root>
+	<div class="flex flex-col gap-4">
+		<FilterBar standard searchKey="search" {fields} bind:filters />
+		<StockTable
+			rows={data.items.rows}
+			total={data.items.total}
+			{query}
+			onQueryChange={changeQuery}
+			canSeeCost={data.choices.canSeeCost}
+			canManage={data.canManage}
+			onEdit={(item) => {
+				editing = item;
+				editOpen = true;
+			}}
+		/>
+	</div>
 </div>
 
 {#if data.canManage}

@@ -82,19 +82,17 @@
 					<FinanceChart buckets={s.buckets} bucket={s.bucket} />
 				</Card.Content>
 			</Card.Root>
-			<Card.Root>
-				<Card.Header><h2 class="text-lg font-semibold">По источникам</h2></Card.Header>
-				<Card.Content class="min-w-0">
+			<section class="flex min-w-0 flex-col gap-4">
+				<header class="grid gap-1"><h2 class="text-lg font-semibold">По источникам</h2></header>
+				<div class="min-w-0">
 					<SourceTable summary={s} />
-				</Card.Content>
-			</Card.Root>
+				</div>
+			</section>
 		</div>
 
-		<Card.Root id="finance-feed">
-			<Card.Header><h2 class="text-lg font-semibold">История</h2></Card.Header>
-			<Card.Content>
-				<FeedTable feed={data.report.feed} today={data.today} />
-			</Card.Content>
-		</Card.Root>
+		<section class="flex min-w-0 flex-col gap-4" id="finance-feed">
+			<header class="grid gap-1"><h2 class="text-lg font-semibold">История</h2></header>
+			<FeedTable feed={data.report.feed} today={data.today} />
+		</section>
 	{/if}
 </div>

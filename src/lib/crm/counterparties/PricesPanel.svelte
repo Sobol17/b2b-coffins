@@ -4,7 +4,6 @@
 	import { page } from '$app/state';
 	import {
 		Button,
-		Card,
 		ConfirmDialog,
 		DataTable,
 		ErrorState,
@@ -98,16 +97,16 @@
 
 <div class="flex min-w-0 flex-col gap-6">
 	<PriceListAttachment {regionPriceListId} {priceLists} formError={attachmentError} />
-	<Card.Root>
-		<Card.Header>
-			<Card.Title>Цены для контрагента</Card.Title>
-			<Card.Description>
+	<section class="flex min-w-0 flex-col gap-4">
+		<header class="grid gap-1">
+			<h2 class="text-xl leading-tight font-semibold">Цены для контрагента</h2>
+			<p class="text-sm text-muted-foreground">
 				«Базовая» показывает цену регионального прайса, без него цену базового прайса. Цена для
 				контрагента заменяет базовую, пустое поле возвращает базовую. Скидка по договору применяется
 				к сумме заявки поверх этих цен.
-			</Card.Description>
-		</Card.Header>
-		<Card.Content class="flex flex-col gap-4">
+			</p>
+		</header>
+		<div class="flex flex-col gap-4">
 			{#if regionPriceListId !== null}
 				<Button variant="secondary" class="self-start" onclick={() => (refillOpen = true)}>
 					Заполнить из прайса
@@ -184,8 +183,8 @@
 				/>
 				<Button type="submit" class="self-start" loading={importing}>Загрузить Excel</Button>
 			</form>
-		</Card.Content>
-	</Card.Root>
+		</div>
+	</section>
 
 	<form
 		bind:this={refillForm}

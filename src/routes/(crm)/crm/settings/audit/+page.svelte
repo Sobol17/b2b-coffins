@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import AuditTable from '$lib/crm/audit/AuditTable.svelte';
 	import { AUDIT_ACTION_TITLE, AUDIT_ENTITY_TITLE } from '$lib/crm/labels';
-	import { Card, FilterBar, type FilterField } from '$lib/ui';
+	import { FilterBar, type FilterField } from '$lib/ui';
 	import type { ListQuery } from '$lib/types/list';
 	import { filtersOf, listQueryOf, withListQuery } from '$lib/utils/list-url';
 	import type { PageProps } from './$types';
@@ -66,16 +66,14 @@
 		</p>
 	</div>
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-4">
-			<FilterBar standard searchKey="actor" {fields} bind:filters />
-			<AuditTable
-				rows={data.journal.rows}
-				total={data.journal.total}
-				{query}
-				onQueryChange={changeQuery}
-				timeZone={data.timezone}
-			/>
-		</Card.Content>
-	</Card.Root>
+	<div class="flex flex-col gap-4">
+		<FilterBar standard searchKey="actor" {fields} bind:filters />
+		<AuditTable
+			rows={data.journal.rows}
+			total={data.journal.total}
+			{query}
+			onQueryChange={changeQuery}
+			timeZone={data.timezone}
+		/>
+	</div>
 </div>

@@ -119,33 +119,31 @@
 		</Card.Content>
 	</Card.Root>
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-4">
-			<WeekLinesTable
-				{week}
-				timezone={data.timezone}
-				onAdjust={(line) => (adjusting = line)}
-				onPay={(line) => (paying = line)}
-			/>
-			{#if week.canManage && week.status === 'open'}
-				<Button
-					class="self-start sm:self-end"
-					disabled={pendingCount > 0}
-					onclick={() => (confirming = 'close')}
-				>
-					Закрыть неделю
-				</Button>
-			{:else if week.canManage && week.status === 'calculated'}
-				<Button
-					class="self-start sm:self-end"
-					variant="secondary"
-					onclick={() => (confirming = 'reopen')}
-				>
-					Открыть неделю
-				</Button>
-			{/if}
-		</Card.Content>
-	</Card.Root>
+	<div class="flex flex-col gap-4">
+		<WeekLinesTable
+			{week}
+			timezone={data.timezone}
+			onAdjust={(line) => (adjusting = line)}
+			onPay={(line) => (paying = line)}
+		/>
+		{#if week.canManage && week.status === 'open'}
+			<Button
+				class="self-start sm:self-end"
+				disabled={pendingCount > 0}
+				onclick={() => (confirming = 'close')}
+			>
+				Закрыть неделю
+			</Button>
+		{:else if week.canManage && week.status === 'calculated'}
+			<Button
+				class="self-start sm:self-end"
+				variant="secondary"
+				onclick={() => (confirming = 'reopen')}
+			>
+				Открыть неделю
+			</Button>
+		{/if}
+	</div>
 </div>
 
 <AdjustModal line={adjusting} week={week.startsOn} onClose={() => (adjusting = null)} />

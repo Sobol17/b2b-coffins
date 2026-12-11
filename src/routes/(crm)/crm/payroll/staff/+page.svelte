@@ -4,7 +4,7 @@
 	import { PAYROLL_TABS } from '$lib/crm/sections';
 	import DirectoryTable from '$lib/crm/payroll/DirectoryTable.svelte';
 	import StaffModal from '$lib/crm/payroll/StaffModal.svelte';
-	import { Button, Card, ConfirmDialog, withToast } from '$lib/ui';
+	import { Button, ConfirmDialog, withToast } from '$lib/ui';
 	import type { StaffDto } from '$lib/types/crm-payroll';
 	import type { PageProps } from './$types';
 
@@ -41,36 +41,32 @@
 		{/if}
 	</div>
 
-	<Card.Root>
-		<Card.Content>
-			<DirectoryTable
-				label="Сотрудник"
-				searchText={(row) => [row.fullName, row.position].join(' ')}
-				rows={data.staff}
-				canManage={data.canManage}
-				statusTitle={{ on: 'Работает', off: 'Выключен' }}
-				emptyTitle="Сотрудников нет"
-				nameOf={(row) => row.fullName}
-				onArchive={(row) => {
-					archiving = row;
-					archiveOpen = true;
-				}}
-				onEdit={(row) => {
-					form = null;
-					editing = row;
-				}}
-			>
-				{#snippet own(row: StaffDto)}
-					{row.position ?? 'Должность не указана'}
-					<div data-testid="staff-account" class="text-xs text-fg-faint">
-						{row.userId
-							? `Учётная запись: ${accountNames.get(row.userId) ?? 'недоступна'}`
-							: 'Без учётной записи'}
-					</div>
-				{/snippet}
-			</DirectoryTable>
-		</Card.Content>
-	</Card.Root>
+	<DirectoryTable
+		label="Сотрудник"
+		searchText={(row) => [row.fullName, row.position].join(' ')}
+		rows={data.staff}
+		canManage={data.canManage}
+		statusTitle={{ on: 'Работает', off: 'Выключен' }}
+		emptyTitle="Сотрудников нет"
+		nameOf={(row) => row.fullName}
+		onArchive={(row) => {
+			archiving = row;
+			archiveOpen = true;
+		}}
+		onEdit={(row) => {
+			form = null;
+			editing = row;
+		}}
+	>
+		{#snippet own(row: StaffDto)}
+			{row.position ?? 'Должность не указана'}
+			<div data-testid="staff-account" class="text-xs text-fg-faint">
+				{row.userId
+					? `Учётная запись: ${accountNames.get(row.userId) ?? 'недоступна'}`
+					: 'Без учётной записи'}
+			</div>
+		{/snippet}
+	</DirectoryTable>
 </div>
 
 <StaffModal

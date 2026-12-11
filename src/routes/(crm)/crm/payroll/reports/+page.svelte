@@ -58,74 +58,70 @@
 	{#if data.problem}
 		<div data-testid="report-problem"><ErrorState title={data.problem} /></div>
 	{:else if data.report}
-		<Card.Root>
-			<Card.Content class="flex flex-col gap-4">
-				<h2 class="text-2xl">По сотрудникам</h2>
-				<ReportTable
-					rows={staffRows}
-					search={{ placeholder: 'Введите сотрудника', text: (row) => row.fullName }}
-					columns={staffColumns}
-					emptyTitle="За эти даты никто не работал"
-				>
-					{#snippet cell(row: StaffRow, column: DataTableColumn)}
-						{#if column.key === 'fullName'}
-							{row.fullName}
-						{:else if column.key === 'daysWorked'}
-							<span class="tabular-nums">{row.daysWorked}</span>
-						{:else if column.key === 'accrued'}
-							<span class="tabular-nums">{roubles(row.accruedMinor)}</span>
-						{/if}
-					{/snippet}
-					{#snippet footer(column: DataTableColumn)}
-						{#if column.key === 'fullName'}
-							Итого
-						{:else if column.key === 'daysWorked'}
-							<span class="tabular-nums">{totalDays}</span>
-						{:else if column.key === 'accrued'}
-							<span class="tabular-nums" data-testid="report-accrued">
-								{roubles(data.report.accruedTotalMinor)}
-							</span>
-						{/if}
-					{/snippet}
-				</ReportTable>
-			</Card.Content>
-		</Card.Root>
+		<div class="flex flex-col gap-4">
+			<h2 class="text-2xl">По сотрудникам</h2>
+			<ReportTable
+				rows={staffRows}
+				search={{ placeholder: 'Введите сотрудника', text: (row) => row.fullName }}
+				columns={staffColumns}
+				emptyTitle="За эти даты никто не работал"
+			>
+				{#snippet cell(row: StaffRow, column: DataTableColumn)}
+					{#if column.key === 'fullName'}
+						{row.fullName}
+					{:else if column.key === 'daysWorked'}
+						<span class="tabular-nums">{row.daysWorked}</span>
+					{:else if column.key === 'accrued'}
+						<span class="tabular-nums">{roubles(row.accruedMinor)}</span>
+					{/if}
+				{/snippet}
+				{#snippet footer(column: DataTableColumn)}
+					{#if column.key === 'fullName'}
+						Итого
+					{:else if column.key === 'daysWorked'}
+						<span class="tabular-nums">{totalDays}</span>
+					{:else if column.key === 'accrued'}
+						<span class="tabular-nums" data-testid="report-accrued">
+							{roubles(data.report.accruedTotalMinor)}
+						</span>
+					{/if}
+				{/snippet}
+			</ReportTable>
+		</div>
 
-		<Card.Root>
-			<Card.Content class="flex flex-col gap-4">
-				<h2 class="text-2xl">По видам работ</h2>
-				<ReportTable
-					rows={workRows}
-					search={{ placeholder: 'Введите работу', text: (row) => row.title }}
-					columns={workColumns}
-					emptyTitle="За эти даты работ нет"
-				>
-					{#snippet cell(row: WorkRow, column: DataTableColumn)}
-						{#if column.key === 'title'}
-							{row.title}
-						{:else if column.key === 'qty'}
-							<span class="tabular-nums">{row.qty}</span>
-						{:else if column.key === 'amount'}
-							<span class="tabular-nums">{roubles(row.amountMinor)}</span>
-						{/if}
-					{/snippet}
-					{#snippet footer(column: DataTableColumn)}
-						{#if column.key === 'title'}
-							Итого
-						{:else if column.key === 'qty'}
-							<span class="tabular-nums" data-testid="report-qty">{totalQty}</span>
-						{:else if column.key === 'amount'}
-							<span class="tabular-nums" data-testid="report-works">
-								{roubles(data.report.worksTotalMinor)}
-							</span>
-						{/if}
-					{/snippet}
-				</ReportTable>
-				<p class="text-sm text-fg-muted">
-					Начислено меньше суммы работ на остаток от деления: долю за день система округляет до
-					рубля вниз.
-				</p>
-			</Card.Content>
-		</Card.Root>
+		<div class="flex flex-col gap-4">
+			<h2 class="text-2xl">По видам работ</h2>
+			<ReportTable
+				rows={workRows}
+				search={{ placeholder: 'Введите работу', text: (row) => row.title }}
+				columns={workColumns}
+				emptyTitle="За эти даты работ нет"
+			>
+				{#snippet cell(row: WorkRow, column: DataTableColumn)}
+					{#if column.key === 'title'}
+						{row.title}
+					{:else if column.key === 'qty'}
+						<span class="tabular-nums">{row.qty}</span>
+					{:else if column.key === 'amount'}
+						<span class="tabular-nums">{roubles(row.amountMinor)}</span>
+					{/if}
+				{/snippet}
+				{#snippet footer(column: DataTableColumn)}
+					{#if column.key === 'title'}
+						Итого
+					{:else if column.key === 'qty'}
+						<span class="tabular-nums" data-testid="report-qty">{totalQty}</span>
+					{:else if column.key === 'amount'}
+						<span class="tabular-nums" data-testid="report-works">
+							{roubles(data.report.worksTotalMinor)}
+						</span>
+					{/if}
+				{/snippet}
+			</ReportTable>
+			<p class="text-sm text-fg-muted">
+				Начислено меньше суммы работ на остаток от деления: долю за день система округляет до рубля
+				вниз.
+			</p>
+		</div>
 	{/if}
 </div>

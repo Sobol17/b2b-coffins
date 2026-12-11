@@ -4,7 +4,7 @@
 	import SectionTabs from '$lib/crm/SectionTabs.svelte';
 	import { CATALOG_TABS } from '$lib/crm/sections';
 	import { enhance } from '$app/forms';
-	import { Button, Card, Modal, Input, NumberInput, Select, withToast } from '$lib/ui';
+	import { Button, Modal, Input, NumberInput, Select, withToast } from '$lib/ui';
 	import type { CrmCategoryDto } from '$lib/types/crm-catalog';
 	import type { PageProps } from './$types';
 
@@ -34,39 +34,35 @@
 		<Button standard class="sm:ml-auto" onclick={() => (editing = 'new')}>Добавить категорию</Button
 		>
 	</div>
-	<Card.Root>
-		<Card.Content>
-			<EntityList
-				label="Категория"
-				rows={data.categories}
-				search={{ placeholder: 'Введите название', text: (row) => row.title }}
-				emptyTitle="Категорий пока нет"
-			>
-				{#snippet item(row)}
-					<strong>{row.title}</strong>
-					<p class="text-sm text-fg-muted">
-						{data.categories.find((parent) => parent.id === row.parentId)?.title ?? 'Корень'} · порядок
-						{row.sortOrder}
-					</p>
-				{/snippet}
-				{#snippet actions(row)}
-					<RowActions
-						name={row.title}
-						items={[
-							{ label: 'Изменить', run: () => (editing = row) },
-							{
-								label: 'Удалить',
-								destructive: true,
-								action: '?/delete',
-								fields: { id: row.id },
-								toast: { success: 'Категория удалена' }
-							}
-						]}
-					/>
-				{/snippet}
-			</EntityList>
-		</Card.Content>
-	</Card.Root>
+	<EntityList
+		label="Категория"
+		rows={data.categories}
+		search={{ placeholder: 'Введите название', text: (row) => row.title }}
+		emptyTitle="Категорий пока нет"
+	>
+		{#snippet item(row)}
+			<strong>{row.title}</strong>
+			<p class="text-sm text-fg-muted">
+				{data.categories.find((parent) => parent.id === row.parentId)?.title ?? 'Корень'} · порядок
+				{row.sortOrder}
+			</p>
+		{/snippet}
+		{#snippet actions(row)}
+			<RowActions
+				name={row.title}
+				items={[
+					{ label: 'Изменить', run: () => (editing = row) },
+					{
+						label: 'Удалить',
+						destructive: true,
+						action: '?/delete',
+						fields: { id: row.id },
+						toast: { success: 'Категория удалена' }
+					}
+				]}
+			/>
+		{/snippet}
+	</EntityList>
 </div>
 
 <Modal

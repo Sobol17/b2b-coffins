@@ -139,9 +139,11 @@
 		{/if}
 	</div>
 
-	<Card.Root>
-		<Card.Header><Card.Title>Журнал движений</Card.Title></Card.Header>
-		<Card.Content class="flex flex-col gap-4">
+	<section class="flex min-w-0 flex-col gap-4">
+		<header class="grid gap-1">
+			<h2 class="text-xl leading-tight font-semibold">Журнал движений</h2>
+		</header>
+		<div class="flex flex-col gap-4">
 			<FilterBar standard searchKey="search" {fields} bind:filters />
 			<MovesTable
 				rows={data.journal.rows}
@@ -150,8 +152,8 @@
 				onQueryChange={changeQuery}
 				timeZone={data.timezone}
 			/>
-		</Card.Content>
-	</Card.Root>
+		</div>
+	</section>
 </div>
 
 {#if card.canManage}

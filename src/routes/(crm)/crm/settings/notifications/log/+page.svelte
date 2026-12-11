@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import DeliveryTable from '$lib/crm/notifications/DeliveryTable.svelte';
 	import { DELIVERY_LABEL, EVENT_LABEL } from '$lib/notifications/labels';
-	import { Card, FilterBar, type FilterField } from '$lib/ui';
+	import { FilterBar, type FilterField } from '$lib/ui';
 	import { EVENT_KEYS } from '$lib/types/events';
 	import type { ListQuery } from '$lib/types/list';
 	import { NOTIFICATION_STATUSES } from '$lib/types/notifications';
@@ -60,16 +60,14 @@
 		</p>
 	</div>
 
-	<Card.Root data-testid="delivery-log">
-		<Card.Content class="flex flex-col gap-4">
-			<FilterBar standard searchKey="search" {fields} bind:filters />
-			<DeliveryTable
-				rows={data.log.rows}
-				total={data.log.total}
-				{query}
-				onQueryChange={changeQuery}
-				timeZone={data.timezone}
-			/>
-		</Card.Content>
-	</Card.Root>
+	<div data-testid="delivery-log" class="flex flex-col gap-4">
+		<FilterBar standard searchKey="search" {fields} bind:filters />
+		<DeliveryTable
+			rows={data.log.rows}
+			total={data.log.total}
+			{query}
+			onQueryChange={changeQuery}
+			timeZone={data.timezone}
+		/>
+	</div>
 </div>

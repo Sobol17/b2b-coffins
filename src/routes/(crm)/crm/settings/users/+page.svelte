@@ -8,7 +8,7 @@
 	import EditUserModal from '$lib/crm/users/EditUserModal.svelte';
 	import DeleteUserModal from '$lib/crm/users/DeleteUserModal.svelte';
 	import UsersTable from '$lib/crm/users/UsersTable.svelte';
-	import { Button, Card, ErrorState, FilterBar, Modal, type FilterField } from '$lib/ui';
+	import { Button, ErrorState, FilterBar, Modal, type FilterField } from '$lib/ui';
 	import type { CrmUserDto } from '$lib/types/crm';
 	import type { ListQuery } from '$lib/types/list';
 	import { filtersOf, listQueryOf, withListQuery } from '$lib/utils/list-url';
@@ -100,30 +100,28 @@
 		</div>
 	{/if}
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-4">
-			<FilterBar standard searchKey="search" {fields} bind:filters />
-			<UsersTable
-				rows={data.users.rows}
-				total={data.users.total}
-				{query}
-				onQueryChange={changeQuery}
-				onEdit={(user, trigger) => {
-					actionTrigger = trigger;
-					form = null;
-					editing = user;
-				}}
-				onReset={(trigger) => (actionTrigger = trigger)}
-				onAccessChange={focusAction}
-				onDelete={(user, trigger) => {
-					actionTrigger = trigger;
-					form = null;
-					deleting = user;
-				}}
-				timeZone={data.timezone}
-			/>
-		</Card.Content>
-	</Card.Root>
+	<div class="flex flex-col gap-4">
+		<FilterBar standard searchKey="search" {fields} bind:filters />
+		<UsersTable
+			rows={data.users.rows}
+			total={data.users.total}
+			{query}
+			onQueryChange={changeQuery}
+			onEdit={(user, trigger) => {
+				actionTrigger = trigger;
+				form = null;
+				editing = user;
+			}}
+			onReset={(trigger) => (actionTrigger = trigger)}
+			onAccessChange={focusAction}
+			onDelete={(user, trigger) => {
+				actionTrigger = trigger;
+				form = null;
+				deleting = user;
+			}}
+			timeZone={data.timezone}
+		/>
+	</div>
 </div>
 
 {#if access?.access && access.action === 'reset'}

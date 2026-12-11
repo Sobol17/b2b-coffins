@@ -4,7 +4,7 @@
 	import SectionTabs from '$lib/crm/SectionTabs.svelte';
 	import { CATALOG_TABS } from '$lib/crm/sections';
 	import { enhance } from '$app/forms';
-	import { Button, Card, Modal, Input, Select, withToast } from '$lib/ui';
+	import { Button, Modal, Input, Select, withToast } from '$lib/ui';
 	import type { CrmOptionDto } from '$lib/types/crm-catalog';
 	import type { PageProps } from './$types';
 
@@ -32,36 +32,32 @@
 		</div>
 		<Button standard class="sm:ml-auto" onclick={() => (editing = 'new')}>Добавить цвет</Button>
 	</div>
-	<Card.Root
-		><Card.Content>
-			<EntityList
-				label="Цвет"
-				rows={data.options}
-				search={{ placeholder: 'Введите название', text: (row) => row.title }}
-				emptyTitle="Цветов пока нет"
-			>
-				{#snippet item(row)}
-					<strong>{row.title}</strong>
-					<p class="text-sm text-fg-muted">{row.isActive ? 'Используется' : 'Выключен'}</p>
-				{/snippet}
-				{#snippet actions(row)}
-					<RowActions
-						name={row.title}
-						items={[
-							{ label: 'Изменить', run: () => (editing = row) },
-							{
-								label: row.isActive ? 'Выключить' : 'Включить',
-								destructive: row.isActive,
-								action: '?/active',
-								fields: { id: row.id, isActive: String(!row.isActive) },
-								toast: { success: row.isActive ? 'Цвет выключен' : 'Цвет включён' }
-							}
-						]}
-					/>
-				{/snippet}
-			</EntityList>
-		</Card.Content></Card.Root
+	<EntityList
+		label="Цвет"
+		rows={data.options}
+		search={{ placeholder: 'Введите название', text: (row) => row.title }}
+		emptyTitle="Цветов пока нет"
 	>
+		{#snippet item(row)}
+			<strong>{row.title}</strong>
+			<p class="text-sm text-fg-muted">{row.isActive ? 'Используется' : 'Выключен'}</p>
+		{/snippet}
+		{#snippet actions(row)}
+			<RowActions
+				name={row.title}
+				items={[
+					{ label: 'Изменить', run: () => (editing = row) },
+					{
+						label: row.isActive ? 'Выключить' : 'Включить',
+						destructive: row.isActive,
+						action: '?/active',
+						fields: { id: row.id, isActive: String(!row.isActive) },
+						toast: { success: row.isActive ? 'Цвет выключен' : 'Цвет включён' }
+					}
+				]}
+			/>
+		{/snippet}
+	</EntityList>
 </div>
 
 <Modal

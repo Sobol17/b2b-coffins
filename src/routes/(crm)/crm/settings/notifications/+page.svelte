@@ -1,6 +1,5 @@
 <script lang="ts">
 	import RuleMatrix from '$lib/crm/notifications/RuleMatrix.svelte';
-	import { Card } from '$lib/ui';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -17,9 +16,7 @@
 			система не шлёт.
 		</p>
 	</div>
-	<Card.Root data-testid="notification-matrix">
-		<Card.Content>
-			<RuleMatrix cells={data.cells} />
-		</Card.Content>
-	</Card.Root>
+	<div data-testid="notification-matrix">
+		<RuleMatrix cells={data.cells} />
+	</div>
 </div>
