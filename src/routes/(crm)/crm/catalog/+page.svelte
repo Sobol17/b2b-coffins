@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RowActions from '$lib/crm/RowActions.svelte';
 	import EntityList from '$lib/crm/EntityList.svelte';
 	import SectionTabs from '$lib/crm/SectionTabs.svelte';
 	import { CATALOG_TABS } from '$lib/crm/sections';
@@ -6,24 +7,13 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import {
-		Button,
-		Card,
-		Input,
-		NumberInput,
-		Modal,
-		Select,
-		TONE_CLASS,
-		buttonVariants,
-		withToast
-	} from '$lib/ui';
+	import { Button, Card, Input, NumberInput, Modal, Select, TONE_CLASS, withToast } from '$lib/ui';
 	import type { CrmProductListItemDto } from '$lib/types/crm-catalog';
 	import type { ListQuery } from '$lib/types/list';
 	import { listQueryOf, withListQuery } from '$lib/utils/list-url';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-	let search = $state(page.url.searchParams.get('search') ?? '');
 	const query = $derived(listQueryOf(page.url, data.products));
 	const categories = $derived(
 		data.categories.map((row) => ({ value: String(row.id), label: row.title }))
@@ -32,14 +22,6 @@
 	function changeQuery(next: ListQuery): void {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		void goto(withListQuery(page.url, next), { keepFocus: true, noScroll: true });
-	}
-	function searchNow(): void {
-		const next = new URL(page.url);
-		if (search.trim()) next.searchParams.set('search', search.trim());
-		else next.searchParams.delete('search');
-		next.searchParams.delete('page');
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(next);
 	}
 </script>
 
@@ -56,13 +38,9 @@
 	</div>
 	<Card.Root
 		><Card.Content class="flex flex-col gap-4">
-			<div class="flex flex-wrap items-end gap-2">
-				<div class="min-w-60 flex-1">
-					<Input label="Поиск" placeholder="Введите артикул или модель" bind:value={search} />
-				</div>
-				<Button variant="secondary" onclick={searchNow}>Найти</Button>
-			</div>
 			<EntityList
+				label="Модель"
+				search={{ placeholder: 'Введите артикул или модель' }}
 				rows={data.products.rows}
 				paging={{ total: data.products.total, query, onQueryChange: changeQuery }}
 				emptyTitle="Моделей пока нет"
@@ -85,12 +63,10 @@
 					</div>
 				{/snippet}
 				{#snippet actions(row: CrmProductListItemDto)}
-					<a
-						class={buttonVariants({ variant: 'secondary', size: 'sm' })}
-						href={resolve(`/crm/catalog/${row.id}`)}
-					>
-						Открыть
-					</a>
+					<RowActions
+						name={row.title}
+						items={[{ label: 'Открыть', href: resolve(`/crm/catalog/${row.id}`) }]}
+					/>
 				{/snippet}
 			</EntityList>
 		</Card.Content></Card.Root

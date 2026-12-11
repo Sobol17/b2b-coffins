@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** Same credentials the seed writes, so e2e and dev never drift onto different data. */
 export const ACCOUNTS = {
@@ -109,4 +109,15 @@ export function purchaseMoneyKeys(body: string): string[] {
 	return [...body.matchAll(/"([A-Za-z]*Minor)"/g)]
 		.map(([, key]) => key ?? '')
 		.filter((key) => !key.startsWith('agency') && !key.startsWith('public'));
+}
+
+export const rowActionsOf = (row: Locator) => row.getByRole('button', { name: /^Действия: / });
+
+export async function pickRowAction(
+	page: Page,
+	row: Locator,
+	name: string | RegExp
+): Promise<void> {
+	await rowActionsOf(row).click();
+	await page.getByRole('menu').getByRole('menuitem', { name }).click();
 }

@@ -38,6 +38,7 @@
 	<Card.Root data-testid="notification-feed">
 		<Card.Content>
 			<FeedList
+				standard
 				rows={feed.rows}
 				total={feed.total}
 				{query}

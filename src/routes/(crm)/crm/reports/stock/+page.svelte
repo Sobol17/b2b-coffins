@@ -60,7 +60,15 @@
 {:else if data.report}
 	<Card.Root>
 		<Card.Content>
-			<ReportTable {rows} {columns} emptyTitle="За эти даты движений нет">
+			<ReportTable
+				{rows}
+				search={{
+					placeholder: 'Введите код, название или цвет',
+					text: (row) => [row.code, row.title, row.optionTitle].join(' ')
+				}}
+				{columns}
+				emptyTitle="За эти даты движений нет"
+			>
 				{#snippet cell(row: Row, column: DataTableColumn)}
 					{#if column.key === 'code'}
 						{row.code}

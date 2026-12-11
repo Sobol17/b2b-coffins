@@ -157,7 +157,12 @@
 				{/each}
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			</nav>
-			<ReportTable {rows} {columns} emptyTitle="За эти даты продаж нет">
+			<ReportTable
+				{rows}
+				search={{ placeholder: 'Введите название или период', text: (row) => row.title }}
+				{columns}
+				emptyTitle="За эти даты продаж нет"
+			>
 				{#snippet cell(row: Row, column: DataTableColumn)}
 					{#if column.key === 'title'}
 						{row.title}

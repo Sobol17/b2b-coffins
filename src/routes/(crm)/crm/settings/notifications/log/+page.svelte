@@ -15,6 +15,7 @@
 	const FILTER_KEYS = ['eventKey', 'status'] as const;
 
 	const fields: FilterField[] = [
+		{ key: 'search', label: 'Поиск', type: 'text', placeholder: 'Введите имя или номер заявки' },
 		{
 			key: 'eventKey',
 			label: 'Событие',
@@ -37,7 +38,7 @@
 		}
 	];
 
-	let filters = $state(filtersOf(page.url, FILTER_KEYS));
+	let filters = $state(filtersOf(page.url, [...FILTER_KEYS, 'search']));
 
 	const query = $derived(listQueryOf(page.url, data.log));
 
@@ -61,7 +62,7 @@
 
 	<Card.Root data-testid="delivery-log">
 		<Card.Content class="flex flex-col gap-4">
-			<FilterBar {fields} bind:filters />
+			<FilterBar standard searchKey="search" {fields} bind:filters />
 			<DeliveryTable
 				rows={data.log.rows}
 				total={data.log.total}

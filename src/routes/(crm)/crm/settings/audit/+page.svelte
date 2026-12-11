@@ -68,7 +68,7 @@
 
 	<Card.Root>
 		<Card.Content class="flex flex-col gap-4">
-			<FilterBar {fields} bind:filters />
+			<FilterBar standard searchKey="actor" {fields} bind:filters />
 			<AuditTable
 				rows={data.journal.rows}
 				total={data.journal.total}

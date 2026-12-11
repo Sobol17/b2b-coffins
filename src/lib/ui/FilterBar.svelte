@@ -95,54 +95,59 @@
 				<Input
 					{standard}
 					type="search"
+					onkeydown={(event) => {
+						if (event.key === 'Enter' && !event.isComposing) event.preventDefault();
+					}}
 					label={field.label}
 					placeholder={field.placeholder}
 					bind:value={() => filters[field.key] ?? '', (next) => set(field.key, next)}
 				/>
 			</div>
-			{@render filterToggle('shrink-0')}
+			{#if mainFields.length > 0}{@render filterToggle('shrink-0')}{/if}
 		</div>
 	{:else}
 		{@render filterToggle('self-start sm:hidden')}
 	{/if}
 
-	<div
-		id={panelId}
-		class={[
-			'grid-cols-1 gap-3 sm:flex-wrap sm:items-end',
-			!search || expanded ? 'sm:flex' : '',
-			expanded ? 'grid' : 'hidden'
-		]}
-	>
-		{#each mainFields as field (field.key)}
-			<div class="min-w-0 sm:min-w-48">
-				{#if field.type === 'select'}
-					<Select
-						{standard}
-						label={field.label}
-						placeholder={field.placeholder}
-						options={field.options ?? []}
-						bind:value={() => filters[field.key] ?? '', (next) => set(field.key, next)}
-					/>
-				{:else if field.type === 'date'}
-					<DatePicker
-						label={field.label}
-						placeholder={field.placeholder}
-						bind:value={() => filters[field.key] ?? '', (next) => set(field.key, next)}
-					/>
-				{:else}
-					<Input
-						{standard}
-						label={field.label}
-						placeholder={field.placeholder}
-						bind:value={() => filters[field.key] ?? '', (next) => set(field.key, next)}
-					/>
-				{/if}
-			</div>
-		{/each}
-
-		<Button {standard} variant="secondary" class="justify-self-start" onclick={reset}
-			>Сбросить</Button
+	{#if mainFields.length > 0}
+		<div
+			id={panelId}
+			class={[
+				'grid-cols-1 gap-3 sm:flex-wrap sm:items-end',
+				!search || expanded ? 'sm:flex' : '',
+				expanded ? 'grid' : 'hidden'
+			]}
 		>
-	</div>
+			{#each mainFields as field (field.key)}
+				<div class="min-w-0 sm:min-w-48">
+					{#if field.type === 'select'}
+						<Select
+							{standard}
+							label={field.label}
+							placeholder={field.placeholder}
+							options={field.options ?? []}
+							bind:value={() => filters[field.key] ?? '', (next) => set(field.key, next)}
+						/>
+					{:else if field.type === 'date'}
+						<DatePicker
+							label={field.label}
+							placeholder={field.placeholder}
+							bind:value={() => filters[field.key] ?? '', (next) => set(field.key, next)}
+						/>
+					{:else}
+						<Input
+							{standard}
+							label={field.label}
+							placeholder={field.placeholder}
+							bind:value={() => filters[field.key] ?? '', (next) => set(field.key, next)}
+						/>
+					{/if}
+				</div>
+			{/each}
+
+			<Button {standard} variant="secondary" class="justify-self-start" onclick={reset}
+				>Сбросить</Button
+			>
+		</div>
+	{/if}
 </div>

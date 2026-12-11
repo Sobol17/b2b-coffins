@@ -28,7 +28,7 @@ export { default as FileUpload } from './FileUpload.svelte';
 export type { SelectOption } from './options';
 
 export { default as DataTable } from './DataTable.svelte';
-export type { DataTableColumn } from './DataTable.svelte';
+export type { DataTableColumn, DataTableSearch } from './DataTable.svelte';
 export { default as FilterBar } from './FilterBar.svelte';
 export type { FilterField } from './FilterBar.svelte';
 export { default as Pagination } from './Pagination.svelte';

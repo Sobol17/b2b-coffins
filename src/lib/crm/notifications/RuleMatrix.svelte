@@ -41,6 +41,8 @@
 
 <!-- Every event is on the page: nothing to page or sort. -->
 <DataTable
+	standard
+	search={{ placeholder: 'Введите событие', text: (row) => EVENT_LABEL[row.id].title }}
 	{columns}
 	{rows}
 	total={rows.length}

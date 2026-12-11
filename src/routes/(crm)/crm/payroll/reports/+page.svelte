@@ -63,6 +63,7 @@
 				<h2 class="text-2xl">По сотрудникам</h2>
 				<ReportTable
 					rows={staffRows}
+					search={{ placeholder: 'Введите сотрудника', text: (row) => row.fullName }}
 					columns={staffColumns}
 					emptyTitle="За эти даты никто не работал"
 				>
@@ -93,7 +94,12 @@
 		<Card.Root>
 			<Card.Content class="flex flex-col gap-4">
 				<h2 class="text-2xl">По видам работ</h2>
-				<ReportTable rows={workRows} columns={workColumns} emptyTitle="За эти даты работ нет">
+				<ReportTable
+					rows={workRows}
+					search={{ placeholder: 'Введите работу', text: (row) => row.title }}
+					columns={workColumns}
+					emptyTitle="За эти даты работ нет"
+				>
 					{#snippet cell(row: WorkRow, column: DataTableColumn)}
 						{#if column.key === 'title'}
 							{row.title}

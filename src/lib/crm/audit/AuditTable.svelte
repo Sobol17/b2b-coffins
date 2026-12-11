@@ -30,7 +30,15 @@
 	];
 </script>
 
-<DataTable {columns} {rows} {total} {query} {onQueryChange} emptyTitle="Записей не найдено">
+<DataTable
+	standard
+	{columns}
+	{rows}
+	{total}
+	{query}
+	{onQueryChange}
+	emptyTitle="Записей не найдено"
+>
 	{#snippet cell(row: AuditEntryDto, column: DataTableColumn)}
 		{#if column.key === 'createdAt'}
 			<span class="whitespace-nowrap">{formatDateTime(row.createdAt, timeZone)}</span>

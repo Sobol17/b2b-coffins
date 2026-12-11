@@ -125,7 +125,7 @@
 					>
 				{/if}
 			</div>
-			<FilterBar {fields} bind:filters pageKey="pricePage" />
+			<FilterBar standard searchKey="priceSearch" {fields} bind:filters pageKey="pricePage" />
 			{#if formError}
 				<div data-testid="prices-error"><ErrorState title={formError} /></div>
 			{/if}
@@ -139,6 +139,7 @@
 				})}
 			>
 				<DataTable
+					standard
 					{columns}
 					{rows}
 					total={prices.total}
@@ -158,6 +159,7 @@
 							{#key row.personalPriceMinor}
 								<div class="ml-auto w-36" data-testid="personal-price-input">
 									<MoneyInput
+										standard
 										name={`price:${row.productId}`}
 										valueMinor={row.personalPriceMinor ?? 0}
 										label=""

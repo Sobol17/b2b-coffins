@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { expect, test, type Page } from '@playwright/test';
 import { paymentMarks, requests, users } from '../../src/lib/server/db/schema';
-import { crmNavLink, login } from './fixtures';
+import { crmNavLink, login, pickRowAction } from './fixtures';
 import { e2eDb } from './transitions';
 
 const db = e2eDb();
@@ -41,15 +41,22 @@ test('C18: the owner records, edits and deletes an expense', async ({ page }) =>
 	const row = page.getByTestId('finance-feed').getByRole('row', { name: new RegExp(comment) });
 	await expect(row).toContainText('−1 234');
 	await expect.poll(() => roublesOf(page, 'finance-expense')).toBe(before + 1234);
+	const search = page.getByTestId('finance-feed').getByRole('searchbox', { name: 'Поиск' });
+	await search.fill('missing-finance-entry');
+	await expect(page.getByTestId('finance-feed').getByText('За период операций нет')).toBeVisible();
+	await expect.poll(() => roublesOf(page, 'finance-expense')).toBe(before + 1234);
+	await search.fill(comment.toUpperCase());
+	await expect(page.getByTestId('finance-feed').getByTestId('data-table-row')).toHaveCount(1);
+	await expect(row).toBeVisible();
 
-	await row.getByRole('button', { name: 'Изменить', exact: true }).click();
+	await pickRowAction(page, row, 'Изменить');
 	const modal = page.getByTestId('modal');
 	await modal.getByLabel('Сумма, ₽').fill('2000');
 	await modal.getByRole('button', { name: 'Сохранить', exact: true }).click();
 	await expect(row).toContainText('−2 000');
 	await expect.poll(() => roublesOf(page, 'finance-expense')).toBe(before + 2000);
 
-	await row.getByRole('button', { name: 'Удалить', exact: true }).click();
+	await pickRowAction(page, row, 'Удалить');
 	await page.getByRole('alertdialog').getByRole('button', { name: 'Удалить', exact: true }).click();
 	await expect(row).toHaveCount(0);
 	await expect.poll(() => roublesOf(page, 'finance-expense')).toBe(before);

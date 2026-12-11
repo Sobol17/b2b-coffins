@@ -1,4 +1,6 @@
 <script lang="ts">
+	import EntityList from '$lib/crm/EntityList.svelte';
+	import RowActions from '$lib/crm/RowActions.svelte';
 	import SectionTabs from '$lib/crm/SectionTabs.svelte';
 	import { CATALOG_TABS } from '$lib/crm/sections';
 	import { enhance } from '$app/forms';
@@ -29,39 +31,40 @@
 				Разделы каталога, по которым контрагент выбирает модель.
 			</p>
 		</div>
-		<Button class="sm:ml-auto" onclick={() => (editing = 'new')}>Добавить категорию</Button>
+		<Button standard class="sm:ml-auto" onclick={() => (editing = 'new')}>Добавить категорию</Button
+		>
 	</div>
 	<Card.Root>
 		<Card.Content>
-			{#if data.categories.length === 0}<p class="text-fg-muted">Категорий пока нет.</p>{/if}
-			<ul class="divide-y divide-border">
-				{#each data.categories as category (category.id)}
-					<li class="flex flex-wrap items-center gap-3 py-3">
-						<div class="min-w-40 flex-1">
-							<strong>{category.title}</strong>
-							<p class="text-sm text-fg-muted">
-								{data.categories.find((row) => row.id === category.parentId)?.title ?? 'Корень'} · порядок
-								{category.sortOrder}
-							</p>
-						</div>
-						<Button variant="secondary" size="sm" onclick={() => (editing = category)}
-							>Изменить</Button
-						>
-						<form
-							method="POST"
-							action="?/delete"
-							use:enhance={withToast({ success: 'Категория удалена' })}
-						>
-							<input type="hidden" name="id" value={category.id} /><Button
-								type="submit"
-								variant="ghost"
-								class="text-danger"
-								size="sm">Удалить</Button
-							>
-						</form>
-					</li>
-				{/each}
-			</ul>
+			<EntityList
+				label="Категория"
+				rows={data.categories}
+				search={{ placeholder: 'Введите название', text: (row) => row.title }}
+				emptyTitle="Категорий пока нет"
+			>
+				{#snippet item(row)}
+					<strong>{row.title}</strong>
+					<p class="text-sm text-fg-muted">
+						{data.categories.find((parent) => parent.id === row.parentId)?.title ?? 'Корень'} · порядок
+						{row.sortOrder}
+					</p>
+				{/snippet}
+				{#snippet actions(row)}
+					<RowActions
+						name={row.title}
+						items={[
+							{ label: 'Изменить', run: () => (editing = row) },
+							{
+								label: 'Удалить',
+								destructive: true,
+								action: '?/delete',
+								fields: { id: row.id },
+								toast: { success: 'Категория удалена' }
+							}
+						]}
+					/>
+				{/snippet}
+			</EntityList>
 		</Card.Content>
 	</Card.Root>
 </div>

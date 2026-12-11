@@ -10,6 +10,7 @@
 
 	let {
 		rows,
+		standard = false,
 		total,
 		query,
 		onQueryChange,
@@ -18,6 +19,7 @@
 		readUrl
 	}: {
 		rows: readonly NotificationFeedItemDto[];
+		standard?: boolean;
 		total: number;
 		query: ListQuery;
 		onQueryChange: (next: ListQuery) => void;
@@ -42,7 +44,16 @@
 	});
 </script>
 
-<DataTable {columns} {rows} {total} {query} {onQueryChange} emptyTitle="Уведомлений пока не было">
+<DataTable
+	{standard}
+	search={standard ? { placeholder: 'Введите событие, номер заявки или название' } : undefined}
+	{columns}
+	{rows}
+	{total}
+	{query}
+	{onQueryChange}
+	emptyTitle="Уведомлений пока не было"
+>
 	{#snippet cell(row: NotificationFeedItemDto, column: DataTableColumn)}
 		{#if column.key === 'event'}
 			<div>{EVENT_LABEL[row.eventKey].title}</div>

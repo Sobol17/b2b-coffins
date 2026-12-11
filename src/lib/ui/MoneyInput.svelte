@@ -18,6 +18,7 @@
 		name,
 		placeholder,
 		disabled = false,
+		standard = false,
 		blankZero = false
 	}: {
 		label?: string | undefined;
@@ -30,6 +31,7 @@
 		/** Required: shown once the amount is cleared. */
 		placeholder: string;
 		disabled?: boolean;
+		standard?: boolean;
 		/** Zero means "no price" in this field: it is drawn empty, so the placeholder shows. */
 		blankZero?: boolean;
 	} = $props();
@@ -63,6 +65,7 @@
 			id={fieldId}
 			{required}
 			{disabled}
+			{standard}
 			type="text"
 			inputmode="numeric"
 			{placeholder}

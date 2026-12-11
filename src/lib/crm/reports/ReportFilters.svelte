@@ -45,7 +45,7 @@
 </script>
 
 <div class="flex flex-col gap-3">
-	<FilterBar {fields} bind:filters={current} />
+	<FilterBar standard {fields} bind:filters={current} />
 	<div class="flex flex-wrap items-center gap-2">
 		<!-- Same page with a rewritten query string, so there is no route pattern to resolve. -->
 		<!-- eslint-disable svelte/no-navigation-without-resolve -->

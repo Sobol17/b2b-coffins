@@ -35,7 +35,12 @@
 	}
 </script>
 
-<ReportTable {rows} {columns} emptyTitle="За период операций нет">
+<ReportTable
+	{rows}
+	search={{ placeholder: 'Введите источник', text: (row) => FINANCE_SOURCE_TITLE[row.source] }}
+	{columns}
+	emptyTitle="За период операций нет"
+>
 	{#snippet cell(row: Row, column: DataTableColumn)}
 		{#if column.key === 'title'}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, new query -->

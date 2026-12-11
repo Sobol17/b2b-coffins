@@ -13,7 +13,7 @@ import {
 	requests
 } from '../../src/lib/server/db/schema';
 import { enterRequest } from './crm-flow';
-import { ACCOUNTS, login } from './fixtures';
+import { ACCOUNTS, login, pickRowAction } from './fixtures';
 import { e2eDb, emptyShelf } from './transitions';
 
 const db = e2eDb();
@@ -152,10 +152,7 @@ test('a worker claims one piece and the manager confirms and pays the earned sha
 		.getByRole('button', { name: 'Закрыть неделю', exact: true })
 		.click();
 	await expect(page.getByTestId('week-status')).toHaveText('Закрыта');
-	await page
-		.getByRole('row', { name: new RegExp(own.fullName) })
-		.getByRole('button', { name: 'Выплачено', exact: true })
-		.click();
+	await pickRowAction(page, page.getByRole('row', { name: new RegExp(own.fullName) }), 'Выплачено');
 	await page.getByTestId('modal').getByRole('button', { name: 'Выплачено', exact: true }).click();
 	await expect(
 		page.getByRole('row', { name: new RegExp(own.fullName) }).getByTestId('line-paid')

@@ -44,6 +44,8 @@
 	<Card.Root>
 		<Card.Content>
 			<DirectoryTable
+				label="Сотрудник"
+				searchText={(row) => [row.fullName, row.position].join(' ')}
 				rows={data.staff}
 				canManage={data.canManage}
 				statusTitle={{ on: 'Работает', off: 'Выключен' }}

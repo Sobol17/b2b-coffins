@@ -1,4 +1,6 @@
 <script lang="ts">
+	import EntityList from '$lib/crm/EntityList.svelte';
+	import RowActions from '$lib/crm/RowActions.svelte';
 	import SectionTabs from '$lib/crm/SectionTabs.svelte';
 	import { CATALOG_TABS } from '$lib/crm/sections';
 	import { enhance } from '$app/forms';
@@ -28,44 +30,36 @@
 			<h1 class="mb-2 text-3xl">Цвета</h1>
 			<p class="max-w-2xl text-fg-muted">Цвета, которые контрагент выбирает у варианта модели.</p>
 		</div>
-		<Button class="sm:ml-auto" onclick={() => (editing = 'new')}>Добавить цвет</Button>
+		<Button standard class="sm:ml-auto" onclick={() => (editing = 'new')}>Добавить цвет</Button>
 	</div>
 	<Card.Root
 		><Card.Content>
-			{#if data.options.length === 0}<p class="text-fg-muted">Цветов пока нет.</p>{/if}
-			<ul class="divide-y divide-border">
-				{#each data.options as option (option.id)}
-					<li class="flex flex-wrap items-center gap-3 py-3">
-						<div class="min-w-40 flex-1">
-							<strong>{option.title}</strong>
-							<p class="text-sm text-fg-muted">{option.isActive ? 'Используется' : 'Выключен'}</p>
-						</div>
-						<Button variant="secondary" size="sm" onclick={() => (editing = option)}
-							>Изменить</Button
-						>
-						<form
-							method="POST"
-							action="?/active"
-							use:enhance={withToast({
-								success: option.isActive ? 'Цвет выключен' : 'Цвет включён'
-							})}
-						>
-							<input type="hidden" name="id" value={option.id} /><input
-								type="hidden"
-								name="isActive"
-								value={String(!option.isActive)}
-							/>
-							<Button
-								type="submit"
-								size="sm"
-								variant="ghost"
-								class={option.isActive ? 'text-danger' : undefined}
-								>{option.isActive ? 'Выключить' : 'Включить'}</Button
-							>
-						</form>
-					</li>
-				{/each}
-			</ul>
+			<EntityList
+				label="Цвет"
+				rows={data.options}
+				search={{ placeholder: 'Введите название', text: (row) => row.title }}
+				emptyTitle="Цветов пока нет"
+			>
+				{#snippet item(row)}
+					<strong>{row.title}</strong>
+					<p class="text-sm text-fg-muted">{row.isActive ? 'Используется' : 'Выключен'}</p>
+				{/snippet}
+				{#snippet actions(row)}
+					<RowActions
+						name={row.title}
+						items={[
+							{ label: 'Изменить', run: () => (editing = row) },
+							{
+								label: row.isActive ? 'Выключить' : 'Включить',
+								destructive: row.isActive,
+								action: '?/active',
+								fields: { id: row.id, isActive: String(!row.isActive) },
+								toast: { success: row.isActive ? 'Цвет выключен' : 'Цвет включён' }
+							}
+						]}
+					/>
+				{/snippet}
+			</EntityList>
 		</Card.Content></Card.Root
 	>
 </div>

@@ -8,7 +8,7 @@ import {
 	products
 } from '../../src/lib/server/db/schema';
 import { e2eDb } from './transitions';
-import { login, logout } from './fixtures';
+import { login, logout, pickRowAction } from './fixtures';
 
 const ORIGIN = 'http://localhost:4173';
 const SKU = 'MDL-201';
@@ -84,8 +84,11 @@ async function uploadRegion(page: Page, title: string): Promise<void> {
 	const listForm = page.locator('form[action="?/createList"]');
 	await listForm.getByLabel('Название прайс-листа').fill(title);
 	await listForm.getByRole('button', { name: 'Добавить', exact: true }).click();
-	const listRow = page.getByRole('listitem').filter({ hasText: title });
-	await listRow.getByRole('link', { name: `Позиции прайс-листа ${title}`, exact: true }).click();
+	const listRow = page
+		.getByRole('table', { name: 'Прайс-листы' })
+		.getByTestId('data-table-row')
+		.filter({ hasText: title });
+	await listRow.getByRole('link').click();
 	await expect(page).toHaveURL(/\/crm\/prices\/\d+$/);
 
 	await page.locator('input[name="file"]').setInputFiles({
@@ -207,7 +210,7 @@ test('a full price list explains why adding a model is disabled', async ({ page 
 		await expect(page.getByText(explanation, { exact: true })).toBeVisible();
 		await expect(add).toHaveAccessibleDescription(explanation);
 
-		await page.getByRole('button', { name: 'Удалить', exact: true }).first().click();
+		await pickRowAction(page, page.getByTestId('data-table-row').first(), 'Удалить');
 		await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Удалить' }).click();
 		await expect(add).toBeEnabled();
 		await expect(page.getByText(explanation, { exact: true })).toHaveCount(0);

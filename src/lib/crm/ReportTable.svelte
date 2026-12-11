@@ -7,12 +7,14 @@
 		rows,
 		columns,
 		emptyTitle,
+		search,
 		cell,
 		footer
 	}: {
 		rows: readonly TRow[];
 		columns: readonly DataTableColumn[];
 		emptyTitle: string;
+		search: { placeholder: string; text: (row: TRow) => string };
 		cell: Snippet<[TRow, DataTableColumn]>;
 		footer?: Snippet<[DataTableColumn]> | undefined;
 	} = $props();
@@ -21,6 +23,8 @@
 </script>
 
 <DataTable
+	standard
+	{search}
 	{columns}
 	{rows}
 	total={rows.length}

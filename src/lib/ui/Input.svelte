@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Input as BaseInput } from '$lib/ui/base/input/index.js';
 	import Field from './Field.svelte';
-	import type { FullAutoFill } from 'svelte/elements';
+	import type { FullAutoFill, HTMLInputAttributes } from 'svelte/elements';
 
 	/*
 	 * The prop surface is spelled out instead of extending HTMLInputAttributes: spreading the whole
@@ -22,6 +22,7 @@
 		readonly = false,
 		maxlength,
 		standard = false,
+		onkeydown,
 		class: className
 	}: {
 		label?: string | undefined;
@@ -38,6 +39,7 @@
 		disabled?: boolean;
 		readonly?: boolean;
 		standard?: boolean;
+		onkeydown?: HTMLInputAttributes['onkeydown'];
 		maxlength?: number | undefined;
 		class?: string | undefined;
 	} = $props();
@@ -60,6 +62,7 @@
 			{autocomplete}
 			{maxlength}
 			{standard}
+			{onkeydown}
 			class={className}
 			bind:value
 			aria-invalid={error ? 'true' : undefined}

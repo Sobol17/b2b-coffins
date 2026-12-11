@@ -111,7 +111,12 @@
 	<Card.Root>
 		<Card.Content class="flex flex-col gap-3">
 			<h2 class="text-2xl">По причинам</h2>
-			<ReportTable rows={reasons} columns={reasonColumns} emptyTitle="За эти даты потерь нет">
+			<ReportTable
+				rows={reasons}
+				search={{ placeholder: 'Введите причину', text: (row) => row.title }}
+				columns={reasonColumns}
+				emptyTitle="За эти даты потерь нет"
+			>
 				{#snippet cell(row: ReasonRow, column: DataTableColumn)}
 					{#if column.key === 'title'}
 						{row.title}
@@ -129,6 +134,8 @@
 		<Card.Content class="flex flex-col gap-3">
 			<h2 class="text-2xl">Заявки</h2>
 			<DataTable
+				standard
+				search={{ placeholder: 'Введите номер, контрагента или причину' }}
 				{columns}
 				{rows}
 				total={data.report.page.total}

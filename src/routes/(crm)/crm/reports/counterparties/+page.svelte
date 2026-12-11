@@ -89,7 +89,12 @@
 {:else if data.report}
 	<Card.Root>
 		<Card.Content class="flex flex-col gap-4">
-			<ReportTable {rows} {columns} emptyTitle="За эти даты продаж нет">
+			<ReportTable
+				{rows}
+				search={{ placeholder: 'Введите контрагента', text: (row) => row.title }}
+				{columns}
+				emptyTitle="За эти даты продаж нет"
+			>
 				{#snippet cell(row: Row, column: DataTableColumn)}
 					{#if column.key === 'title'}
 						<!-- Same page with a rewritten query string, so there is no route pattern to resolve. -->
@@ -132,7 +137,12 @@
 				<Card.Description>Свежие доставки сверху.</Card.Description>
 			</Card.Header>
 			<Card.Content>
-				<ReportTable rows={requests} columns={requestColumns} emptyTitle="Заявок нет">
+				<ReportTable
+					rows={requests}
+					search={{ placeholder: 'Введите номер заявки', text: (row) => row.number }}
+					columns={requestColumns}
+					emptyTitle="Заявок нет"
+				>
 					{#snippet cell(row: RequestRow, column: DataTableColumn)}
 						{#if column.key === 'number'}
 							<a

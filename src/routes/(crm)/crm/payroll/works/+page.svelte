@@ -59,8 +59,9 @@
 	</div>
 
 	<form method="GET" class="flex flex-wrap items-end gap-3">
-		<div class="min-w-56 flex-1">
+		<div class="max-w-2xl min-w-40 flex-1 [&_[data-slot=label]]:sr-only">
 			<Input
+				standard
 				name="search"
 				label="Поиск по работам и позициям"
 				type="search"
@@ -70,7 +71,7 @@
 		</div>
 		<input type="hidden" name="tab" value={activeTab} />
 		<input type="hidden" name="perPage" value={query.perPage} />
-		<Button type="submit" variant="secondary">Найти</Button>
+		<Button standard type="submit" variant="outline">Найти</Button>
 	</form>
 	<div class="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4" aria-label="Единые расценки">
 		{#each [['Руководитель Олег', '350 ₽ за готовое изделие'], ['Руководитель Виталий', '350 ₽ за готовое изделие'], ['Администратор', '300 ₽ за готовое изделие'], ['Водитель', '200 ₽ за доставленное изделие']] as rate (rate[0])}
@@ -101,9 +102,9 @@
 				</Tabs.List>
 				<Tabs.Content value="positions">
 					<p class="mb-4 text-sm text-fg-muted">
-						Нажмите на сумму, чтобы изменить расценку. Цена едина для всех размеров модели и
-						материала. «Не задана» — расценки нет, «Выключена» — не применяется. Нулевая расценка
-						показывается как 0 ₽.
+						Расценки редактируются через меню «…». Цена едина для всех размеров модели и материала.
+						«Не задана» — расценки нет, «Выключена» — не применяется. Нулевая расценка показывается
+						как 0 ₽.
 					</p>
 					<div class="mb-3 flex flex-wrap items-end justify-between gap-3">
 						<span class="text-sm text-fg-muted">Найдено позиций: {matrix.total}</span>
@@ -131,6 +132,7 @@
 						Без привязки к позиции, для ручного ввода в рабочий день.
 					</p>
 					<DirectoryTable
+						label="Работа"
 						rows={matrix.manual}
 						canManage={data.canManage}
 						statusTitle={{ on: 'Используется', off: 'Выключена' }}

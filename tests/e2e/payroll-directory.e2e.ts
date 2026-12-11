@@ -10,7 +10,7 @@ import {
 	users,
 	workTypes
 } from '../../src/lib/server/db/schema';
-import { login } from './fixtures';
+import { login, pickRowAction } from './fixtures';
 import { e2eDb } from './transitions';
 
 const suffix = Date.now();
@@ -91,7 +91,7 @@ test('the manager assigns a role rate to a catalog position and sees conflicts i
 	const row = page.getByTestId('data-table-row').filter({ hasText: variantLabel });
 	await expect(row.getByTestId('work-variant')).toHaveText(variantLabel);
 	await expect(row.getByTestId('work-rate')).toHaveText('0 ₽');
-	await row.getByRole('button', { name: /^Изменить: Столяр/ }).click();
+	await pickRowAction(page, row, /^Изменить: Столяр/);
 	await expect(modal.getByLabel('Позиция каталога', { exact: true })).toHaveText(variantLabel);
 	await modal.getByLabel('Стоимость за единицу, ₽').fill('250');
 	await modal.getByRole('button', { name: 'Сохранить', exact: true }).click();
@@ -120,7 +120,7 @@ test('the manager links staff, sees the result of each toggle, rejects duplicate
 	const worker = page.getByTestId('data-table-row').filter({ hasText: workerName });
 	await expect(worker.getByTestId('staff-account')).toContainText(accountName);
 	await page.getByRole('button', { name: 'Закрыть уведомление' }).click();
-	await worker.getByRole('button', { name: 'Выключить', exact: true }).click();
+	await pickRowAction(page, worker, 'Выключить');
 	await expect(worker.getByTestId('directory-status')).toHaveText('Выключен');
 	const disabled = page.getByTestId('toast').filter({ hasText: `Выключено: ${workerName}` });
 	await expect(disabled).toBeVisible();
@@ -137,12 +137,12 @@ test('the manager links staff, sees the result of each toggle, rejects duplicate
 		.filter({ hasText: 'Эта учётная запись уже связана с другим сотрудником' })
 		.getByRole('button', { name: 'Закрыть уведомление' })
 		.click();
-	await worker.getByRole('button', { name: 'Включить', exact: true }).click();
+	await pickRowAction(page, worker, 'Включить');
 	await expect(worker.getByTestId('directory-status')).toHaveText('Работает');
 	const enabled = page.getByTestId('toast').filter({ hasText: `Включено: ${workerName}` });
 	await expect(enabled).toBeVisible();
 	await enabled.getByRole('button', { name: 'Закрыть уведомление' }).click();
-	await worker.getByRole('button', { name: 'Изменить', exact: true }).click();
+	await pickRowAction(page, worker, 'Изменить');
 	await expect(modal.getByLabel('Учётная запись', { exact: true })).toHaveText(accountName);
 	await choose(page, 'Учётная запись', 'Без учётной записи');
 	await modal.getByRole('button', { name: 'Сохранить', exact: true }).click();
@@ -183,10 +183,10 @@ test('the manager creates and edits a laborer salary without a login', async ({ 
 	await expect(modal).toBeHidden();
 	const row = page.getByTestId('data-table-row').filter({ hasText: `${workerName} оклад` });
 	await expect(row.getByTestId('staff-account')).toHaveText('Без учётной записи');
-	await row.getByRole('button', { name: 'Изменить', exact: true }).click();
+	await pickRowAction(page, row, 'Изменить');
 	await modal.getByLabel('Месячный оклад, ₽').fill('70000');
 	await modal.getByRole('button', { name: 'Сохранить', exact: true }).click();
 	await expect(modal).toBeHidden();
-	await row.getByRole('button', { name: 'Изменить', exact: true }).click();
+	await pickRowAction(page, row, 'Изменить');
 	await expect(modal.locator('input[name=monthlySalaryMinor]')).toHaveValue('7000000');
 });

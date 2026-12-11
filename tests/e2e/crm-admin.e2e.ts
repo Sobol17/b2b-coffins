@@ -7,6 +7,7 @@ import { ACCOUNTS, crmNavLink, login, logout } from './fixtures';
  */
 async function journalEntry(page: Page, action: string, title: string) {
 	await page.goto(`/crm/settings/audit?action=${action}`);
+	await page.getByRole('button', { name: /^Фильтры/ }).click();
 	await expect(page.getByRole('button', { name: 'Действие' })).toHaveText(title);
 	const row = page.getByTestId('data-table-row').first();
 	await expect(row.getByTestId('audit-action')).toHaveText(title);

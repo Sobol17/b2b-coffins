@@ -121,13 +121,25 @@
 		<Card.Root>
 			<Card.Content class="flex flex-col gap-3">
 				<h2 class="text-2xl">Контрагенты</h2>
-				<ReportTable rows={counterparties} {columns} emptyTitle="За эти даты продаж нет" {cell} />
+				<ReportTable
+					rows={counterparties}
+					search={{ placeholder: 'Введите контрагента', text: (row) => row.title }}
+					{columns}
+					emptyTitle="За эти даты продаж нет"
+					{cell}
+				/>
 			</Card.Content>
 		</Card.Root>
 		<Card.Root>
 			<Card.Content class="flex flex-col gap-3">
 				<h2 class="text-2xl">Модели</h2>
-				<ReportTable rows={models} {columns} emptyTitle="За эти даты продаж нет" {cell} />
+				<ReportTable
+					rows={models}
+					search={{ placeholder: 'Введите модель', text: (row) => row.title }}
+					{columns}
+					emptyTitle="За эти даты продаж нет"
+					{cell}
+				/>
 			</Card.Content>
 		</Card.Root>
 	</div>

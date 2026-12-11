@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { Plus, Pencil, Trash2 } from '@lucide/svelte';
-	import * as Tooltip from '$lib/ui/base/tooltip/index.js';
+	import RowActions from '$lib/crm/RowActions.svelte';
+	import { Plus } from '@lucide/svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import {
@@ -86,65 +86,49 @@
 					{/if}
 				</div>
 			</div>
-			<Tooltip.Provider>
-				<DataTable
-					columns={[
-						{ key: 'title', label: 'Изделие' },
-						{ key: 'sku', label: 'Артикул' },
-						{ key: 'price', label: 'Цена, ₽', align: 'end' },
-						{ key: 'actions', label: 'Действия', align: 'end' }
-					]}
-					{rows}
-					total={rows.length}
-					query={{ page: 1, perPage: rows.length || 1 }}
-					onQueryChange={() => {}}
-					emptyTitle="Цен пока нет"
-				>
-					{#snippet cell(row, column)}
-						{#if column.key === 'title'}
-							{row.title}
-						{:else if column.key === 'sku'}
-							{row.sku}
-						{:else if column.key === 'price'}
-							{formatMinor(row.priceMinor)}
-						{:else}
-							<div class="flex justify-end gap-1">
-								<Tooltip.Root>
-									<Tooltip.Trigger>
-										{#snippet child({ props })}
-											<Button
-												{...props}
-												variant="ghost"
-												class="size-11 p-0"
-												aria-label="Изменить"
-												onclick={() => (editing = row)}><Pencil aria-hidden="true" /></Button
-											>
-										{/snippet}
-									</Tooltip.Trigger>
-									<Tooltip.Content role="tooltip">Изменить цену</Tooltip.Content>
-								</Tooltip.Root>
-								<Tooltip.Root>
-									<Tooltip.Trigger>
-										{#snippet child({ props })}
-											<Button
-												{...props}
-												variant="ghost"
-												class="size-11 p-0 text-danger hover:text-danger"
-												aria-label="Удалить"
-												onclick={() => {
-													deleting = row;
-													deleteOpen = true;
-												}}><Trash2 aria-hidden="true" /></Button
-											>
-										{/snippet}
-									</Tooltip.Trigger>
-									<Tooltip.Content role="tooltip">Удалить позицию</Tooltip.Content>
-								</Tooltip.Root>
-							</div>
-						{/if}
-					{/snippet}
-				</DataTable>
-			</Tooltip.Provider>
+			<DataTable
+				standard
+				search={{
+					placeholder: 'Введите изделие или артикул',
+					text: (row) => [row.title, row.sku].join(' ')
+				}}
+				columns={[
+					{ key: 'title', label: 'Изделие' },
+					{ key: 'sku', label: 'Артикул' },
+					{ key: 'price', label: 'Цена, ₽', align: 'end' },
+					{ key: 'actions', label: 'Действия', align: 'end' }
+				]}
+				{rows}
+				total={rows.length}
+				query={{ page: 1, perPage: rows.length || 1 }}
+				onQueryChange={() => {}}
+				emptyTitle="Цен пока нет"
+			>
+				{#snippet cell(row, column)}
+					{#if column.key === 'title'}
+						{row.title}
+					{:else if column.key === 'sku'}
+						{row.sku}
+					{:else if column.key === 'price'}
+						{formatMinor(row.priceMinor)}
+					{:else}
+						<RowActions
+							name={row.title}
+							items={[
+								{ label: 'Изменить', run: () => (editing = row) },
+								{
+									label: 'Удалить',
+									destructive: true,
+									run: () => {
+										deleting = row;
+										deleteOpen = true;
+									}
+								}
+							]}
+						/>
+					{/if}
+				{/snippet}
+			</DataTable>
 		</Card.Content></Card.Root
 	>
 </div>

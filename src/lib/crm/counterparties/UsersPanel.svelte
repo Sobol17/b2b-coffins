@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import RowActions from '$lib/crm/RowActions.svelte';
 	import { ROLE_TITLE, USER_STATUS_OPTIONS, USER_STATUS_TONE } from '$lib/crm/labels';
 	import EntityList from '$lib/crm/EntityList.svelte';
-	import { Button, Card, TONE_CLASS, withToast } from '$lib/ui';
+	import { Button, Card, TONE_CLASS } from '$lib/ui';
 	import type { StaffMemberDto } from '$lib/types/counterparty';
 	import { formatDateTime } from '$lib/utils/format';
 	import IssueAdminModal from './IssueAdminModal.svelte';
@@ -40,7 +40,15 @@
 		</Button>
 	</Card.Header>
 	<Card.Content>
-		<EntityList rows={users} emptyTitle="Пользователей нет">
+		<EntityList
+			label="Пользователи портала"
+			search={{
+				placeholder: 'Введите имя, почту или телефон',
+				text: (row) => [row.fullName, row.email, row.phone].join(' ')
+			}}
+			rows={users}
+			emptyTitle="Пользователей нет"
+		>
 			{#snippet item(row: StaffMemberDto)}
 				<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 					<span class="font-medium">{row.fullName}</span>
@@ -67,24 +75,27 @@
 			{/snippet}
 			{#snippet actions(row: StaffMemberDto)}
 				{#if row.status !== 'disabled'}
-					{#if row.role !== 'cp_admin'}
-						<form
-							method="POST"
-							action="?/adminPromote"
-							use:enhance={withToast({ success: `Администратор: ${row.fullName}` })}
-						>
-							<input type="hidden" name="id" value={row.id} />
-							<Button type="submit" variant="ghost" size="sm">Сделать администратором</Button>
-						</form>
-					{/if}
-					<form
-						method="POST"
-						action="?/accessResend"
-						use:enhance={withToast({ success: `Пароль обновлён: ${row.fullName}` })}
-					>
-						<input type="hidden" name="id" value={row.id} />
-						<Button type="submit" variant="ghost" size="sm">Обновить пароль</Button>
-					</form>
+					<RowActions
+						name={row.fullName}
+						items={[
+							...(row.role !== 'cp_admin'
+								? [
+										{
+											label: 'Сделать администратором',
+											action: '?/adminPromote',
+											fields: { id: row.id },
+											toast: { success: `Администратор: ${row.fullName}` }
+										}
+									]
+								: []),
+							{
+								label: 'Обновить пароль',
+								action: '?/accessResend',
+								fields: { id: row.id },
+								toast: { success: `Пароль обновлён: ${row.fullName}` }
+							}
+						]}
+					/>
 				{/if}
 			{/snippet}
 		</EntityList>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RowActions from '$lib/crm/RowActions.svelte';
 	import LineModal from './LineModal.svelte';
 	import LineShop from './LineShop.svelte';
 	import EntityList from '$lib/crm/EntityList.svelte';
@@ -48,7 +49,16 @@
 		{/if}
 	</Card.Header>
 	<Card.Content>
-		<EntityList {rows} emptyTitle="В заявке нет позиций" actions={editable ? edit : undefined}>
+		<EntityList
+			label="Позиция заявки"
+			search={{
+				placeholder: 'Введите изделие, артикул или материал',
+				text: (row) => [row.productTitle, row.sku, row.materialTitle].join(' ')
+			}}
+			{rows}
+			emptyTitle="В заявке нет позиций"
+			actions={editable ? edit : undefined}
+		>
 			{#snippet item(row: RequestItemDto)}
 				<div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
 					<div class="min-w-0">
@@ -95,7 +105,7 @@
 </Card.Root>
 
 {#snippet edit(row: RequestItemDto)}
-	<Button variant="ghost" size="sm" onclick={() => openLine(row)}>Изменить</Button>
+	<RowActions name={row.productTitle} items={[{ label: 'Изменить', run: () => openLine(row) }]} />
 {/snippet}
 
 {#key editing}

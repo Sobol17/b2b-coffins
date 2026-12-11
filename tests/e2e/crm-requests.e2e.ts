@@ -1,7 +1,18 @@
 import { expect, test } from '@playwright/test';
 import { enterRequest } from './crm-flow';
-import { login, purchaseMoneyKeys } from './fixtures';
+import { login, purchaseMoneyKeys, pickRowAction } from './fixtures';
 import { e2eDb, emptyShelf, shopSync, stockUp } from './transitions';
+
+test('the CRM registry keeps search above the results on a phone', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await login(page, 'manager');
+	await page.goto('/crm/requests');
+	const search = page.getByRole('searchbox', { name: 'Поиск' });
+	await expect(search).toBeVisible();
+	await search.fill('missing-registry-request');
+	await expect(page).toHaveURL(/[?&]search=missing-registry-request(?:&|$)/);
+	await expect(page.getByRole('cell', { name: 'Заявок нет' })).toBeVisible();
+});
 
 test('C4 DoD: a manager takes a request from entry to ready in the CRM, changes after the launch land in history', async ({
 	page
@@ -17,7 +28,11 @@ test('C4 DoD: a manager takes a request from entry to ready in the CRM, changes 
 	await expect(page.getByTestId('line-shop')).toContainText('Столяр: сделано 0 из 1');
 
 	// After the launch the reason is required and goes into history with the change.
-	await page.getByRole('button', { name: 'Изменить' }).first().click();
+	await pickRowAction(
+		page,
+		page.getByRole('table', { name: 'Позиция заявки' }).getByTestId('data-table-row').first(),
+		'Изменить'
+	);
 	const dialog = page.getByRole('dialog');
 	await dialog.getByLabel('Штук').fill('3');
 	await dialog.getByLabel('Причина изменения').fill('Клиент попросил ещё два');

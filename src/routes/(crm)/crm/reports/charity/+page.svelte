@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RowActions from '$lib/crm/RowActions.svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -99,7 +100,12 @@
 	<Card.Root>
 		<Card.Content class="flex flex-col gap-3">
 			<h2 class="text-2xl">Начислено за период</h2>
-			<ReportTable rows={accruals} columns={accrualColumns} emptyTitle="За эти даты начислений нет">
+			<ReportTable
+				rows={accruals}
+				search={{ placeholder: 'Введите контрагента', text: (row) => row.title }}
+				columns={accrualColumns}
+				emptyTitle="За эти даты начислений нет"
+			>
 				{#snippet cell(row: AccrualRow, column: DataTableColumn)}
 					{#if column.key === 'title'}
 						{row.title}
@@ -117,6 +123,8 @@
 		<Card.Content class="flex flex-col gap-3">
 			<h2 class="text-2xl">Перечисления</h2>
 			<DataTable
+				standard
+				search={{ placeholder: 'Введите документ, автора или комментарий' }}
 				{columns}
 				rows={r.transfers.rows}
 				total={r.transfers.total}
@@ -138,9 +146,10 @@
 					{:else if column.key === 'state'}
 						{stateOf(row)}
 					{:else if r.canManage && isTransferReversible(row)}
-						<Button variant="ghost" size="sm" onclick={() => (reversing = row)}>
-							Сторнировать
-						</Button>
+						<RowActions
+							name={row.documentRef ?? `Перечисление № ${row.id}`}
+							items={[{ label: 'Сторнировать', destructive: true, run: () => (reversing = row) }]}
+						/>
 					{/if}
 				{/snippet}
 			</DataTable>

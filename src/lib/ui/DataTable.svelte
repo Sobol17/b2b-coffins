@@ -1,4 +1,9 @@
 <script lang="ts" module>
+	export type DataTableSearch<TRow> = { readonly placeholder: string } & (
+		| { readonly prefix?: string; readonly text?: never }
+		| { readonly text: (row: TRow) => string; readonly prefix?: never }
+	);
+
 	export interface DataTableColumn {
 		readonly key: string;
 		readonly label: string;
@@ -8,6 +13,10 @@
 </script>
 
 <script lang="ts" generics="TRow extends { id: number | string }">
+	import { page } from '$app/state';
+	import { filtersOf, listQueryKey } from '$lib/utils/list-url';
+	import type { FilterField } from './FilterBar.svelte';
+	import FilterBar from './FilterBar.svelte';
 	import * as Table from '$lib/ui/base/table/index.js';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
@@ -16,7 +25,7 @@
 	import Pagination from './Pagination.svelte';
 	import Select from './Select.svelte';
 	import type { ListQuery } from '$lib/types/list';
-	import type { Snippet } from 'svelte';
+	import { flushSync, type Snippet } from 'svelte';
 	import type { ResolvedPathname } from '$app/types';
 
 	/*
@@ -30,6 +39,7 @@
 		query,
 		onQueryChange,
 		exportUrl,
+		search,
 		label,
 		standard = false,
 		rowHref,
@@ -44,6 +54,7 @@
 		onQueryChange: (next: ListQuery) => void;
 		label?: string;
 		standard?: boolean;
+		search?: DataTableSearch<TRow> | undefined;
 		exportUrl?: string | undefined;
 		rowHref?: ((row: TRow) => ResolvedPathname) | undefined;
 		emptyTitle?: string;
@@ -53,6 +64,35 @@
 	const tableId = $props.id();
 	const linkedRowClass =
 		'relative isolate cursor-pointer focus-within:bg-surface-muted [&_a:not([data-row-link])]:relative [&_a:not([data-row-link])]:z-10 [&_button]:relative [&_button]:z-10 [&_input]:relative [&_input]:z-10 [&_select]:relative [&_select]:z-10 [&_textarea]:relative [&_textarea]:z-10 [&_label]:relative [&_label]:z-10';
+
+	const searchKeys = $derived(listQueryKey(search?.prefix ?? ''));
+	const searchKey = $derived(searchKeys('search'));
+	const searchFields = $derived<readonly FilterField[]>(
+		search
+			? [{ key: searchKey, label: 'Поиск', type: 'text', placeholder: search.placeholder }]
+			: []
+	);
+	let searchValues = $derived<Record<string, string>>(
+		search && !search.text ? filtersOf(page.url, [searchKey]) : {}
+	);
+	const term = $derived(
+		search?.text ? (searchValues[searchKey] ?? '').trim().toLocaleLowerCase('ru') : ''
+	);
+	const matching = $derived.by(() => {
+		const text = search?.text;
+		if (!text || term === '') return null;
+		return new Set(
+			rows.filter((row) => text(row).toLocaleLowerCase('ru').includes(term)).map((row) => row.id)
+		);
+	});
+	const noResults = $derived((matching?.size ?? rows.length) === 0);
+
+	// Filtered editors stay mounted and submit their values with the rest of the sheet.
+	function revealInvalidField(event: Event): void {
+		if (matching && event.target instanceof HTMLElement && event.target.closest('tr[hidden]')) {
+			flushSync(() => (searchValues = {}));
+		}
+	}
 
 	const directions = [
 		{ value: 'asc', label: 'по возрастанию' },
@@ -97,6 +137,16 @@
 	data-standard={standard ? '' : undefined}
 	class={['flex flex-col gap-3', standard && '@container/registry']}
 >
+	{#if search}
+		<FilterBar
+			{standard}
+			fields={searchFields}
+			{searchKey}
+			pageKey={searchKeys('page')}
+			syncToUrl={!search.text}
+			bind:filters={searchValues}
+		/>
+	{/if}
 	{#if standard && sortOptions.length > 0}
 		<div class="hidden registry-card:block">
 			<Select
@@ -131,7 +181,10 @@
 		the same markup folds into cards: a clipped column on a phone hides a value without a hint,
 		and a second copy of the rows would send every form field twice.
 	-->
-	<div class={['overflow-x-auto', standard && 'rounded-lg border border-border bg-popover']}>
+	<div
+		class={['overflow-x-auto', standard && 'rounded-lg border border-border bg-popover']}
+		oninvalidcapture={revealInvalidField}
+	>
 		<Table.Root
 			aria-label={label}
 			role={standard ? 'table' : undefined}
@@ -150,7 +203,7 @@
 						<Table.Head
 							class={[
 								standard
-									? 'px-4'
+									? 'px-4 whitespace-normal'
 									: 'h-auto px-2.5 pt-4 pb-2.5 text-xs font-normal tracking-[0.12em] text-fg-faint uppercase first:pl-2 last:pr-2',
 								column.align === 'end' && 'text-right'
 							]}
@@ -202,6 +255,7 @@
 				{#each rows as row, rowIndex (row.id)}
 					<Table.Row
 						data-testid="data-table-row"
+						hidden={matching !== null && !matching.has(row.id)}
 						role={standard ? 'row' : undefined}
 						class={[
 							standard ? 'border-border' : 'border-0 hover:bg-surface-muted',
@@ -244,19 +298,18 @@
 							</Table.Cell>
 						{/each}
 					</Table.Row>
-				{:else}
-					{#if standard}
-						<Table.Row role="row" class="border-0 hover:bg-transparent registry-card:block">
-							<Table.Cell
-								role="cell"
-								colspan={columns.length}
-								class="h-24 px-4 text-center text-muted-foreground registry-card:grid registry-card:place-content-center"
-							>
-								{emptyTitle}
-							</Table.Cell>
-						</Table.Row>
-					{/if}
 				{/each}
+				{#if standard && noResults}
+					<Table.Row role="row" class="border-0 hover:bg-transparent registry-card:block">
+						<Table.Cell
+							role="cell"
+							colspan={columns.length}
+							class="h-24 px-4 text-center text-muted-foreground registry-card:grid registry-card:place-content-center"
+						>
+							{matching ? 'Ничего не найдено' : emptyTitle}
+						</Table.Cell>
+					</Table.Row>
+				{/if}
 			</Table.Body>
 			{#if footer}
 				<Table.Footer class="bg-surface-muted registry-card:block">
@@ -285,6 +338,10 @@
 			{/if}
 		</Table.Root>
 	</div>
+
+	{#if matching && footer}
+		<p class="text-sm text-muted-foreground">Итоги по всем строкам</p>
+	{/if}
 
 	{#if !standard && rows.length === 0}
 		<EmptyState title={emptyTitle} />

@@ -80,7 +80,7 @@
 
 	<Card.Root>
 		<Card.Content class="flex flex-col gap-4">
-			<FilterBar {fields} bind:filters />
+			<FilterBar standard searchKey="search" {fields} bind:filters />
 			<StockTable
 				rows={data.items.rows}
 				total={data.items.total}

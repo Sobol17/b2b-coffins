@@ -14,6 +14,7 @@
 		name,
 		placeholder,
 		disabled = false,
+		standard = false,
 		id
 	}: {
 		label?: string | undefined;
@@ -28,6 +29,7 @@
 		/** Required: shown once the number is cleared. */
 		placeholder: string;
 		disabled?: boolean;
+		standard?: boolean;
 		id?: string | undefined;
 	} = $props();
 
@@ -42,6 +44,7 @@
 			{name}
 			{required}
 			{disabled}
+			{standard}
 			{min}
 			{max}
 			{step}

@@ -28,6 +28,7 @@
 
 	const card = $derived(data.card);
 	const fields: FilterField[] = [
+		{ key: 'search', label: 'Поиск', type: 'text', placeholder: 'Введите основание, цвет или имя' },
 		{
 			key: 'type',
 			label: 'Тип движения',
@@ -39,7 +40,7 @@
 			]
 		}
 	];
-	let filters = $state(filtersOf(page.url, ['type']));
+	let filters = $state(filtersOf(page.url, ['search', 'type']));
 	const query = $derived(listQueryOf(page.url, data.journal));
 	const exportUrl = $derived(`${resolve(`/crm/stock/${card.id}/export.xlsx`)}${page.url.search}`);
 	let moveOpen = $state(false);
@@ -142,7 +143,7 @@
 	<Card.Root>
 		<Card.Header><Card.Title>Журнал движений</Card.Title></Card.Header>
 		<Card.Content class="flex flex-col gap-4">
-			<FilterBar {fields} bind:filters />
+			<FilterBar standard searchKey="search" {fields} bind:filters />
 			<MovesTable
 				rows={data.journal.rows}
 				total={data.journal.total}

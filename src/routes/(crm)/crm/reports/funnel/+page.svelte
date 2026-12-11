@@ -42,7 +42,12 @@
 {:else if data.report}
 	<Card.Root>
 		<Card.Content class="flex flex-col gap-4">
-			<ReportTable {rows} {columns} emptyTitle="За эти даты заявок нет">
+			<ReportTable
+				{rows}
+				search={{ placeholder: 'Введите этап', text: (row) => FUNNEL_STAGE_TITLE[row.stage] }}
+				{columns}
+				emptyTitle="За эти даты заявок нет"
+			>
 				{#snippet cell(row: Row, column: DataTableColumn)}
 					{#if column.key === 'stage'}
 						{FUNNEL_STAGE_TITLE[row.stage]}

@@ -44,6 +44,7 @@
 </script>
 
 <DataTable
+	standard
 	{columns}
 	{rows}
 	{total}
