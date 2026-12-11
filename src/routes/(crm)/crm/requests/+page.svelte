@@ -14,8 +14,6 @@
 	const fields = $derived(requestFilterFields(data.counterparties, true));
 	let filters = $state(filtersOf(page.url, REQUEST_FILTER_KEYS));
 	const query = $derived(listQueryOf(page.url, data.requests));
-	// The sheet repeats what the table shows: same filters, search and sorting.
-	const exportUrl = $derived(`${resolve('/crm/requests/export.xlsx')}${page.url.search}`);
 
 	function changeQuery(next: ListQuery): void {
 		// Same page with a rewritten query string, so there is no route pattern to resolve.
@@ -50,7 +48,6 @@
 				total={data.requests.total}
 				{query}
 				onQueryChange={changeQuery}
-				{exportUrl}
 				timeZone={data.timezone}
 				withMoney={data.user.canSeePrices}
 			/>

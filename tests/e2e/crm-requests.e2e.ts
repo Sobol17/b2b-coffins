@@ -81,19 +81,15 @@ test('C4: the board shows the request in its column and a dropped card asks the 
 	await expect(page.getByTestId('request-number')).toHaveText(number);
 });
 
-test('C4: the registry exports the filtered rows as XLSX', async ({ page }) => {
+test('C4: the registry hides XLSX export and the direct URL remains usable', async ({ page }) => {
 	await login(page, 'manager');
 	await page.goto('/crm/requests?status=new');
-	const link = page.getByTestId('data-table-export');
-	// The sheet repeats the view: the link carries the filters of the page.
-	await expect(link).toHaveAttribute('href', '/crm/requests/export.xlsx?status=new');
-	const download = page.waitForEvent('download');
-	await link.click();
-	const stream = await (await download).createReadStream();
-	const chunks: Buffer[] = [];
-	for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+	await expect(page.getByRole('link', { name: 'Выгрузить XLSX' })).toHaveCount(0);
+	const sheet = await page.request.get('/crm/requests/export.xlsx?status=new');
+	expect(sheet.ok()).toBe(true);
+	expect(sheet.headers()['content-type']).toContain('spreadsheetml');
 	// An XLSX file is a zip archive: it starts with the PK signature.
-	expect(Buffer.concat(chunks).subarray(0, 2).toString()).toBe('PK');
+	expect((await sheet.body()).subarray(0, 2).toString()).toBe('PK');
 });
 
 test('C4: the crew and the portal get 403 on the workshop screens', async ({ page }) => {
