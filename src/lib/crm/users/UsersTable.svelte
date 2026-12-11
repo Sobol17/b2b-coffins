@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { ROLE_TITLE, USER_STATUS_OPTIONS, USER_STATUS_TONE } from '$lib/crm/labels';
-	import { Badge, Button, DataTable, TONE_CLASS, type DataTableColumn } from '$lib/ui';
+	import { Badge, DataTable, TONE_CLASS, type DataTableColumn } from '$lib/ui';
 	import UserActions from './UserActions.svelte';
 	import type { CrmUserDto } from '$lib/types/crm';
 	import type { ListQuery } from '$lib/types/list';
@@ -21,7 +21,7 @@
 		total: number;
 		query: ListQuery;
 		onQueryChange: (next: ListQuery) => void;
-		onEdit: (user: CrmUserDto) => void;
+		onEdit: (user: CrmUserDto, trigger: HTMLElement | null) => void;
 		onDelete: (user: CrmUserDto, trigger: HTMLElement | null) => void;
 		onReset: (trigger: HTMLElement | null) => void;
 		onAccessChange: (trigger: HTMLElement | null) => void;
@@ -76,16 +76,14 @@
 				{row.lastLoginAt ? formatDateTime(row.lastLoginAt, timeZone) : 'Ещё не входил'}
 			</span>
 		{:else if column.key === 'actions'}
-			<div class="flex flex-wrap justify-end gap-2">
-				<Button standard variant="outline" onclick={() => onEdit(row)}>Изменить</Button>
-				{#if !row.isSelf}
-					<UserActions
-						user={row}
-						{onReset}
-						{onAccessChange}
-						onDelete={(trigger) => onDelete(row, trigger)}
-					/>
-				{/if}
+			<div class="flex justify-end">
+				<UserActions
+					user={row}
+					{onReset}
+					{onAccessChange}
+					onEdit={(trigger) => onEdit(row, trigger)}
+					onDelete={(trigger) => onDelete(row, trigger)}
+				/>
 			</div>
 		{/if}
 	{/snippet}

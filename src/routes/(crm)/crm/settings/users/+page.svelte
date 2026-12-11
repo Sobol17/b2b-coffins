@@ -102,13 +102,14 @@
 
 	<Card.Root>
 		<Card.Content class="flex flex-col gap-4">
-			<FilterBar standard {fields} bind:filters />
+			<FilterBar standard searchKey="search" {fields} bind:filters />
 			<UsersTable
 				rows={data.users.rows}
 				total={data.users.total}
 				{query}
 				onQueryChange={changeQuery}
-				onEdit={(user) => {
+				onEdit={(user, trigger) => {
+					actionTrigger = trigger;
 					form = null;
 					editing = user;
 				}}
@@ -152,6 +153,7 @@
 	errors={form?.action === 'update' ? errors : undefined}
 	formError={failure?.action === 'update' ? failure.formError : undefined}
 	onClose={() => (editing = null)}
+	restoreFocus={restoreActionFocus}
 />
 <DeleteUserModal
 	user={deleting}

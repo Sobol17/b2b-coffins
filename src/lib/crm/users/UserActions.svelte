@@ -2,100 +2,113 @@
 	import { enhance } from '$app/forms';
 	import EllipsisIcon from '@lucide/svelte/icons/ellipsis';
 	import type { CrmUserDto } from '$lib/types/crm';
-	import { Button, Popover, withToast } from '$lib/ui';
+	import { Button, DropdownMenu, withToast } from '$lib/ui';
 
+	type RowAction = (trigger: HTMLElement | null) => void;
 	let {
 		user,
+		onEdit,
 		onDelete,
 		onReset,
 		onAccessChange
 	}: {
 		user: CrmUserDto;
-		onDelete: (trigger: HTMLElement | null) => void;
-		onReset: (trigger: HTMLElement | null) => void;
-		onAccessChange: (trigger: HTMLElement | null) => void;
+		onEdit: RowAction;
+		onDelete: RowAction;
+		onReset: RowAction;
+		onAccessChange: RowAction;
 	} = $props();
 	let trigger = $state<HTMLElement | null>(null);
-	let open = $state(false);
+	let resetForm = $state<HTMLFormElement | null>(null);
+	let accessForm = $state<HTMLFormElement | null>(null);
 	let pending = $state(false);
+	let launchAfterClose: (() => void) | undefined;
 	const disabled = $derived(user.status === 'disabled');
 </script>
 
-<Popover.Root bind:open>
-	<Popover.Trigger bind:ref={trigger}>
+<DropdownMenu.Root>
+	<DropdownMenu.Trigger bind:ref={trigger}>
 		{#snippet child({ props })}
 			<Button
 				{...props}
 				standard
-				variant="outline"
-				aria-label={`Ещё: ${user.fullName}`}
+				variant="ghost"
+				class="size-9 p-0 text-primary has-[>svg]:px-0"
+				aria-label={`Действия: ${user.fullName}`}
 				aria-busy={pending}
 			>
 				<EllipsisIcon aria-hidden="true" />
-				Ещё
 			</Button>
 		{/snippet}
-	</Popover.Trigger>
-	<Popover.Content align="end" class="w-auto gap-1" aria-label={`Действия: ${user.fullName}`}>
-		<form
-			method="POST"
-			action="?/reset"
-			use:enhance={withToast({
-				success: `Пароль сброшен: ${user.fullName}`,
-				pending: (value) => (pending = value),
-				onSuccess: () => {
-					onReset(trigger);
-					open = false;
-				}
-			})}
+	</DropdownMenu.Trigger>
+	<DropdownMenu.Content
+		align="end"
+		loop
+		aria-label={`Действия: ${user.fullName}`}
+		onCloseAutoFocus={(event) => {
+			if (!launchAfterClose) return;
+			event.preventDefault();
+			const action = launchAfterClose;
+			launchAfterClose = undefined;
+			trigger?.focus();
+			action();
+		}}
+	>
+		<DropdownMenu.Item
+			disabled={pending}
+			onSelect={() => (launchAfterClose = () => onEdit(trigger))}
 		>
-			<input type="hidden" name="id" value={user.id} />
-			<Button
-				standard
-				type="submit"
-				variant="ghost"
-				class="w-full justify-start"
+			Изменить
+		</DropdownMenu.Item>
+		{#if !user.isSelf}
+			<DropdownMenu.Item
 				disabled={pending}
+				onSelect={() => (launchAfterClose = () => resetForm?.requestSubmit())}
 			>
 				Сгенерировать пароль
-			</Button>
-		</form>
-		<form
-			method="POST"
-			action={disabled ? '?/enable' : '?/disable'}
-			use:enhance={withToast({
-				success: disabled
-					? `Доступ включён: ${user.fullName}`
-					: `Доступ отключён: ${user.fullName}`,
-				pending: (value) => (pending = value),
-				onApplied: () => {
-					open = false;
-					onAccessChange(trigger);
-				}
-			})}
-		>
-			<input type="hidden" name="id" value={user.id} />
-			<Button
-				standard
-				type="submit"
-				variant="ghost"
-				class="w-full justify-start"
+			</DropdownMenu.Item>
+			<DropdownMenu.Item
 				disabled={pending}
+				onSelect={() => (launchAfterClose = () => accessForm?.requestSubmit())}
 			>
 				{disabled ? 'Включить' : 'Отключить'}
-			</Button>
-		</form>
-		<Button
-			standard
-			variant="ghost"
-			class="justify-start text-destructive"
-			disabled={pending}
-			onclick={() => {
-				open = false;
-				onDelete(trigger);
-			}}
-		>
-			Удалить
-		</Button>
-	</Popover.Content>
-</Popover.Root>
+			</DropdownMenu.Item>
+			<DropdownMenu.Item
+				variant="destructive"
+				disabled={pending}
+				onSelect={() => (launchAfterClose = () => onDelete(trigger))}
+			>
+				Удалить
+			</DropdownMenu.Item>
+		{/if}
+	</DropdownMenu.Content>
+</DropdownMenu.Root>
+
+{#if !user.isSelf}
+	<form
+		hidden
+		bind:this={resetForm}
+		method="POST"
+		action="?/reset"
+		use:enhance={withToast({
+			success: `Пароль сброшен: ${user.fullName}`,
+			pending: (value) => (pending = value),
+			onSuccess: () => onReset(trigger)
+		})}
+	>
+		<input type="hidden" name="id" value={user.id} />
+	</form>
+	<form
+		hidden
+		bind:this={accessForm}
+		method="POST"
+		action={disabled ? '?/enable' : '?/disable'}
+		use:enhance={withToast({
+			success: disabled ? `Доступ включён: ${user.fullName}` : `Доступ отключён: ${user.fullName}`,
+			pending: (value) => (pending = value),
+			onApplied: () => onAccessChange(trigger)
+		})}
+	>
+		<input type="hidden" name="id" value={user.id} />
+	</form>
+{/if}

@@ -11,19 +11,21 @@
 		user,
 		errors,
 		formError,
+		restoreFocus,
 		onClose
 	}: {
 		user: CrmUserDto | null;
 		errors?: Partial<Record<Field, string[]>> | undefined;
 		formError?: string | undefined;
 		onClose: () => void;
+		restoreFocus: () => void;
 	} = $props();
 
 	const formId = $props.id();
 	let pending = $state(false);
 </script>
 
-<Modal standard open={user !== null} title="Изменить пользователя" {onClose}>
+<Modal standard open={user !== null} title="Изменить пользователя" {onClose} {restoreFocus}>
 	{#snippet body()}
 		{#if user}
 			<form
@@ -34,7 +36,7 @@
 				use:enhance={withToast({
 					pending: (value) => (pending = value),
 					success: 'Пользователь изменён',
-					onSuccess: onClose
+					onApplied: onClose
 				})}
 			>
 				<input type="hidden" name="id" value={user.id} />

@@ -53,6 +53,7 @@ export type { StatusMeta, StatusTone } from './status';
 export * as AlertDialog from './base/alert-dialog/index.js';
 export { Badge } from './base/badge/index.js';
 export * as Card from './base/card/index.js';
+export * as DropdownMenu from './base/dropdown-menu/index.js';
 export * as Popover from './base/popover/index.js';
 export * as Tabs from './base/tabs/index.js';
 export { Skeleton } from './base/skeleton/index.js';

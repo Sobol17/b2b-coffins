@@ -28,6 +28,7 @@
 		filters = $bindable({}),
 		syncToUrl = true,
 		pageKey = 'page',
+		searchKey,
 		standard = false
 	}: {
 		fields: readonly FilterField[];
@@ -35,6 +36,7 @@
 		syncToUrl?: boolean;
 		/** Paging key of the registry the filters drive: a second table on a page has its own. */
 		pageKey?: string;
+		searchKey?: string;
 		standard?: boolean;
 	} = $props();
 
@@ -60,7 +62,10 @@
 
 	// On a phone the fields wait behind one button, so the list starts on the first screen.
 	let expanded = $state(false);
-	const active = $derived(fields.filter((field) => (filters[field.key] ?? '') !== '').length);
+	const panelId = $props.id();
+	const search = $derived(fields.find((field) => field.key === searchKey && field.type === 'text'));
+	const mainFields = $derived(fields.filter((field) => field !== search));
+	const active = $derived(mainFields.filter((field) => (filters[field.key] ?? '') !== '').length);
 
 	function reset(): void {
 		filters = {};
@@ -68,21 +73,48 @@
 	}
 </script>
 
-<div data-slot="filter-bar" class="flex flex-col gap-3">
+{#snippet filterToggle(className: string)}
 	<Button
 		{standard}
-		variant="secondary"
-		class="self-start sm:hidden"
+		variant={search ? 'outline' : 'secondary'}
+		class={className}
 		aria-expanded={expanded}
+		aria-controls={panelId}
 		onclick={() => (expanded = !expanded)}
 	>
 		<SlidersHorizontalIcon class="size-4" aria-hidden="true" />
 		{active > 0 ? `Фильтры: ${active}` : 'Фильтры'}
 	</Button>
+{/snippet}
+
+<div data-slot="filter-bar" class="flex flex-col gap-3">
+	{#if search}
+		{@const field = search}
+		<div class="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+			<div class="max-w-2xl min-w-36 flex-1 [&_[data-slot=label]]:sr-only">
+				<Input
+					{standard}
+					type="search"
+					label={field.label}
+					placeholder={field.placeholder}
+					bind:value={() => filters[field.key] ?? '', (next) => set(field.key, next)}
+				/>
+			</div>
+			{@render filterToggle('shrink-0')}
+		</div>
+	{:else}
+		{@render filterToggle('self-start sm:hidden')}
+	{/if}
+
 	<div
-		class={['grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end', expanded ? 'grid' : 'hidden']}
+		id={panelId}
+		class={[
+			'grid-cols-1 gap-3 sm:flex-wrap sm:items-end',
+			!search || expanded ? 'sm:flex' : '',
+			expanded ? 'grid' : 'hidden'
+		]}
 	>
-		{#each fields as field (field.key)}
+		{#each mainFields as field (field.key)}
 			<div class="min-w-0 sm:min-w-48">
 				{#if field.type === 'select'}
 					<Select
