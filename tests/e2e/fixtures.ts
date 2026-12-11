@@ -63,7 +63,9 @@ export async function login(page: Page, role: RoleKey): Promise<void> {
 
 /** A section link of the CRM sidebar, including on screens that link to the same section. */
 export const crmNavLink = (page: Page, name: string) =>
-	page.getByRole('navigation', { name: 'Разделы' }).getByRole('link', { name, exact: true });
+	page
+		.getByRole('navigation', { name: 'Разделы', exact: true })
+		.getByRole('link', { name, exact: true });
 
 /** On a phone the sections sit in a sheet behind «Ещё». The click is retried until hydration wires it. */
 export async function openCrmMenu(page: Page): Promise<void> {
@@ -72,7 +74,9 @@ export async function openCrmMenu(page: Page): Promise<void> {
 			.getByRole('navigation', { name: 'Нижняя навигация' })
 			.getByRole('button', { name: 'Ещё' })
 			.click();
-		await expect(page.getByRole('navigation', { name: 'Разделы' })).toBeVisible({ timeout: 1000 });
+		await expect(page.getByRole('navigation', { name: 'Разделы', exact: true })).toBeVisible({
+			timeout: 1000
+		});
 	}).toPass();
 }
 

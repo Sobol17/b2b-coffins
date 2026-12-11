@@ -36,7 +36,7 @@ test('shell: CRM uses neutral surfaces and keeps primary actions blue', async ({
 
 test('shell: the owner sees grouped sections and the current one is marked', async ({ page }) => {
 	await login(page, 'owner');
-	const nav = page.getByRole('navigation', { name: 'Разделы' });
+	const nav = page.getByRole('navigation', { name: 'Разделы', exact: true });
 	for (const group of ['Работа', 'Учёт', 'Продажи', 'Администрирование']) {
 		await expect(nav.getByText(group, { exact: true })).toBeVisible();
 	}
