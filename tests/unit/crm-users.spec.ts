@@ -1,10 +1,13 @@
 import { and, eq, ne } from 'drizzle-orm';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as serviceAdmin from '../../scripts/admin/service-admin';
 import { verifyPassword } from '../../src/lib/server/auth/password';
 import { PolicyService } from '../../src/lib/server/auth/policy';
 import { SessionService } from '../../src/lib/server/auth/session.service';
 import { CrmUserService } from '../../src/lib/server/crm-user/crm-user.service';
 import { CrmUserRepository } from '../../src/lib/server/crm-user/crm-user.repository';
+import { PayrollStaffRepository } from '../../src/lib/server/crm-payroll/payroll-staff.repository';
+import { NotificationRepository } from '../../src/lib/server/notifications/notification.repository';
 import {
 	ConflictError,
 	ForbiddenError,
@@ -83,6 +86,71 @@ beforeEach(() => {
 });
 
 describe('workshop accounts, owner only', () => {
+	it('reissues access to a service account without restoring access for prior sessions', async () => {
+		const initialPassword = 'Fixture!Service2026';
+		const temporaryPassword = 'Fixture!Reset2026';
+		vi.stubEnv('SERVICE_ADMIN_PASSWORD', initialPassword);
+		const output = vi.spyOn(console, 'log').mockImplementation(() => {});
+		try {
+			const phone = '+12025550183';
+			await serviceAdmin.provisionServiceAdmin(db, ['--phone', phone]);
+			const account = db.select().from(users).where(eq(users.phone, phone)).get();
+			if (!account) throw new Error('Expected the service account');
+			db.update(users).set({ mustChangePassword: false }).where(eq(users.id, account.id)).run();
+			const session = SessionService.create(account.id, { ip: null, userAgent: null });
+
+			vi.stubEnv('SERVICE_ADMIN_PASSWORD', temporaryPassword);
+			await serviceAdmin.resetServiceAdminPassword(db, ['--id', String(account.id)]);
+			const updated = db.select().from(users).where(eq(users.id, account.id)).get();
+			expect(updated?.mustChangePassword).toBe(true);
+			expect(await verifyPassword(updated?.passwordHash ?? '', temporaryPassword)).toBe(true);
+			expect(SessionService.resolve(session)).toBeNull();
+			await expect(
+				serviceAdmin.resetServiceAdminPassword(db, ['--id', String(ownerId)])
+			).rejects.toThrow();
+		} finally {
+			output.mockRestore();
+			vi.unstubAllEnvs();
+		}
+	});
+
+	it('lists explicitly visible service accounts without treating them as workers', async () => {
+		vi.stubEnv('SERVICE_ADMIN_PASSWORD', 'Fixture!Service2026');
+		const output = vi.spyOn(console, 'log').mockImplementation(() => {});
+		try {
+			await serviceAdmin.provisionServiceAdmin(db, ['--phone', '+12025550181']);
+			await serviceAdmin.provisionServiceAdmin(db, [
+				'--phone',
+				'+12025550182',
+				'--name',
+				'Разработчик',
+				'--show-in-users'
+			]);
+		} finally {
+			output.mockRestore();
+			vi.unstubAllEnvs();
+		}
+
+		const rows = service().list({ page: 1, perPage: 50 }).rows;
+		const developer = rows.find((row) => row.fullName === 'Разработчик');
+		expect(developer).toMatchObject({
+			email: null,
+			roles: ['owner'],
+			isServiceAdmin: true,
+			status: 'invited'
+		});
+		expect(rows.some((row) => row.phone === '+12025550181')).toBe(false);
+		if (!developer) throw new Error('Expected the developer account in the user registry');
+
+		const payroll = new PayrollStaffRepository();
+		expect(payroll.forUser(developer.id)).toBeUndefined();
+		expect(payroll.userChoices().map((user) => user.id)).not.toContain(developer.id);
+		expect(new NotificationRepository().crmPeople().map((user) => user.userId)).not.toContain(
+			developer.id
+		);
+		expect(() => service().setActive(developer.id, false)).toThrow(NotFoundError);
+	});
+
 	it('refuses every role but the owner, including a counterparty administrator', () => {
 		for (const role of ['manager', 'carpenter', 'painter', 'driver', 'cp_admin'] as const) {
 			expect(() => service(actor(role))).toThrow(ForbiddenError);

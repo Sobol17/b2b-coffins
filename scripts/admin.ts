@@ -8,13 +8,18 @@ import { requestTransition } from './admin/request';
 import { rolesSync } from './admin/roles';
 import { shopSyncCommand } from './admin/shop';
 import { stockCostBackfillCommand } from './admin/stock';
-import { provisionServiceAdmin, retireLegacyAdmin } from './admin/service-admin';
+import {
+	provisionServiceAdmin,
+	resetServiceAdminPassword,
+	retireLegacyAdmin
+} from './admin/service-admin';
 import { userCreate } from './admin/user';
 
 const USAGE = `pnpm admin <command> [options]
 
   user:create          --phone --name --role --password [--counterparty] [--email]
-  user:service-create  --phone [--email] (пароль из SERVICE_ADMIN_PASSWORD)
+  user:service-create  --phone [--email] [--name] [--show-in-users] (пароль из SERVICE_ADMIN_PASSWORD)
+  user:service-reset   --id (пароль из SERVICE_ADMIN_PASSWORD)
   user:service-retire  --id <old-id> --replacement <service-id>
   counterparty:create  --name --price-list --admin-phone --admin-name --admin-password [--admin-email]
                        [--discount] [--scheme] [--inn] [--address] [--phone] [--email]
@@ -38,6 +43,8 @@ async function main(): Promise<void> {
 			return userCreate(db, argv);
 		case 'user:service-create':
 			return provisionServiceAdmin(db, argv);
+		case 'user:service-reset':
+			return resetServiceAdminPassword(db, argv);
 		case 'user:service-retire':
 			return retireLegacyAdmin(db, argv);
 		case 'counterparty:create':

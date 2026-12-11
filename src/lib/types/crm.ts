@@ -14,6 +14,7 @@ export interface CrmUserDto {
 	readonly status: StaffStatus;
 	readonly lastLoginAt: string | null;
 	readonly isSelf: boolean;
+	readonly isServiceAdmin?: true;
 }
 
 export interface CrmUserFilters {

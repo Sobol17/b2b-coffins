@@ -13,7 +13,8 @@ export class CrmUserDtoMapper {
 			roles: row.roles,
 			status: staffStatus(row),
 			lastLoginAt: row.lastLoginAt?.toISOString() ?? null,
-			isSelf: row.id === ctx.userId
+			isSelf: row.id === ctx.userId,
+			...(row.isServiceAdmin ? { isServiceAdmin: true as const } : {})
 		};
 	}
 }

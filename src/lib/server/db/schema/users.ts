@@ -24,6 +24,7 @@ export const users = sqliteTable(
 		counterpartyId: integer('counterparty_id').references(() => counterparties.id), // null for crm scope
 		isActive: bool('is_active').notNull().default(true),
 		isServiceAdmin: bool('is_service_admin').notNull().default(false),
+		showInCrmUsers: bool('show_in_crm_users').notNull().default(false),
 		workStartedAt: ts('work_started_at'),
 		mustChangePassword: bool('must_change_password').notNull().default(true),
 		failedAttempts: integer('failed_attempts').notNull().default(0),

@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `show_in_crm_users` integer DEFAULT false NOT NULL;

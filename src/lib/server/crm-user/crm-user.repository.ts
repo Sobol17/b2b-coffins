@@ -16,6 +16,7 @@ export interface CrmUserRow {
 	readonly email: string | null;
 	readonly phone: string | null;
 	readonly isActive: boolean;
+	readonly isServiceAdmin: boolean;
 	readonly mustChangePassword: boolean;
 	readonly lastLoginAt: Date | null;
 	readonly roles: readonly CrmRole[];
@@ -36,6 +37,7 @@ const COLUMNS = {
 	email: users.email,
 	phone: users.phone,
 	isActive: users.isActive,
+	isServiceAdmin: users.isServiceAdmin,
 	mustChangePassword: users.mustChangePassword,
 	lastLoginAt: users.lastLoginAt
 };
@@ -46,14 +48,8 @@ function isCrmRole(code: RoleCode): code is CrmRole {
 	return (CRM_ROLES as readonly RoleCode[]).includes(code);
 }
 
-/** Workshop accounts only: portal accounts belong to counterparties and never show up here. */
-function workshop(extra?: SQL): SQL | undefined {
-	return and(
-		eq(users.scope, 'crm'),
-		eq(users.isServiceAdmin, false),
-		isNull(users.deletedAt),
-		extra
-	);
+function crmAccounts(extra?: SQL): SQL | undefined {
+	return and(eq(users.scope, 'crm'), isNull(users.deletedAt), extra);
 }
 
 export class CrmUserRepository extends BaseRepository<typeof users> {
@@ -63,8 +59,9 @@ export class CrmUserRepository extends BaseRepository<typeof users> {
 
 	list(query: ListQuery<CrmUserFilters>): { rows: CrmUserRow[]; total: number } {
 		const { filters, search } = query;
-		const where = workshop(
+		const where = crmAccounts(
 			and(
+				or(eq(users.isServiceAdmin, false), eq(users.showInCrmUsers, true)),
 				filters?.role === undefined ? undefined : inArray(users.id, this.holdersOf(filters.role)),
 				filters?.status === undefined ? undefined : statusWhere(filters.status),
 				search === undefined
@@ -91,7 +88,7 @@ export class CrmUserRepository extends BaseRepository<typeof users> {
 		const accounts = this.db(tx)
 			.select(COLUMNS)
 			.from(users)
-			.where(workshop(eq(users.id, id)))
+			.where(crmAccounts(and(eq(users.id, id), eq(users.isServiceAdmin, false))))
 			.all();
 		return this.withRoles(accounts, tx)[0];
 	}
