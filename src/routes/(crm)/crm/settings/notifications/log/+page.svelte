@@ -60,7 +60,7 @@
 		</p>
 	</div>
 
-	<div data-testid="delivery-log" class="flex flex-col gap-4">
+	<div data-testid="delivery-log" class="crm-table-results">
 		<FilterBar standard searchKey="search" {fields} bind:filters />
 		<DeliveryTable
 			rows={data.log.rows}

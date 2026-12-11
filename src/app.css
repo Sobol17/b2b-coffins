@@ -164,6 +164,14 @@
 	@apply mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6;
 }
 
+@utility crm-table-section {
+	@apply flex min-w-0 flex-col gap-6;
+}
+
+@utility crm-table-results {
+	@apply flex min-w-0 flex-col gap-4;
+}
+
 /* Apply the CRM theme at the root so dialogs and sheets portaled to body use it too. */
 :root:has([data-crm-shell]) {
 	--font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;

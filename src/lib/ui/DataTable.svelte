@@ -136,7 +136,7 @@
 <div
 	data-slot="data-table"
 	data-standard={standard ? '' : undefined}
-	class={['flex flex-col gap-3', standard && '@container/registry']}
+	class={['flex flex-col gap-3', standard && '@container/registry [&>[data-slot=filter-bar]]:mb-1']}
 >
 	{#if search}
 		<FilterBar

@@ -97,21 +97,23 @@
 
 <div class="flex min-w-0 flex-col gap-6">
 	<PriceListAttachment {regionPriceListId} {priceLists} formError={attachmentError} />
-	<section class="flex min-w-0 flex-col gap-4">
-		<header class="grid gap-1">
-			<h2 class="text-xl leading-tight font-semibold">Цены для контрагента</h2>
-			<p class="text-sm text-muted-foreground">
-				«Базовая» показывает цену регионального прайса, без него цену базового прайса. Цена для
-				контрагента заменяет базовую, пустое поле возвращает базовую. Скидка по договору применяется
-				к сумме заявки поверх этих цен.
-			</p>
-		</header>
-		<div class="flex flex-col gap-4">
+	<section class="crm-table-section">
+		<header class="flex flex-col gap-4">
+			<div class="grid gap-2">
+				<h2 class="text-xl leading-tight font-semibold">Цены для контрагента</h2>
+				<p class="text-sm text-muted-foreground">
+					«Базовая» показывает цену регионального прайса, без него цену базового прайса. Цена для
+					контрагента заменяет базовую, пустое поле возвращает базовую. Скидка по договору
+					применяется к сумме заявки поверх этих цен.
+				</p>
+			</div>
 			{#if regionPriceListId !== null}
 				<Button variant="secondary" class="self-start" onclick={() => (refillOpen = true)}>
 					Заполнить из прайса
 				</Button>
 			{/if}
+		</header>
+		<div class="crm-table-results">
 			<FilterBar standard searchKey="priceSearch" {fields} bind:filters pageKey="pricePage" />
 			{#if formError}
 				<div data-testid="prices-error"><ErrorState title={formError} /></div>

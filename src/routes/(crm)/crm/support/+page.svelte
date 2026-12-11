@@ -71,7 +71,7 @@
 		</p>
 	</div>
 
-	<div class="flex flex-col gap-4">
+	<div class="crm-table-results">
 		<FilterBar standard searchKey="search" {fields} bind:filters />
 		<SupportThreadList
 			threads={data.threads}

@@ -134,7 +134,7 @@
 		{/if}
 	{/snippet}
 	<div class="grid gap-4 lg:grid-cols-2">
-		<div class="flex flex-col gap-3">
+		<div class="crm-table-section">
 			<h2 class="text-2xl">Контрагенты</h2>
 			<ReportTable
 				rows={counterparties}
@@ -144,7 +144,7 @@
 				{cell}
 			/>
 		</div>
-		<div class="flex flex-col gap-3">
+		<div class="crm-table-section">
 			<h2 class="text-2xl">Модели</h2>
 			<ReportTable
 				rows={models}

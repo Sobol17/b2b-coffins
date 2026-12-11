@@ -66,7 +66,7 @@
 		</p>
 	</div>
 
-	<div class="flex flex-col gap-4">
+	<div class="crm-table-results">
 		<FilterBar standard searchKey="actor" {fields} bind:filters />
 		<AuditTable
 			rows={data.journal.rows}

@@ -62,17 +62,19 @@
 		</div>
 	{/if}
 
-	<div class="flex flex-col gap-4">
-		<FilterBar standard searchKey="search" {fields} bind:filters />
+	<section class="crm-table-section">
 		<h2 class="text-2xl" data-testid="dict-title">{DICT_TITLE[data.dict]}</h2>
-		<DictTable
-			rows={data.items.rows}
-			total={data.items.total}
-			{query}
-			onQueryChange={changeQuery}
-			onEdit={(item) => (editing = item)}
-		/>
-	</div>
+		<div class="crm-table-results">
+			<FilterBar standard searchKey="search" {fields} bind:filters />
+			<DictTable
+				rows={data.items.rows}
+				total={data.items.total}
+				{query}
+				onQueryChange={changeQuery}
+				onEdit={(item) => (editing = item)}
+			/>
+		</div>
+	</section>
 </div>
 
 <DictItemModal

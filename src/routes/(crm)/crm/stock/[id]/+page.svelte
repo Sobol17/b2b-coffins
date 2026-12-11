@@ -139,11 +139,11 @@
 		{/if}
 	</div>
 
-	<section class="flex min-w-0 flex-col gap-4">
+	<section class="crm-table-section">
 		<header class="grid gap-1">
 			<h2 class="text-xl leading-tight font-semibold">Журнал движений</h2>
 		</header>
-		<div class="flex flex-col gap-4">
+		<div class="crm-table-results">
 			<FilterBar standard searchKey="search" {fields} bind:filters />
 			<MovesTable
 				rows={data.journal.rows}

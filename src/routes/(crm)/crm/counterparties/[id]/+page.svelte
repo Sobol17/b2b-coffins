@@ -129,7 +129,7 @@
 			</Tabs.Content>
 		{/if}
 		<Tabs.Content value="ledger" class="flex flex-col gap-6 pt-4">
-			<section class="flex min-w-0 flex-col gap-4">
+			<section class="crm-table-section">
 				<header class="grid gap-1">
 					<h2 class="text-xl leading-tight font-semibold">История заявок</h2>
 				</header>
@@ -142,8 +142,8 @@
 				/>
 			</section>
 			{#if data.payments}
-				<section class="flex min-w-0 flex-col gap-4">
-					<header class="grid gap-1">
+				<section class="crm-table-section">
+					<header class="grid gap-2">
 						<h2 class="text-xl leading-tight font-semibold">Отметки оплаты</h2>
 						<p class="text-sm text-muted-foreground">Задолженность считается по этим отметкам.</p>
 					</header>

@@ -135,7 +135,7 @@
 {#if data.problem}
 	<div data-testid="report-problem"><ErrorState title={data.problem} /></div>
 {:else if data.report}
-	<div class="flex flex-col gap-4">
+	<div class="crm-table-section">
 		<nav class="flex flex-wrap gap-2" aria-label="Группировка" data-testid="sales-groups">
 			<!-- Same page with a rewritten query string, so there is no route pattern to resolve. -->
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->

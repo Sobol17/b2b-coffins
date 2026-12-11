@@ -23,9 +23,9 @@
 		USER_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
 </script>
 
-<section class="flex min-w-0 flex-col gap-4">
+<section class="crm-table-section">
 	<header class="flex flex-row flex-wrap items-center gap-3">
-		<div class="flex-1">
+		<div class="flex flex-1 flex-col gap-2">
 			<h2 class="text-xl leading-tight font-semibold">Пользователи портала</h2>
 			<p class="text-sm text-muted-foreground" data-testid="staff-seats">
 				Активных {activeCount} из {staffLimit}

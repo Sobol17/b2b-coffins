@@ -70,6 +70,31 @@ test('table pages share the request registry width and align headings and search
 	}
 });
 
+test('table sections use the request registry rhythm for headings and search', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await login(page, 'owner');
+	const frame = page.locator('[data-slot="data-table"] > .overflow-x-auto');
+	const search = page.getByRole('searchbox');
+	const pageHeader = '.crm-table-page > div';
+
+	for (const { path, title, header } of [
+		{ path: '/crm/requests', title: 'Заявки', header: pageHeader },
+		{ path: '/crm/catalog/categories', title: 'Категории', header: pageHeader },
+		{ path: '/crm/prices', title: 'Прайс-листы', header: '.crm-table-section > div' },
+		{ path: '/crm/settings/dicts', title: 'Материалы' }
+	]) {
+		await page.goto(path);
+		const tableTitle = page.getByRole('heading', { name: title, exact: true });
+		const headingBlock = header ? page.locator(header).filter({ has: tableTitle }) : tableTitle;
+		const titleBox = (await headingBlock.boundingBox())!;
+		const searchBox = (await search.first().boundingBox())!;
+		const tableBox = (await frame.first().boundingBox())!;
+
+		expect(searchBox.y - titleBox.y - titleBox.height, path).toBe(24);
+		expect(tableBox.y - searchBox.y - searchBox.height, path).toBe(16);
+	}
+});
+
 test('shell: the owner sees grouped sections and the current one is marked', async ({ page }) => {
 	await login(page, 'owner');
 	const nav = page.getByRole('navigation', { name: 'Разделы', exact: true });

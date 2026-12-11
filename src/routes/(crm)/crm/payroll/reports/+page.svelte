@@ -58,7 +58,7 @@
 	{#if data.problem}
 		<div data-testid="report-problem"><ErrorState title={data.problem} /></div>
 	{:else if data.report}
-		<div class="flex flex-col gap-4">
+		<div class="crm-table-section">
 			<h2 class="text-2xl">По сотрудникам</h2>
 			<ReportTable
 				rows={staffRows}
@@ -89,7 +89,7 @@
 			</ReportTable>
 		</div>
 
-		<div class="flex flex-col gap-4">
+		<div class="crm-table-section">
 			<h2 class="text-2xl">По видам работ</h2>
 			<ReportTable
 				rows={workRows}

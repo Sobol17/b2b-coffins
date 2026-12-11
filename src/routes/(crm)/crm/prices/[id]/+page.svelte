@@ -54,7 +54,7 @@
 	/>
 	<h1 class="text-3xl">{data.list.title}</h1>
 	<PriceSheetImportForm />
-	<section class="flex flex-col gap-4">
+	<section class="crm-table-section">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<h2 class="text-2xl">Позиции прайс-листа</h2>
 			<div

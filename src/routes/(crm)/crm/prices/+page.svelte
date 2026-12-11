@@ -45,7 +45,7 @@
 			Прайс-лист задаёт цены моделей, правило скидки уменьшает их для контрагента или категории.
 		</p>
 	</div>
-	<div class="flex flex-col gap-4">
+	<div class="crm-table-section">
 		<div class="flex flex-wrap items-center gap-3">
 			<h2 class="flex-1 text-2xl">Прайс-листы</h2>
 			<Button variant="secondary" onclick={() => (editingList = 'new')}>Добавить прайс-лист</Button>
@@ -76,7 +76,7 @@
 			{/snippet}
 		</DataTable>
 	</div>
-	<div class="flex flex-col gap-4">
+	<div class="crm-table-section">
 		<div class="flex flex-wrap items-center gap-3">
 			<h2 class="flex-1 text-2xl">Правила скидки</h2>
 			<Button variant="secondary" onclick={() => (editingRule = 'new')}>Добавить скидку</Button>

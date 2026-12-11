@@ -103,7 +103,7 @@
 		</div>
 	</dl>
 
-	<div class="flex flex-col gap-3">
+	<div class="crm-table-section">
 		<h2 class="text-2xl">По причинам</h2>
 		<ReportTable
 			rows={reasons}
@@ -123,7 +123,7 @@
 		</ReportTable>
 	</div>
 
-	<div class="flex flex-col gap-3">
+	<div class="crm-table-section">
 		<h2 class="text-2xl">Заявки</h2>
 		<DataTable
 			standard

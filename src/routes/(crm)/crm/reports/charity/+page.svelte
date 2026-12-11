@@ -92,7 +92,7 @@
 		<StatTile testid="tile-remainder" label="К перечислению" value={roubles(r.remainderMinor)} />
 	</div>
 
-	<div class="flex flex-col gap-3">
+	<div class="crm-table-section">
 		<h2 class="text-2xl">Начислено за период</h2>
 		<ReportTable
 			rows={accruals}
@@ -112,7 +112,7 @@
 		</ReportTable>
 	</div>
 
-	<div class="flex flex-col gap-3">
+	<div class="crm-table-section">
 		<h2 class="text-2xl">Перечисления</h2>
 		<DataTable
 			standard

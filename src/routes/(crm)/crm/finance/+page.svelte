@@ -82,7 +82,7 @@
 					<FinanceChart buckets={s.buckets} bucket={s.bucket} />
 				</Card.Content>
 			</Card.Root>
-			<section class="flex min-w-0 flex-col gap-4">
+			<section class="crm-table-section">
 				<header class="grid gap-1"><h2 class="text-lg font-semibold">По источникам</h2></header>
 				<div class="min-w-0">
 					<SourceTable summary={s} />
@@ -90,7 +90,7 @@
 			</section>
 		</div>
 
-		<section class="flex min-w-0 flex-col gap-4" id="finance-feed">
+		<section class="crm-table-section" id="finance-feed">
 			<header class="grid gap-1"><h2 class="text-lg font-semibold">История</h2></header>
 			<FeedTable feed={data.report.feed} today={data.today} />
 		</section>
