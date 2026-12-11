@@ -42,7 +42,7 @@ export const TEMP_ACCOUNTS = {
 
 export const HOME_BY_ROLE: Readonly<Record<RoleKey, string>> = {
 	owner: '/crm/reports',
-	manager: '/crm/requests',
+	manager: '/crm/board',
 	carpenter: '/crm/shop',
 	grinder: '/crm/shop',
 	painter: '/crm/shop',
@@ -59,6 +59,24 @@ export async function login(page: Page, role: RoleKey): Promise<void> {
 	await page.fill('input[name="password"]', account.password);
 	await page.click('button[type="submit"]');
 	await page.waitForURL(HOME_BY_ROLE[role]);
+}
+
+export async function recordShopAttendance(
+	page: Page,
+	role: 'carpenter' | 'grinder' | 'painter'
+): Promise<string> {
+	await page.context().clearCookies();
+	await login(page, role);
+	const start = page.getByRole('button', { name: 'Я на работе', exact: true });
+	const finish = page.getByRole('button', { name: 'Я закончил работу', exact: true });
+	await expect(start.or(finish)).toBeVisible();
+	if (await finish.isVisible()) {
+		await finish.click();
+		await expect(start).toBeVisible();
+	}
+	await start.click();
+	await expect(finish).toBeVisible();
+	return (await page.getByTestId('actor-name').textContent())!.trim();
 }
 
 /** A section link of the CRM sidebar, including on screens that link to the same section. */

@@ -30,25 +30,16 @@ test('stock registry groups model sizes and opens the actual accounting card', a
 	await page.goto(`/crm/stock?search=${encodeURIComponent(variant.sku)}`);
 	const row = page.getByTestId('data-table-row');
 	await expect(row).toHaveCount(1);
-	const toggle = row.getByRole('button', { name: product.title });
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await toggle.focus();
-	await toggle.press('Enter');
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	for (const member of variants) {
-		await expect(row.locator(`a[href="/crm/stock/${member.stockItemId}"]`)).toBeVisible();
-	}
-	await expect(row.getByRole('button', { name: 'Изменить', exact: true })).toHaveCount(
-		variants.length
-	);
-	await toggle.press('Space');
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	for (const member of variants) {
-		await expect(row.locator(`a[href="/crm/stock/${member.stockItemId}"]`)).not.toBeVisible();
-	}
-	await toggle.click();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	await row.locator(`a[href="/crm/stock/${variant.stockItemId}"]`).click();
+	const menu = row.getByRole('button', { name: `Действия: ${product.title}` });
+	await expect(row.getByRole('button', { name: 'Изменить', exact: true })).toHaveCount(0);
+	await menu.focus();
+	await menu.press('Enter');
+	await expect(page.getByRole('menuitem', { name: /^Открыть:/ })).toHaveCount(variants.length);
+	await expect(page.getByRole('menuitem', { name: /^Изменить:/ })).toHaveCount(variants.length);
+	await page.keyboard.press('Escape');
+	await expect(menu).toBeFocused();
+	await menu.click();
+	await page.getByRole('menuitem', { name: new RegExp(`^Открыть: ${variant.sizeCode}`) }).click();
 	await expect(page).toHaveURL(`/crm/stock/${variant.stockItemId}`);
 	await expect(page.getByRole('button', { name: 'Сохранить позицию' })).toBeVisible();
 });
@@ -61,19 +52,22 @@ test('stock rows hide imported na 60 and na 65 size labels', async ({ page }) =>
 		.from(productVariants)
 		.where(eq(productVariants.sku, 'MDL-201-180-PIN'))
 		.get()!;
-	const href = `/crm/stock/${variant.stockItemId}`;
 	await page.goto('/crm/stock?search=MDL-201-180-PIN');
 	const row = page.getByTestId('data-table-row');
-	const toggle = row.getByRole('button', { name: 'Модель «Волга»' });
+	const toggle = row.getByRole('button', { name: 'Действия: Модель «Волга»' });
 	await toggle.click();
-	await expect(row.locator(`a[href="${href}"]`)).toHaveText(`${variant.sizeCode} · Сосна`);
+	await expect(
+		page.getByRole('menuitem', { name: `Открыть: ${variant.sizeCode} · Сосна`, exact: true })
+	).toBeVisible();
 
 	try {
 		for (const sizeCode of ['на 60', 'на 65']) {
 			db.update(productVariants).set({ sizeCode }).where(eq(productVariants.id, variant.id)).run();
 			await page.goto('/crm/stock?search=MDL-201-180-PIN');
 			await toggle.click();
-			await expect(row.locator(`a[href="${href}"]`)).toHaveText('Сосна');
+			await expect(
+				page.getByRole('menuitem', { name: 'Открыть: Сосна', exact: true })
+			).toBeVisible();
 		}
 	} finally {
 		db.update(productVariants)
@@ -81,36 +75,6 @@ test('stock rows hide imported na 60 and na 65 size labels', async ({ page }) =>
 			.where(eq(productVariants.id, variant.id))
 			.run();
 	}
-});
-
-test('stock model disclosure respects reduced motion while keeping pointer controls usable', async ({
-	page
-}) => {
-	await page.emulateMedia({ reducedMotion: 'reduce' });
-	await login(page, 'manager');
-	await page.goto('/crm/stock?search=MDL-201-180-PIN');
-	const row = page.getByTestId('data-table-row');
-	const toggle = row.getByRole('button', { name: 'Модель «Волга»' });
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await toggle.click();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-	const panelId = await toggle.getAttribute('aria-controls');
-	expect(panelId).toBeTruthy();
-	const panel = page.locator(`[id="${panelId}"]`);
-	await expect(panel.getByRole('link').first()).toBeVisible();
-	for (const locator of [toggle, panel]) {
-		expect(
-			await locator.evaluate(
-				(node) =>
-					node
-						.getAnimations({ subtree: true })
-						.filter((animation) => animation.playState === 'running').length
-			)
-		).toBe(0);
-	}
-	await toggle.click();
-	await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-	await expect(panel.getByRole('link')).toHaveCount(0);
 });
 
 test('registry edits and archives a position while preserving its history card', async ({
@@ -131,14 +95,16 @@ test('registry edits and archives a position while preserving its history card',
 	const id = item.id;
 	await page.goto(`/crm/stock?search=${code}`);
 	await expect(async () => {
-		await page.getByRole('button', { name: 'Изменить', exact: true }).click();
+		await page.getByRole('button', { name: `Действия: ${code}` }).click();
+		await page.getByRole('menuitem', { name: 'Изменить', exact: true }).click();
 		await expect(page.getByTestId('modal')).toBeVisible({ timeout: 1000 });
 	}).toPass();
 	await page.getByTestId('modal').getByLabel('Название').fill(`Обновлена ${code}`);
 	await page.getByTestId('modal').getByRole('button', { name: 'Сохранить позицию' }).click();
 	await expect(page.getByTestId('modal')).toHaveCount(0);
 	await expect(page.getByRole('link', { name: `Обновлена ${code}`, exact: true })).toBeVisible();
-	await page.getByRole('button', { name: 'Удалить', exact: true }).click();
+	await page.getByRole('button', { name: `Действия: Обновлена ${code}` }).click();
+	await page.getByRole('menuitem', { name: 'Удалить', exact: true }).click();
 	await page
 		.getByTestId('confirm-dialog')
 		.getByRole('button', { name: 'Удалить', exact: true })
@@ -197,15 +163,17 @@ test('a model is archived after one confirmation only when all of its stock is f
 		.run();
 	await page.goto(`/crm/stock?search=${code}`);
 	const row = page.getByTestId('data-table-row').filter({ hasText: code });
-	const remove = row.getByRole('button', { name: 'Удалить', exact: true });
-	await expect(remove).toBeVisible();
-	await remove.click();
+	const remove = async () => {
+		await row.getByRole('button', { name: `Действия: ${code}` }).click();
+		await page.getByRole('menuitem', { name: 'Удалить', exact: true }).click();
+	};
+	await remove();
 	const dialog = page.getByTestId('confirm-dialog');
 	await expect(dialog).toContainText('Изделие со всеми размерами');
 	await dialog.getByRole('button', { name: 'Отмена', exact: true }).click();
 	await expect(row).toBeVisible();
 
-	await remove.click();
+	await remove();
 	await dialog.getByRole('button', { name: 'Удалить', exact: true }).click();
 	await expect(
 		page.getByTestId('toast').filter({ hasText: 'Есть остаток по позиции' })
@@ -217,7 +185,7 @@ test('a model is archived after one confirmation only when all of its stock is f
 	db.insert(stockMoves)
 		.values({ stockItemId: stockId!, qty: -1, type: 'adjustment', occurredAt: new Date() })
 		.run();
-	await remove.click();
+	await remove();
 	await dialog.getByRole('button', { name: 'Удалить', exact: true }).click();
 	await expect(row).toHaveCount(0);
 	expect(

@@ -63,7 +63,7 @@ test.describe('public landing page', () => {
 		await login(page, 'manager');
 		await page.goto('/');
 
-		await expect(page).toHaveURL('/crm/requests');
+		await expect(page).toHaveURL('/crm/board');
 	});
 });
 

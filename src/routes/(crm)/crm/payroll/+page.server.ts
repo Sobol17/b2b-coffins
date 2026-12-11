@@ -20,7 +20,7 @@ export const load: PageServerLoad = (event) => {
 	const today = service.today();
 	return {
 		today,
-		week: orHttpStatus(() => service.week(week === undefined ? today : routeDate(week)))
+		week: orHttpStatus(() => service.weekForRegistry(week === undefined ? today : routeDate(week)))
 	};
 };
 

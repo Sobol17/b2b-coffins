@@ -3,6 +3,7 @@ import { PayrollBaseService } from './payroll-base.service';
 import { PayrollCalendar } from './payroll-calendar';
 import { PayrollPeriodGate } from './payroll-period-gate';
 import { PayrollPeriodRepository } from './payroll-period.repository';
+import { PayrollStaffRepository } from './payroll-staff.repository';
 import { PayrollWeekReader, type WeekSnapshot } from './payroll-week.reader';
 import { payoutMinor } from '$lib/domain/payroll/calc';
 import type { ActorContext } from '$lib/types/actor';
@@ -28,6 +29,21 @@ export class PayrollWeekService extends PayrollBaseService {
 	/** The week that holds the date. @throws ValidationError for a text that is not a date. */
 	week(date: string): PayrollWeekDto {
 		return this.toDto(this.reader.read(date));
+	}
+
+	weekForRegistry(date: string): PayrollWeekDto {
+		const week = this.week(date);
+		if (week.status !== 'open') return week;
+
+		const eligible = new Set(new PayrollStaffRepository().activeCrmStaffIds());
+		const lines = week.lines.filter(({ staffId }) => eligible.has(staffId));
+		const totalPayoutMinor = lines.reduce((sum, line) => sum + line.payoutMinor, 0);
+		return {
+			...week,
+			lines,
+			totalPayoutMinor,
+			retainedPayoutMinor: week.totalPayoutMinor - totalPayoutMinor
+		};
 	}
 
 	/**

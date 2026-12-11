@@ -59,6 +59,7 @@ export interface WorkDayStaffDto {
 	fullName: string;
 	position: string | null;
 	present: boolean;
+	selfMarked: boolean;
 }
 
 export interface WorkDayDto {
@@ -149,6 +150,8 @@ export interface PayrollWeekDto {
 	/** Open: active staff plus anyone with a day or an adjustment; closed: the frozen lines. */
 	lines: PayrollLineDto[];
 	totalPayoutMinor: number;
+	/** Amount retained for closure outside the operational list of active CRM users. */
+	retainedPayoutMinor?: number;
 	canManage: boolean;
 }
 

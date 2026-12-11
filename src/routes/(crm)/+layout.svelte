@@ -40,6 +40,7 @@
 >
 	{#snippet bell()}
 		<NotificationBell
+			fullscreen
 			bell={data.bell}
 			timeZone={data.timezone}
 			hrefOf={crmFeedHref(data.can.requests)}

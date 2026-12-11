@@ -18,7 +18,10 @@ export const load: PageServerLoad = (event) => {
 	const search = event.url.searchParams.get('search') ?? undefined;
 	return {
 		board: service.board({
-			filters: crmRequestFiltersSchema.parse(Object.fromEntries(event.url.searchParams)),
+			filters: crmRequestFiltersSchema.parse({
+				counterparty: event.url.searchParams.get('counterparty') ?? undefined,
+				priority: event.url.searchParams.get('priority') ?? undefined
+			}),
 			...(search === undefined || search === '' ? {} : { search })
 		}),
 		counterparties: service.counterparties()

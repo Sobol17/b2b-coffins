@@ -1,9 +1,19 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { Button, ConfirmDialog, withToast } from '$lib/ui';
-	let { id, title, modelId }: { id: number; title: string; modelId?: number | undefined } =
-		$props();
-	let open = $state(false);
+	let {
+		id,
+		title,
+		modelId,
+		open = $bindable(false),
+		showTrigger = true
+	}: {
+		id: number;
+		title: string;
+		modelId?: number | undefined;
+		open?: boolean;
+		showTrigger?: boolean;
+	} = $props();
 	let pending = $state(false);
 	let form: HTMLFormElement | undefined = $state();
 </script>
@@ -16,9 +26,11 @@
 >
 	<input type="hidden" name="stockItemId" value={id} />
 	<input type="hidden" name="modelId" value={modelId ?? ''} />
-	<Button type="button" variant="danger" size="sm" loading={pending} onclick={() => (open = true)}
-		>Удалить</Button
-	>
+	{#if showTrigger}
+		<Button type="button" variant="danger" size="sm" loading={pending} onclick={() => (open = true)}
+			>Удалить</Button
+		>
+	{/if}
 </form>
 <ConfirmDialog
 	bind:open

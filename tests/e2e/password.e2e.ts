@@ -41,7 +41,7 @@ test('changing the password ends every session and the new one works', async ({ 
 	await expect(page).toHaveURL(/\/login\?redirectTo=/);
 
 	await submitLogin(page, account.email, NEW_PASSWORD);
-	await expect(page).toHaveURL('/crm/requests');
+	await expect(page).toHaveURL('/crm/board');
 });
 
 // Its own account: the test above already spent the password of TEMP_ACCOUNTS.mustChange.

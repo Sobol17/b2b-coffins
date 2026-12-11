@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { ResolvedPathname } from '$app/types';
 	import BellIcon from '@lucide/svelte/icons/bell';
-	import { Button, Popover } from '$lib/ui';
+	import { getButtonClasses, Popover } from '$lib/ui';
+	import * as Dialog from '$lib/ui/base/dialog/index.js';
+	import { cn } from '$lib/utils/cn.js';
 	import type { NotificationBellDto, NotificationFeedItemDto } from '$lib/types/notifications';
 	import { formatDateTime } from '$lib/utils/format';
 	import { EVENT_LABEL, feedSubject, type FeedHref } from './labels';
@@ -17,13 +19,15 @@
 		timeZone,
 		hrefOf,
 		allHref,
-		readUrl
+		readUrl,
+		fullscreen = false
 	}: {
 		bell: NotificationBellDto;
 		timeZone: string;
 		hrefOf: FeedHref;
 		allHref: ResolvedPathname;
 		readUrl: ResolvedPathname;
+		fullscreen?: boolean;
 	} = $props();
 
 	let open = $state(false);
@@ -49,67 +53,92 @@
 	}
 </script>
 
-<Popover.Root bind:open {onOpenChange}>
-	<Popover.Trigger>
-		{#snippet child({ props })}
-			<Button
-				{...props}
-				variant="secondary"
-				size="sm"
-				data-testid="bell-button"
-				class="relative w-9.5 px-0"
-				aria-label="Уведомления, непрочитанных: {unread}"
-			>
-				<BellIcon />
-				{#if unread > 0}
-					<span
-						data-testid="bell-count"
-						class="absolute -top-1 -right-1 min-w-5 rounded-pill bg-brand px-1 text-xs text-brand-fg tabular-nums"
-					>
-						{unread}
-					</span>
-				{/if}
-			</Button>
-		{/snippet}
-	</Popover.Trigger>
-
-	<Popover.Content align="end" class="w-80 gap-0 p-0">
-		<h2 class="px-4 py-3 font-heading text-base">Уведомления</h2>
-		{#if items.length === 0}
-			<p class="px-4 pb-4 text-fg-muted">Пока ничего не произошло.</p>
-		{:else}
-			<ul class="flex flex-col border-t border-border">
-				{#each items as item (item.id)}
-					{@const href = hrefOf(item)}
-					<li>
-						{#if href === null}
-							<div data-testid="bell-item" class="flex flex-col gap-0.5 px-4 py-2.5">
-								{@render line(item)}
-							</div>
-						{:else}
-							<a
-								{href}
-								data-testid="bell-item"
-								class="flex flex-col gap-0.5 px-4 py-2.5 hover:bg-surface-muted"
-								onclick={() => (open = false)}
-							>
-								{@render line(item)}
-							</a>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		{/if}
-		<a
-			href={allHref}
-			data-testid="bell-all"
-			class="border-t border-border px-4 py-3 text-link hover:underline"
-			onclick={() => (open = false)}
+{#if fullscreen}
+	<Dialog.Root bind:open {onOpenChange}>
+		<Dialog.Trigger>
+			{#snippet child({ props })}{@render trigger(props)}{/snippet}
+		</Dialog.Trigger>
+		<Dialog.Content
+			standard
+			class="top-0 left-0 h-dvh max-h-none max-w-none translate-x-0 translate-y-0 grid-rows-[auto_minmax(0,1fr)] content-start gap-0 rounded-none bg-background p-0 sm:max-w-none"
 		>
-			Все уведомления
-		</a>
-	</Popover.Content>
-</Popover.Root>
+			<Dialog.Title class="border-b border-border px-6 py-4 text-xl">Уведомления</Dialog.Title>
+			<Dialog.Description class="sr-only">Последние уведомления CRM</Dialog.Description>
+			<div class="mx-auto w-full max-w-3xl overflow-y-auto py-3">
+				{@render feed()}
+			</div>
+		</Dialog.Content>
+	</Dialog.Root>
+{:else}
+	<Popover.Root bind:open {onOpenChange}>
+		<Popover.Trigger>
+			{#snippet child({ props })}{@render trigger(props)}{/snippet}
+		</Popover.Trigger>
+		<Popover.Content align="end" class="w-80 gap-0 p-0">
+			<h2 class="px-4 py-3 font-heading text-base">Уведомления</h2>
+			{@render feed()}
+		</Popover.Content>
+	</Popover.Root>
+{/if}
+
+{#snippet trigger(props: import('svelte/elements').HTMLButtonAttributes)}
+	<button
+		type="button"
+		{...props}
+		data-testid="bell-button"
+		class={cn(
+			getButtonClasses({ variant: 'secondary', size: 'sm', standard: fullscreen }),
+			'relative w-9.5 px-0 has-[>svg]:px-0'
+		)}
+		aria-label="Уведомления, непрочитанных: {unread}"
+	>
+		<BellIcon />
+		{#if unread > 0}
+			<span
+				data-testid="bell-count"
+				class="absolute -top-1 -right-1 min-w-5 rounded-pill bg-brand px-1 text-xs text-brand-fg tabular-nums"
+			>
+				{unread}
+			</span>
+		{/if}
+	</button>
+{/snippet}
+
+{#snippet feed()}
+	{#if items.length === 0}
+		<p class="px-4 pb-4 text-fg-muted">Пока ничего не произошло.</p>
+	{:else}
+		<ul class="flex flex-col border-t border-border">
+			{#each items as item (item.id)}
+				{@const href = hrefOf(item)}
+				<li>
+					{#if href === null}
+						<div data-testid="bell-item" class="flex flex-col gap-0.5 px-4 py-2.5">
+							{@render line(item)}
+						</div>
+					{:else}
+						<a
+							{href}
+							data-testid="bell-item"
+							class="flex flex-col gap-0.5 px-4 py-2.5 hover:bg-surface-muted"
+							onclick={() => (open = false)}
+						>
+							{@render line(item)}
+						</a>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	<a
+		href={allHref}
+		data-testid="bell-all"
+		class="border-t border-border px-4 py-3 text-link hover:underline"
+		onclick={() => (open = false)}
+	>
+		Все уведомления
+	</a>
+{/snippet}
 
 {#snippet line(item: NotificationFeedItemDto)}
 	<span class={item.isRead ? 'text-fg-muted' : 'text-fg'}>{EVENT_LABEL[item.eventKey].title}</span>

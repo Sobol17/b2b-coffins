@@ -225,6 +225,13 @@
       "when": 1796965870007,
       "tag": "0031_service_admin_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1796968861998,
+      "tag": "0032_payroll_self_attendance",
+      "breakpoints": true
     }
   ]
 }

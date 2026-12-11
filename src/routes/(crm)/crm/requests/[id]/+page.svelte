@@ -23,9 +23,7 @@
 <svelte:head><title>Заявка {card.number}</title></svelte:head>
 
 <div class="crm-table-page">
-	<Breadcrumbs
-		items={[{ label: 'Заявки', href: resolve('/crm/requests') }, { label: card.number }]}
-	/>
+	<Breadcrumbs items={[{ label: 'Заявки', href: resolve('/crm/board') }, { label: card.number }]} />
 	<div class="flex flex-wrap items-center gap-3">
 		<h1 class="text-3xl" data-testid="request-number">{card.number}</h1>
 		<StatusBadge status={card.status} />

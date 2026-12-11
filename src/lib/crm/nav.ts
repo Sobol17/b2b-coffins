@@ -4,7 +4,6 @@ import BellIcon from '@lucide/svelte/icons/bell';
 import BookOpenIcon from '@lucide/svelte/icons/book-open';
 import BuildingIcon from '@lucide/svelte/icons/building-2';
 import ChartIcon from '@lucide/svelte/icons/chart-column';
-import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
 import HammerIcon from '@lucide/svelte/icons/hammer';
 import HistoryIcon from '@lucide/svelte/icons/history';
 import KanbanIcon from '@lucide/svelte/icons/square-kanban';
@@ -56,17 +55,8 @@ export function crmNav(can: CrmNavRights): ShellLink[] {
 			link: {
 				group: WORK,
 				href: resolve('/crm/board'),
-				label: 'Доска',
-				icon: KanbanIcon
-			}
-		},
-		{
-			show: can.requests,
-			link: {
-				group: WORK,
-				href: resolve('/crm/requests'),
 				label: 'Заявки',
-				icon: ClipboardListIcon
+				icon: KanbanIcon
 			}
 		},
 		{

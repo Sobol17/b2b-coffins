@@ -54,7 +54,7 @@
 <svelte:head><title>Новая заявка</title></svelte:head>
 
 <div class="mx-auto flex w-full max-w-4xl flex-col gap-6">
-	<Breadcrumbs items={[{ label: 'Заявки', href: resolve('/crm/requests') }, { label: 'Новая' }]} />
+	<Breadcrumbs items={[{ label: 'Заявки', href: resolve('/crm/board') }, { label: 'Новая' }]} />
 	<h1 class="text-3xl">Новая заявка</h1>
 
 	<form

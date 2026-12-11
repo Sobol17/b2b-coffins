@@ -14,7 +14,7 @@ export const load: PageServerLoad = ({ locals, url }) => {
 		}
 		redirect(303, `${resolve('/crm/reports')}${period.size ? `?${period}` : ''}`);
 	}
-	if (PolicyService.can(actor, 'request.read.any')) redirect(303, resolve('/crm/requests'));
+	if (PolicyService.can(actor, 'request.read.any')) redirect(303, resolve('/crm/board'));
 	if (PolicyService.can(actor, 'shop.work')) redirect(303, resolve('/crm/shop'));
 	if (PolicyService.can(actor, 'delivery.work')) redirect(303, resolve('/crm/delivery'));
 	redirect(303, resolve('/crm/notifications'));

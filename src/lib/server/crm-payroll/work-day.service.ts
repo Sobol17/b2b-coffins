@@ -29,11 +29,27 @@ export class WorkDayService extends PayrollBaseService {
 		super(ctx);
 	}
 
+	attendanceFormStaffIds(date: string): number[] {
+		const day = this.days.findByDate(this.calendar.instantOf(date));
+		if (!day) return [];
+		return [
+			...new Set([
+				...this.days.selfMarkedIdsOf(day.id),
+				...this.days.carpenterIdsOf(day.id),
+				...this.days
+					.entriesOf(day.id)
+					.filter((entry) => !entry.shopUnitWorkId)
+					.flatMap((entry) => entry.staffIds)
+			])
+		];
+	}
+
 	/** @throws ValidationError for a text that is not a calendar date. */
 	get(date: string): WorkDayDto {
 		const instant = this.calendar.instantOf(date);
 		const day = this.days.findByDate(instant);
 		const staffIds = day ? this.days.staffIdsOf(day.id) : [];
+		const selfMarked = new Set(day ? this.days.selfMarkedIdsOf(day.id) : []);
 		const allEntries = day ? this.days.entriesOf(day.id) : [];
 		const entries = allEntries.filter((row) => !row.shopUnitWorkId);
 		const pending = new ShopUnitWorkRepository().pending(instant, instant);
@@ -62,6 +78,7 @@ export class WorkDayService extends PayrollBaseService {
 					fullName: row.fullName,
 					position: row.position,
 					present: staffIds.includes(row.id),
+					selfMarked: selfMarked.has(row.id),
 					...(row.firedAt ? { archived: true } : {})
 				})),
 			workTypes: this.works.all(undefined, true).filter((row) => row.isActive || used.has(row.id)),
@@ -85,11 +102,11 @@ export class WorkDayService extends PayrollBaseService {
 	 * works without anybody to split them; ConflictError when the week is closed. The input
 	 * schema already holds every crew to the people who came.
 	 */
-	save(input: WorkDaySaveInput, tx?: Tx): WorkDayDto {
+	save(input: WorkDaySaveInput, tx?: Tx, { useRecordedAttendance = false } = {}): WorkDayDto {
 		this.assertManage();
 		this.audited(
 			{ action: 'payroll.day.save', entity: 'work_days' },
-			(tx) => this.write(input, tx),
+			(tx) => this.write(useRecordedAttendance ? this.withSelfMarkedCrew(input, tx) : input, tx),
 			tx
 		);
 		return this.get(input.date);
@@ -116,6 +133,38 @@ export class WorkDayService extends PayrollBaseService {
 			return this.write({ date, staffIds: previous, entries }, tx);
 		});
 		return this.get(date);
+	}
+
+	private withSelfMarkedCrew(input: WorkDaySaveInput, tx: Tx): WorkDaySaveInput {
+		const day = this.days.findByDate(this.calendar.instantOf(input.date), tx);
+		const marks = new Set(day ? this.days.selfMarkedIdsOf(day.id, tx) : []);
+		const savedCrew = day ? this.days.carpenterIdsOf(day.id, tx) : [];
+		const carpenterLocked = day !== undefined && this.days.carpenterLocked(day.id, tx);
+		const historical = day
+			? this.days.entriesOf(day.id, tx).filter((entry) => !entry.shopUnitWorkId)
+			: [];
+
+		if (
+			!carpenterLocked &&
+			input.carpenterStaffIds?.some((id) => !marks.has(id) && !savedCrew.includes(id))
+		) {
+			throw new ValidationError('В столярную бригаду можно добавить только отметившихся в цехе');
+		}
+		for (const entry of input.entries) {
+			const absent = entry.staffIds.filter((id) => !marks.has(id));
+			if (absent.length === 0) continue;
+			const matchesSavedWork = historical.some(
+				(saved) =>
+					saved.workTypeId === entry.workTypeId && absent.every((id) => saved.staffIds.includes(id))
+			);
+			if (!matchesSavedWork)
+				throw new ValidationError('Новый исполнитель должен отметиться в цехе');
+		}
+		return {
+			...input,
+			staffIds: day ? this.days.staffIdsOf(day.id, tx) : [],
+			carpenterStaffIds: carpenterLocked ? savedCrew : (input.carpenterStaffIds ?? savedCrew)
+		};
 	}
 
 	private write(input: WorkDaySaveInput, tx: Tx) {

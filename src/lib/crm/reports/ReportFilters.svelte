@@ -23,8 +23,8 @@
 		year: 'Год'
 	};
 	const fields = $derived<FilterField[]>([
-		{ key: 'from', label: 'С', type: 'date', placeholder: 'Выберите дату' },
-		{ key: 'to', label: 'По', type: 'date', placeholder: 'Выберите дату' },
+		{ key: 'from', label: 'Начало периода', type: 'date', placeholder: 'Выберите дату' },
+		{ key: 'to', label: 'Конец периода', type: 'date', placeholder: 'Выберите дату' },
 		...extra
 	]);
 	let current = $derived<Record<string, string>>({ ...filters });

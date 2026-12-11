@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import DayForm from '$lib/crm/payroll/DayForm.svelte';
 	import DaySummary from '$lib/crm/payroll/DaySummary.svelte';
@@ -11,7 +10,7 @@
 		weekdayTitle
 	} from '$lib/crm/payroll/labels';
 	import { addDays } from '$lib/domain/payroll/calc';
-	import { Breadcrumbs, Button, Card, TONE_CLASS, getButtonClasses, withToast } from '$lib/ui';
+	import { Breadcrumbs, Button, Card, TONE_CLASS, getButtonClasses } from '$lib/ui';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -80,12 +79,6 @@
 		</Card.Content>
 	</Card.Root>
 
-	{#if day.canCopyPrevious}
-		<form method="POST" action="?/copy" use:enhance={withToast({ success: 'Состав скопирован' })}>
-			<Button type="submit" variant="secondary">Скопировать состав прошлого дня</Button>
-		</form>
-	{/if}
-
 	<Card.Root>
 		<Card.Content>
 			{#if day.canEdit}
@@ -101,7 +94,7 @@
 						</p>
 					{/if}
 					<section>
-						<h2 class="mb-2 text-2xl">Кто работал</h2>
+						<h2 class="mb-2 text-2xl">Состав дня</h2>
 						{#if present.length === 0}
 							<p class="text-fg-muted">Никто не отмечен.</p>
 						{:else}

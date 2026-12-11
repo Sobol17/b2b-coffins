@@ -159,7 +159,7 @@ test('shell: a phone gets a tab bar with the first sections and «Ещё» for t
 	await page.setViewportSize({ width: 375, height: 812 });
 	await login(page, 'owner');
 	const bar = page.getByRole('navigation', { name: 'Нижняя навигация' });
-	await expect(bar.getByRole('link')).toHaveText(['Аналитика', 'Доска', 'Заявки', 'Цех']);
+	await expect(bar.getByRole('link')).toHaveText(['Аналитика', 'Заявки', 'Цех', 'Доставка']);
 	await expect(bar.getByRole('link', { name: 'Аналитика' })).toHaveAttribute(
 		'aria-current',
 		'page'
@@ -168,7 +168,7 @@ test('shell: a phone gets a tab bar with the first sections and «Ещё» for t
 	await expect(page.getByRole('button', { name: 'Меню разделов' })).toBeHidden();
 
 	await bar.getByRole('link', { name: 'Заявки' }).click();
-	await expect(page).toHaveURL(/\/crm\/requests$/);
+	await expect(page).toHaveURL(/\/crm\/board$/);
 	await expect(bar.getByRole('link', { name: 'Заявки' })).toHaveAttribute('aria-current', 'page');
 
 	await openCrmMenu(page);

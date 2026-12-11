@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { Button, DataTable, TONE_CLASS, type DataTableColumn } from '$lib/ui';
+	import { DataTable, TONE_CLASS, type DataTableColumn } from '$lib/ui';
 	import type { StockRegistryRowDto } from '$lib/types/crm-stock';
 	import type { ListQuery } from '$lib/types/list';
 	import { formatMinor } from '$lib/utils/format';
-	import StockDelete from './StockDelete.svelte';
-	import StockModelDisclosure from './StockModelDisclosure.svelte';
+	import StockRowActions from './StockRowActions.svelte';
 	import { KIND_TITLE } from './labels';
 
 	let {
@@ -37,7 +36,8 @@
 		...(canSeeCost
 			? [{ key: 'cost', label: 'Себестоимость', align: 'end' } satisfies DataTableColumn]
 			: []),
-		{ key: 'state', label: 'Состояние' }
+		{ key: 'state', label: 'Состояние' },
+		{ key: 'actions', label: 'Действия', align: 'end' }
 	]);
 </script>
 
@@ -54,18 +54,16 @@
 		{#if column.key === 'code'}
 			<span class="text-fg-muted">{row.code}</span>
 		{:else if column.key === 'title'}
-			{#if row.modelId !== null}
-				<StockModelDisclosure {row} {canManage} {onEdit} />
-			{:else}
-				<a
-					class={['font-medium text-link hover:text-link-hover', !row.isActive && 'text-fg-muted']}
-					href={resolve(`/crm/stock/${row.id}`)}>{row.title}</a
-				>
-				{#if canManage}<div class="mt-2 flex flex-wrap gap-2">
-						<Button variant="secondary" size="sm" onclick={() => onEdit?.(row.members[0]!)}
-							>Изменить</Button
-						><StockDelete id={row.id} title={row.title} />
-					</div>{/if}
+			<a
+				class={['font-medium text-link hover:text-link-hover', !row.isActive && 'text-fg-muted']}
+				href={resolve(`/crm/stock/${row.members[0]?.id ?? row.id}`)}>{row.title}</a
+			>
+			{#if row.members.length > 1}
+				<span class="block text-xs text-fg-muted">Позиций: {row.members.length}</span>
+			{/if}
+		{:else if column.key === 'actions'}
+			{#if canManage || row.members.length > 1}
+				<StockRowActions {row} {canManage} {onEdit} />
 			{/if}
 		{:else if column.key === 'kind'}
 			{KIND_TITLE[row.kind]}
