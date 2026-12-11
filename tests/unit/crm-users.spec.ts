@@ -16,6 +16,7 @@ import {
 } from '../../src/lib/server/core/errors';
 import {
 	auditLog,
+	passwordResetTokens,
 	payrollLines,
 	payrollPeriods,
 	rateLimits,
@@ -93,11 +94,23 @@ describe('workshop accounts, owner only', () => {
 		const output = vi.spyOn(console, 'log').mockImplementation(() => {});
 		try {
 			const phone = '+12025550183';
-			await serviceAdmin.provisionServiceAdmin(db, ['--phone', phone]);
+			await serviceAdmin.provisionServiceAdmin(db, [
+				'--phone',
+				phone,
+				'--email',
+				'service@ws.example'
+			]);
 			const account = db.select().from(users).where(eq(users.phone, phone)).get();
 			if (!account) throw new Error('Expected the service account');
 			db.update(users).set({ mustChangePassword: false }).where(eq(users.id, account.id)).run();
 			const session = SessionService.create(account.id, { ip: null, userAgent: null });
+			db.insert(passwordResetTokens)
+				.values({
+					userId: account.id,
+					tokenHash: 'pending-service-recovery',
+					expiresAt: new Date(Date.now() + 60_000)
+				})
+				.run();
 
 			vi.stubEnv('SERVICE_ADMIN_PASSWORD', temporaryPassword);
 			await serviceAdmin.resetServiceAdminPassword(db, ['--id', String(account.id)]);
@@ -105,6 +118,13 @@ describe('workshop accounts, owner only', () => {
 			expect(updated?.mustChangePassword).toBe(true);
 			expect(await verifyPassword(updated?.passwordHash ?? '', temporaryPassword)).toBe(true);
 			expect(SessionService.resolve(session)).toBeNull();
+			expect(
+				db
+					.select()
+					.from(passwordResetTokens)
+					.where(eq(passwordResetTokens.userId, account.id))
+					.get()?.usedAt
+			).toBeInstanceOf(Date);
 			await expect(
 				serviceAdmin.resetServiceAdminPassword(db, ['--id', String(ownerId)])
 			).rejects.toThrow();

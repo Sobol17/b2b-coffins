@@ -8,7 +8,13 @@ import { PayrollStaffService } from '../../src/lib/server/crm-payroll/payroll-st
 import { CrmUserService } from '../../src/lib/server/crm-user/crm-user.service';
 import { FakeMailDriver } from '../../src/lib/server/notifications/drivers/mail/fake';
 import type { Db } from '../../src/lib/server/db/client';
-import { roles, staff, userRoles, users } from '../../src/lib/server/db/schema';
+import {
+	passwordResetTokens,
+	roles,
+	staff,
+	userRoles,
+	users
+} from '../../src/lib/server/db/schema';
 import {
 	accountEmailSchema,
 	accountPhoneSchema,
@@ -111,6 +117,10 @@ export async function resetServiceAdminPassword(db: Db, argv: readonly string[])
 		if (!account) throw new Error('Активная служебная учётная запись не найдена');
 		new CrmUserRepository().setTemporaryPassword(id, passwordHash, tx);
 		SessionService.destroyAllFor(id, tx);
+		tx.update(passwordResetTokens)
+			.set({ usedAt: new Date() })
+			.where(and(eq(passwordResetTokens.userId, id), isNull(passwordResetTokens.usedAt)))
+			.run();
 		AuditService.record(
 			{
 				actorId: null,
