@@ -37,8 +37,10 @@ test('C13: the owner reads the period, downloads a sheet and records a transfer'
 	await logout(page);
 
 	await login(page, 'owner');
-	await crmNavLink(page, 'Отчёты').click();
+	await crmNavLink(page, 'Аналитика').click();
 	await expect(page.getByTestId('tile-sales')).toBeVisible();
+	await page.getByText('Данные графика', { exact: true }).click();
+	await expect(page.getByRole('table', { name: 'Продажи по периодам' })).toBeVisible();
 
 	await page.goto(`/crm/reports/sales${RANGE}`);
 	await expect(page.getByTestId('sales-total')).toBeVisible();
@@ -96,7 +98,7 @@ test('C13: a broken period keeps the page and refuses the sheet', async ({ page 
 for (const role of ['manager', 'driver', 'cp_admin'] as const) {
 	test(`C13: ${role} gets 403 on every report, sheet and action`, async ({ page }) => {
 		await login(page, role);
-		await expect(crmNavLink(page, 'Отчёты')).toHaveCount(0);
+		await expect(crmNavLink(page, 'Аналитика')).toHaveCount(0);
 		for (const path of PATHS) expect((await page.goto(path))?.status()).toBe(403);
 		for (const sheet of SHEETS) expect((await page.request.get(sheet + RANGE)).status()).toBe(403);
 		const forged = {

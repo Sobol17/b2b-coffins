@@ -183,8 +183,7 @@ export function crmScreens(db: Db): Screen[] {
 	const endpoints = routeFiles(ROUTES_ROOT, '+server.ts')
 		.filter((file) => /export const GET\b/.test(readFileSync(file, 'utf8')))
 		.map(templateOf);
-	// The home screen has no server load of its own: the layout guards it.
-	return ['/crm', ...pages, ...endpoints].map((template) => concrete(template, ids));
+	return [...pages, ...endpoints].map((template) => concrete(template, ids));
 }
 
 /** Every form action of the CRM. A refusal comes before the lookup, so any id will do. */

@@ -1,13 +1,27 @@
 import { expect, test } from '@playwright/test';
 import { crmNavLink, login, openCrmMenu } from './fixtures';
 
+test('shell: the CRM entry opens the analytics dashboard for the owner', async ({ page }) => {
+	await login(page, 'owner');
+	await page.goto('/crm');
+	await expect(page).toHaveURL('/crm/reports');
+	await expect(page.getByRole('heading', { name: 'Аналитика', level: 1 })).toBeVisible();
+	await expect(page.getByTestId('tile-sales')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Динамика продаж' })).toBeVisible();
+	await expect(crmNavLink(page, 'Главная')).toHaveCount(0);
+	await expect(page.getByRole('main')).toHaveCount(1);
+
+	await page.goto('/crm?from=2020-01-01&to=2020-01-07');
+	await expect(page).toHaveURL('/crm/reports?from=2020-01-01&to=2020-01-07');
+	await expect(page.getByText('За этот период доставленных заявок нет.')).toBeVisible();
+});
+
 test('shell: CRM uses neutral surfaces and keeps primary actions blue', async ({ page }) => {
 	await login(page, 'owner');
 	await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(250, 250, 250)');
-	await expect(page.getByTestId('home-tile').first().locator('[data-slot="card"]')).toHaveCSS(
-		'border-top-width',
-		'1px'
-	);
+	await expect(
+		page.locator('[data-slot="card"]').filter({ has: page.getByTestId('tile-sales') })
+	).toHaveCSS('border-top-width', '1px');
 	await page.goto('/crm/requests');
 	await expect(page.getByRole('link', { name: 'Новая заявка' })).toHaveCSS(
 		'background-color',
@@ -26,12 +40,12 @@ test('shell: the owner sees grouped sections and the current one is marked', asy
 	for (const group of ['Работа', 'Учёт', 'Продажи', 'Администрирование']) {
 		await expect(nav.getByText(group, { exact: true })).toBeVisible();
 	}
-	await expect(crmNavLink(page, 'Главная')).toHaveAttribute('aria-current', 'page');
+	await expect(crmNavLink(page, 'Аналитика')).toHaveAttribute('aria-current', 'page');
 
 	await crmNavLink(page, 'Склад').click();
 	await expect(page).toHaveURL(/\/crm\/stock$/);
 	await expect(crmNavLink(page, 'Склад')).toHaveAttribute('aria-current', 'page');
-	await expect(crmNavLink(page, 'Главная')).not.toHaveAttribute('aria-current', 'page');
+	await expect(crmNavLink(page, 'Аналитика')).not.toHaveAttribute('aria-current', 'page');
 
 	// A nested page keeps its section lit, and the deeper link wins over its prefix.
 	await page.goto('/crm/settings/users');
@@ -54,21 +68,6 @@ test('shell: the fold state survives a reload', async ({ page }) => {
 	await expect(page.locator('[data-slot="sidebar"]')).toHaveAttribute('data-state', 'collapsed');
 });
 
-test('shell: the home screen offers a tile for every section of the role', async ({ page }) => {
-	await login(page, 'owner');
-	const links = await page
-		.getByRole('navigation', { name: 'Разделы' })
-		.getByRole('link')
-		.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
-	const tiles = await page
-		.getByTestId('home-tile')
-		.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
-	// Every section but the home screen itself.
-	expect(tiles).toEqual(links.filter((href) => href !== '/crm'));
-	// A screen reader jumps to the one main landmark of the page.
-	await expect(page.getByRole('main')).toHaveCount(1);
-});
-
 test('shell: a driver sees only the sections of the role and gets 403 on the rest', async ({
 	page
 }) => {
@@ -77,7 +76,8 @@ test('shell: a driver sees only the sections of the role and gets 403 on the res
 	for (const name of ['Заявки', 'Каталог', 'Пользователи', 'Журнал']) {
 		await expect(crmNavLink(page, name)).toHaveCount(0);
 	}
-	await expect(page.getByTestId('home-tile').filter({ hasText: 'Пользователи' })).toHaveCount(0);
+	await expect(crmNavLink(page, 'Аналитика')).toHaveCount(0);
+	expect((await page.goto('/crm/reports'))?.status()).toBe(403);
 	expect((await page.goto('/crm/settings/users'))?.status()).toBe(403);
 });
 
@@ -98,8 +98,11 @@ test('shell: a phone gets a tab bar with the first sections and «Ещё» for t
 	await page.setViewportSize({ width: 375, height: 812 });
 	await login(page, 'owner');
 	const bar = page.getByRole('navigation', { name: 'Нижняя навигация' });
-	await expect(bar.getByRole('link')).toHaveText(['Главная', 'Доска', 'Заявки', 'Цех']);
-	await expect(bar.getByRole('link', { name: 'Главная' })).toHaveAttribute('aria-current', 'page');
+	await expect(bar.getByRole('link')).toHaveText(['Аналитика', 'Доска', 'Заявки', 'Цех']);
+	await expect(bar.getByRole('link', { name: 'Аналитика' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
 	// The sheet holds the sections, so the header needs no second button for it.
 	await expect(page.getByRole('button', { name: 'Меню разделов' })).toBeHidden();
 

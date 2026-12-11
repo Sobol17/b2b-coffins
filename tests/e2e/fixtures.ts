@@ -30,7 +30,7 @@ export async function loginAs(page: Page, account: { email: string; password: st
 	await page.fill('input[name="identifier"]', account.email);
 	await page.fill('input[name="password"]', account.password);
 	await page.click('button[type="submit"]');
-	await page.waitForURL(HOME_BY_SCOPE.portal);
+	await page.waitForURL('/portal');
 }
 
 /** Accounts the suite mutates. global-setup rewrites them before every run. */
@@ -40,7 +40,17 @@ export const TEMP_ACCOUNTS = {
 	weakChange: { email: 'temp.weak@workshop.example', password: 'Temp!Access3' }
 } as const;
 
-export const HOME_BY_SCOPE = { crm: '/crm', portal: '/portal' } as const;
+export const HOME_BY_ROLE: Readonly<Record<RoleKey, string>> = {
+	owner: '/crm/reports',
+	manager: '/crm/requests',
+	carpenter: '/crm/shop',
+	grinder: '/crm/shop',
+	painter: '/crm/shop',
+	upholsterer: '/crm/shop',
+	driver: '/crm/delivery',
+	cp_admin: '/portal',
+	cp_employee: '/portal'
+};
 
 export async function login(page: Page, role: RoleKey): Promise<void> {
 	const account = ACCOUNTS[role];
@@ -48,10 +58,10 @@ export async function login(page: Page, role: RoleKey): Promise<void> {
 	await page.fill('input[name="identifier"]', account.email);
 	await page.fill('input[name="password"]', account.password);
 	await page.click('button[type="submit"]');
-	await page.waitForURL(HOME_BY_SCOPE[account.scope]);
+	await page.waitForURL(HOME_BY_ROLE[role]);
 }
 
-/** A section link of the CRM sidebar. The home tiles carry the same names, so the scope matters. */
+/** A section link of the CRM sidebar, including on screens that link to the same section. */
 export const crmNavLink = (page: Page, name: string) =>
 	page.getByRole('navigation', { name: 'Разделы' }).getByRole('link', { name, exact: true });
 

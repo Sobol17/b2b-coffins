@@ -5,7 +5,7 @@
 	import type { ShellLink } from './types';
 
 	/*
-	 * Phone tab bar of the CRM: the home screen and the first sections of the role, then «Ещё»,
+	 * Phone tab bar of the CRM: the first sections of the role, then «Ещё»,
 	 * which opens the same sheet the sidebar becomes on a phone. One list feeds both, so a section
 	 * is never missing from one of them.
 	 */

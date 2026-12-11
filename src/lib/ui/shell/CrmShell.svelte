@@ -121,7 +121,7 @@
 			<Separator orientation="vertical" class="hidden data-[orientation=vertical]:h-4 md:block" />
 			<Breadcrumb.Root class="min-w-0 flex-1" data-testid="shell-place">
 				<Breadcrumb.List class="min-w-0 flex-nowrap">
-					{#if current?.group && current?.label !== 'Главная'}
+					{#if current?.group}
 						<Breadcrumb.Item class="hidden shrink-0 sm:inline-flex">{current.group}</Breadcrumb.Item
 						>
 						<Breadcrumb.Separator class="hidden sm:inline-flex" />

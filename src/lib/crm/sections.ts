@@ -3,7 +3,7 @@ import { resolve } from '$app/paths';
 /* Pages of each CRM section, in the order SectionTabs prints them. */
 
 export const REPORT_TABS = [
-	{ href: resolve('/crm/reports'), label: 'Сводка' },
+	{ href: resolve('/crm/reports'), label: 'Обзор' },
 	{ href: resolve('/crm/reports/sales'), label: 'Продажи' },
 	{ href: resolve('/crm/reports/counterparties'), label: 'По контрагентам' },
 	{ href: resolve('/crm/reports/stock'), label: 'Склад' },

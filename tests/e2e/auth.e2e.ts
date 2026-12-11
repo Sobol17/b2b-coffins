@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { ACCOUNTS, HOME_BY_SCOPE, login, type RoleKey } from './fixtures';
+import { ACCOUNTS, HOME_BY_ROLE, login, type RoleKey } from './fixtures';
 
 const ROLES = Object.keys(ACCOUNTS) as RoleKey[];
 
@@ -19,7 +19,7 @@ const SHOWN_ROLE: Readonly<Record<RoleKey, string>> = {
 test.describe('login and contour isolation across all nine roles', () => {
 	for (const role of ROLES) {
 		const account = ACCOUNTS[role];
-		const home = HOME_BY_SCOPE[account.scope];
+		const home = HOME_BY_ROLE[role];
 		const foreign = account.scope === 'crm' ? '/portal' : '/crm';
 
 		test(`${role} signs in and lands in its own contour`, async ({ page }) => {

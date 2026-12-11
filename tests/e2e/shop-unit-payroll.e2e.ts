@@ -24,7 +24,7 @@ test('a worker claims one piece and the manager confirms and pays the earned sha
 }) => {
 	await login(page, 'carpenter');
 	expect((await page.goto('/crm/salary'))?.status()).toBe(200);
-	await expect(page).toHaveURL(/\/crm$/);
+	await expect(page).toHaveURL('/crm/shop');
 	await expect(page.getByRole('link', { name: 'Моя зарплата', exact: true })).toHaveCount(0);
 	await page.context().clearCookies();
 	// These are isolated E2E payroll fixtures, not the workshop database.
@@ -133,7 +133,7 @@ test('a worker claims one piece and the manager confirms and pays the earned sha
 	await page.context().clearCookies();
 	await login(page, 'carpenter');
 	await page.goto(`/crm/salary?staffId=${other.id}`);
-	await expect(page).toHaveURL(/\/crm$/);
+	await expect(page).toHaveURL('/crm/shop');
 	await expect(page.getByText(other.fullName, { exact: true })).toHaveCount(0);
 	const forbidden = await page.request.post(`${dayPath}?/confirm`, {
 		headers: { origin: ORIGIN },

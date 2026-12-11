@@ -35,6 +35,15 @@ describe('CRM sections and support threads (v1.57)', () => {
 	it('leaves «Обращения» out for a role without the right', () => {
 		expect(work({ ...NONE, delivery: true })).toEqual(['Доставка']);
 	});
+
+	it('puts analytics first only when the role can read reports', () => {
+		expect(work({ ...NONE, requests: true, reports: true })).toEqual([
+			'Аналитика',
+			'Доска',
+			'Заявки'
+		]);
+		expect(work({ ...NONE, requests: true })).toEqual(['Доска', 'Заявки']);
+	});
 });
 
 describe('CRM sections and finance (v1.58)', () => {
@@ -47,7 +56,6 @@ describe('CRM sections and finance (v1.58)', () => {
 		expect(books({ ...NONE, stock: true, payroll: true, reports: true, finance: true })).toEqual([
 			'Склад',
 			'Выплаты',
-			'Отчёты',
 			'Финансы'
 		]);
 	});
@@ -58,8 +66,8 @@ describe('CRM sections and finance (v1.58)', () => {
 });
 
 describe('CRM sections of the shop crew (tech.md §20.4)', () => {
-	it('puts «Цех» first for a shop role, with the stations in its hint', () => {
+	it('puts «Цех» first for a shop role', () => {
 		const [first] = crmNav({ ...NONE, shop: true, stock: true });
-		expect(first).toMatchObject({ label: 'Цех', hint: 'Заявки на станциях и отметка сделанного' });
+		expect(first).toMatchObject({ label: 'Цех', href: '/crm/shop' });
 	});
 });
