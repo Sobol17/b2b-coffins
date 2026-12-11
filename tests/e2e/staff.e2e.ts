@@ -33,9 +33,9 @@ test('an administrator gives access to an employee who replaces the temporary pa
 		await page.getByRole('button', { name: 'Добавить сотрудника' }).click();
 		await expect(modal).toBeVisible({ timeout: 1000 });
 	}).toPass();
-	const nameField = modal.getByLabel('Имя и фамилия');
-	const emailField = modal.getByLabel('Электронная почта');
-	const phoneField = modal.getByLabel('Телефон', { exact: true });
+	const nameField = modal.locator('input[name="fullName"]');
+	const emailField = modal.locator('input[name="email"]');
+	const phoneField = modal.locator('input[name="phone"]');
 	const name = 'Анна Белова';
 	const phone = `+796${String(Date.now()).slice(-8)}`;
 	// Wait for the dialog's initial focus to settle before filling the three fields.

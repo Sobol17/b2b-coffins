@@ -14,9 +14,12 @@ async function openModal(page: Page, button: string): Promise<void> {
 
 /** Bits closes tooltips on scroll, so finish scrolling before moving the pointer. */
 async function hoverTooltip(page: Page, trigger: Locator, text: string): Promise<void> {
-	await trigger.scrollIntoViewIfNeeded();
-	await trigger.hover();
-	await expect(page.getByRole('tooltip')).toHaveText(text);
+	await expect(async () => {
+		await trigger.scrollIntoViewIfNeeded();
+		await page.mouse.move(0, 0);
+		await trigger.hover();
+		await expect(page.getByRole('tooltip')).toHaveText(text, { timeout: 1000 });
+	}).toPass({ timeout: 6000 });
 }
 
 test('the white variant form searches stock by code and name', async ({ page }) => {
@@ -215,7 +218,7 @@ test('C2 fills and publishes a model through CRM; the portal never receives cost
 	// The administrator reads the cost of the stock item on the variant (tech.md v1.62).
 	expect(body).toContain('costPriceMinor');
 	const saved = await page.request.post(`${productUrl}?/updateVariant`, {
-		headers: { origin: 'http://localhost:4173' },
+		headers: { origin: new URL(page.url()).origin },
 		form: {
 			id: variantId,
 			sku: `${sku}-190`,
