@@ -31,9 +31,7 @@
 </Showcase>
 
 <Showcase name="KanbanCard">
-	<KanbanCard
-		item={{ id: 9, status: 'ready', title: 'З-1050', subtitle: 'Сосна', href: '#kanban-card' }}
-	/>
+	<KanbanCard item={{ id: 9, status: 'ready', title: 'З-1050', subtitle: 'Сосна' }} />
 </Showcase>
 
 <Showcase name="PhotoGallery">

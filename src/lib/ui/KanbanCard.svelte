@@ -1,14 +1,14 @@
 <script lang="ts" module>
+	import type { ResolvedPathname } from '$app/types';
 	import type { RequestStatus } from '$lib/types/request';
 
 	export interface KanbanItem {
 		readonly id: number;
-		readonly isDndShadowItem?: boolean;
 		readonly status: RequestStatus;
 		readonly title: string;
 		readonly subtitle?: string;
 		/** The card opens its object; the move stays on drag and on the arrow keys (v1.40). */
-		readonly href?: string;
+		readonly href?: ResolvedPathname;
 		/** Short marks under the title: urgency, attention flags. */
 		readonly tags?: readonly string[];
 	}
@@ -80,13 +80,14 @@
 			</div>
 		{/if}
 		{#if item.href}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- The caller supplies a resolved route. -->
 			<a
 				href={item.href}
 				draggable="false"
 				class={['min-w-0 flex-1 py-1', focusRing]}
 				onkeydown={onKeyDown}>{@render body()}</a
 			>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		{:else}
 			<button
 				type="button"

@@ -11,6 +11,8 @@
 	import { REQUEST_STATUS_META } from './status';
 	import type { RequestStatus } from '$lib/types/request';
 
+	type DraggableItem = KanbanItem & { [SHADOW_ITEM_MARKER_PROPERTY_NAME]?: boolean };
+
 	let {
 		status,
 		items,
@@ -24,7 +26,7 @@
 		canMoveRight
 	}: {
 		status: RequestStatus;
-		items: KanbanItem[];
+		items: DraggableItem[];
 		shown: number;
 		total?: number | undefined;
 		disabled: boolean;
