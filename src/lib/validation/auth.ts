@@ -13,10 +13,20 @@ export const passwordSchema = z
 	.refine((v) => /[A-ZА-Я]/.test(v), { error: 'Нужна заглавная буква' })
 	.refine((v) => /\d/.test(v), { error: 'Нужна цифра' });
 
+const loginIdentifierError = 'Введите телефон или электронную почту';
+
 export const loginSchema = z.object({
-	identifier: z.union([z.string().trim().toLowerCase().pipe(z.email()), accountPhoneSchema], {
-		error: 'Введите телефон или электронную почту'
-	}),
+	identifier: z.union(
+		[
+			z
+				.string()
+				.trim()
+				.toLowerCase()
+				.pipe(z.email({ error: loginIdentifierError })),
+			accountPhoneSchema
+		],
+		{ error: loginIdentifierError }
+	),
 	password: z.string().min(1, { error: 'Введите пароль' }),
 	redirectTo: z.string().optional()
 });

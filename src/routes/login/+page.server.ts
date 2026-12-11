@@ -15,8 +15,14 @@ export const load: PageServerLoad = ({ locals, url }) => {
 
 export const actions = {
 	default: async ({ request, cookies, getClientAddress }) => {
-		const parsed = loginSchema.safeParse(Object.fromEntries(await request.formData()));
-		if (!parsed.success) return fail(422, { errors: parsed.error.flatten().fieldErrors });
+		const fields = Object.fromEntries(await request.formData());
+		const parsed = loginSchema.safeParse(fields);
+		if (!parsed.success) {
+			return fail(422, {
+				errors: parsed.error.flatten().fieldErrors,
+				identifier: typeof fields.identifier === 'string' ? fields.identifier : ''
+			});
+		}
 
 		const service = new AuthService(undefined, mailDriver());
 		let result;

@@ -9,6 +9,7 @@
 	 */
 	const CLOSED_KEY = 'cookie-notice-closed';
 
+	let { placement = 'fixed' }: { placement?: 'fixed' | 'flow' } = $props();
 	let open = $state(false);
 
 	$effect(() => {
@@ -34,7 +35,11 @@
 		role="region"
 		aria-label="Сообщение о cookie"
 		data-testid="cookie-notice"
-		class="fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:px-6"
+		class="px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:px-6"
+		class:fixed={placement === 'fixed'}
+		class:inset-x-0={placement === 'fixed'}
+		class:bottom-0={placement === 'fixed'}
+		class:z-40={placement === 'fixed'}
 	>
 		<div
 			class="mx-auto flex max-w-3xl flex-wrap items-center gap-3 rounded-card bg-surface-raised p-4 shadow-overlay sm:flex-nowrap sm:px-6"
@@ -45,7 +50,9 @@
 					>соглашении об использовании cookie</a
 				>.
 			</p>
-			<Button size="sm" onclick={close}>Понятно</Button>
+			<Button size="sm" class={placement === 'flow' ? 'min-h-touch' : ''} onclick={close}
+				>Понятно</Button
+			>
 		</div>
 	</div>
 {/if}
