@@ -8,8 +8,8 @@
 
 Нужны Node.js 22 или новее и pnpm 10.11.0 (`package.json`). CI использует Node 22.
 Установи зависимости `pnpm install --frozen-lockfile`. Для e2e один раз выполни
-`pnpm exec playwright install chromium`; на Linux могут потребоваться системные
-зависимости: `pnpm exec playwright install --with-deps chromium`.
+`pnpm exec playwright install chromium webkit`; на Linux могут потребоваться системные
+зависимости: `pnpm exec playwright install --with-deps chromium webkit`.
 
 Скрипты CLI читают экспортированное окружение через `config.ts`, сами `.env`
 не загружают. Для локальной работы с фейковыми драйверами в отдельном терминале:

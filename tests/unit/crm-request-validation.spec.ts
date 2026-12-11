@@ -75,6 +75,25 @@ describe('the creation form of the workshop (C4)', () => {
 		expect(parsed.priority).toBe('normal');
 	});
 
+	it('keeps entered positions when a second line was left untouched', () => {
+		const parsed = crmRequestCreateSchema.parse(
+			crmRequestCreateForm(
+				form([
+					['kind', 'stock'],
+					['variantId', '3'],
+					['optionId', '9'],
+					['glossOptionId', ''],
+					['qty', '2'],
+					['variantId', ''],
+					['optionId', ''],
+					['glossOptionId', ''],
+					['qty', '1']
+				])
+			)
+		);
+		expect(parsed.lines).toEqual([{ variantId: 3, optionId: 9, glossOptionId: null, qty: 2 }]);
+	});
+
 	it('asks a counterparty request for every delivery field', () => {
 		const result = crmRequestCreateSchema.safeParse(
 			crmRequestCreateForm(

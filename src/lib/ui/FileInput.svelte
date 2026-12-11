@@ -13,6 +13,7 @@
 		accept,
 		required = false,
 		disabled = false,
+		allowReselect = false,
 		id
 	}: {
 		label?: string | undefined;
@@ -22,6 +23,7 @@
 		accept?: string | undefined;
 		required?: boolean;
 		disabled?: boolean;
+		allowReselect?: boolean;
 		id?: string | undefined;
 	} = $props();
 
@@ -39,6 +41,9 @@
 			{accept}
 			{required}
 			{disabled}
+			onclick={(event) => {
+				if (allowReselect) event.currentTarget.value = '';
+			}}
 			aria-invalid={error ? 'true' : undefined}
 			aria-describedby={describedBy}
 			class="block w-full rounded-inset border border-border bg-surface px-3 py-2 text-sm file:mr-3 file:rounded-pill file:border-0 file:bg-surface-muted file:px-3 file:py-1 file:text-sm"

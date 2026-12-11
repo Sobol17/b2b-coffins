@@ -57,6 +57,7 @@
 			accept=".pdf,application/pdf"
 			label="Файл PDF"
 			hint="Не больше 10 МБ."
+			allowReselect
 			required
 		/>
 		<Button type="submit" variant="secondary" class="self-start" loading={uploading}>

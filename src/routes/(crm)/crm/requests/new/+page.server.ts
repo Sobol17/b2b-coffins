@@ -1,6 +1,6 @@
-import { redirect } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import { requireAction, requireScope } from '$lib/server/auth/guard';
-import { actionFailure, invalidForm } from '$lib/server/core/http';
+import { AppError, httpStatusFor, userMessage } from '$lib/server/core/errors';
 import { CrmRequestCardService } from '$lib/server/crm-request/crm-request-card.service';
 import { CrmRequestCreateService } from '$lib/server/crm-request/crm-request-create.service';
 import { requestIdSchema } from '$lib/validation/request';
@@ -32,12 +32,25 @@ export const actions = {
 		const parsed = crmRequestCreateSchema.safeParse(
 			crmRequestCreateForm(await event.request.formData())
 		);
-		if (!parsed.success) return invalidForm(parsed.error);
+		if (!parsed.success) {
+			const fields: Record<string, string> = {};
+			for (const issue of parsed.error.issues) {
+				const field = issue.path[0];
+				if (typeof field === 'string') fields[field] ??= issue.message;
+			}
+			return fail(422, { fields, formError: 'Проверьте выделенные поля заявки' });
+		}
 		let id: number;
 		try {
 			id = new CrmRequestCreateService(actor).create(parsed.data).id;
 		} catch (err) {
-			return actionFailure(err);
+			if (!(err instanceof AppError)) throw err;
+			const message = userMessage(err);
+			const field = err.meta?.['field'];
+			return fail(httpStatusFor(err), {
+				formError: message,
+				fields: typeof field === 'string' ? { [field]: message } : undefined
+			});
 		}
 		redirect(303, `/crm/requests/${id}`);
 	}

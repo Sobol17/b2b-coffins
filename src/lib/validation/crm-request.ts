@@ -58,7 +58,10 @@ export const crmRequestFiltersSchema = z
 	}));
 
 const lineSchema = z.object({
-	variantId: id,
+	variantId: z.coerce
+		.number({ error: 'Выберите позицию' })
+		.int()
+		.positive({ error: 'Выберите позицию' }),
 	optionId: optionalId,
 	glossOptionId: optionalId.optional(),
 	qty
@@ -107,12 +110,20 @@ export function crmRequestCreateForm(form: FormData): Record<string, unknown> {
 	const quantities = form.getAll('qty');
 	return {
 		...Object.fromEntries(form),
-		lines: variants.map((variantId, index) => ({
-			variantId,
-			optionId: options[index] ?? '',
-			...(gloss[index] === undefined ? {} : { glossOptionId: gloss[index] }),
-			qty: quantities[index]
-		}))
+		lines: variants
+			.map((variantId, index) => ({
+				variantId,
+				optionId: options[index] ?? '',
+				...(gloss[index] === undefined ? {} : { glossOptionId: gloss[index] }),
+				qty: quantities[index]
+			}))
+			.filter(
+				(line) =>
+					line.variantId !== '' ||
+					line.optionId !== '' ||
+					(line.glossOptionId !== undefined && line.glossOptionId !== '') ||
+					(line.qty !== undefined && line.qty !== '' && line.qty !== '1')
+			)
 	};
 }
 

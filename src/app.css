@@ -163,6 +163,7 @@
 	/* 15 px text of the mockups goes on body, not on the root: the root stays at 16 px, so rem sizes
 	   keep their pixel values and the 44 px touch target does not shrink to 41. */
 	body {
+		padding-top: env(safe-area-inset-top);
 		font-size: 0.9375rem;
 		line-height: 1.55;
 	}

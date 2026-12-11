@@ -10,13 +10,30 @@ test('the owner uploads the transfer PDF and the counterparty opens it from the 
 	await login(page, 'owner');
 	await page.goto('/crm/settings');
 	const block = page.getByTestId('charity-document');
-	await block.locator('input[name="file"]').setInputFiles({
-		name: 'transfer.pdf',
-		mimeType: 'application/pdf',
-		buffer: PDF
-	});
-	await block.getByRole('button', { name: 'Загрузить файл' }).click();
-	await expect(page.getByTestId('toast').filter({ hasText: 'Файл загружен' })).toBeVisible();
+	const field = block.locator('input[name="file"]');
+	const loadPdf = async () => {
+		const open = page.waitForEvent('filechooser');
+		await field.click();
+		await (
+			await open
+		).setFiles({
+			name: 'transfer.pdf',
+			mimeType: 'application/pdf',
+			buffer: PDF
+		});
+		await block.getByRole('button', { name: 'Загрузить файл' }).click();
+	};
+	await loadPdf();
+	const toast = page.getByTestId('toast').filter({ hasText: 'Файл загружен' });
+	await expect(toast).toBeVisible();
+	const firstUrl = await block.getByTestId('charity-document-link').getAttribute('href');
+	await toast.getByRole('button', { name: 'Закрыть уведомление' }).click();
+	await loadPdf();
+	await expect(toast).toBeVisible();
+	await expect(block.getByTestId('charity-document-link')).not.toHaveAttribute(
+		'href',
+		firstUrl ?? ''
+	);
 	const href = (await block.getByTestId('charity-document-link').getAttribute('href')) ?? '';
 	expect(href).toMatch(/^\/api\/files\/\d+$/);
 	await logout(page);
