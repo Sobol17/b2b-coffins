@@ -19,6 +19,32 @@ async function addVolga(page: Page, qty: string): Promise<void> {
 	await expect(page.getByTestId('cart-count')).toBeVisible();
 }
 
+test('keeps the portal menu inside a narrow viewport with a filled request', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await login(page, 'cp_admin');
+	await addVolga(page, '999');
+	try {
+		await page.goto('/portal');
+		await page.setViewportSize({ width: 320, height: 740 });
+
+		const cart = page.getByRole('link', { name: 'Заявка, изделий: 999' });
+		await expect(cart).toBeInViewport({ ratio: 1 });
+		const bounds = await cart.boundingBox();
+		expect(bounds?.width).toBeGreaterThanOrEqual(44);
+		expect(bounds?.height).toBeGreaterThanOrEqual(44);
+		await expect(page.getByTestId('cart-count')).toHaveText('999');
+		await expect(page.getByTestId('menu-button')).toBeInViewport({ ratio: 1 });
+		expect(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+			)
+		).toBe(0);
+	} finally {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await emptyCart(page);
+	}
+});
+
 test('an employee builds a request from the catalog and sends it', async ({ page }) => {
 	await login(page, 'cp_employee');
 	await addVolga(page, '2');
