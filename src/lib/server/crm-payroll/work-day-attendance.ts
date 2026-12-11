@@ -25,7 +25,7 @@ export class WorkDayAttendance {
 	): number[] {
 		if (rosterSize > 0 || date >= this.calendar.today()) return [];
 		const instant = this.calendar.instantOf(date);
-		const works = pending ?? this.shop.pending(instant, instant, tx);
+		const works = pending ?? this.shop.pending(instant, this.calendar.endOfDay(date), tx);
 		const candidates = works
 			.filter(({ work }) => work.station === 'carpenter')
 			.map(({ work }) => work.staffId);

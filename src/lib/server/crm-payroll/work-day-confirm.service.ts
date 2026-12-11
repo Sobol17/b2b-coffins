@@ -30,7 +30,7 @@ export class WorkDayConfirmService extends PayrollBaseService {
 			if (date > this.calendar.today())
 				throw new ValidationError('Будущий день подтвердить нельзя');
 			new PayrollPeriodGate(this.calendar).requireOpen(date, tx);
-			const pending = this.works.pending(at, at, tx);
+			const pending = this.works.pending(at, this.calendar.endOfDay(date), tx);
 			const day = this.days.findByDate(at, tx);
 			const carpenters = day ? this.days.carpenterIdsOf(day.id, tx) : [];
 			if (pending.some((row) => row.work.station === 'carpenter') && !carpenters.length)

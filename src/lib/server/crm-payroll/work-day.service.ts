@@ -45,7 +45,7 @@ export class WorkDayService extends PayrollBaseService {
 		const selfMarked = new Set(day ? this.days.selfMarkedIdsOf(day.id) : []);
 		const allEntries = day ? this.days.entriesOf(day.id) : [];
 		const entries = allEntries.filter((row) => !row.shopUnitWorkId);
-		const pending = new ShopUnitWorkRepository().pending(instant, instant);
+		const pending = new ShopUnitWorkRepository().pending(instant, this.calendar.endOfDay(date));
 		const carpenterStaffIds = day ? this.days.carpenterIdsOf(day.id) : [];
 		const historicalCarpenterIds = this.attendance.historicalCarpenterIds(
 			date,

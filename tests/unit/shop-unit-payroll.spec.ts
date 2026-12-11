@@ -225,12 +225,22 @@ describe('automatic earnings and daily confirmation', () => {
 		const item = row.units[0]!.id;
 		units().take(item);
 		units().complete(item);
+		db.update(shopUnitWorks)
+			.set({ workDate: new Date(calendar().instantOf(DAY).getTime() + 5 * 3600_000) })
+			.where(eq(shopUnitWorks.unitId, item))
+			.run();
 		const own = staffOf(world.ids.carpenter);
 		const stranger = insertStaff('Другой сотрудник');
 		const nextDay = calendarAt('2026-10-12T15:00:00Z');
 		const day = new WorkDayService(world.actors.manager, nextDay);
 		const confirmation = new WorkDayConfirmService(world.actors.manager, nextDay);
 
+		expect(
+			new PayrollWeekService(world.actors.manager, nextDay).week(DAY).days.at(-1)?.pendingCount
+		).toBe(1);
+		expect(() => new PayrollCloseService(world.actors.manager, nextDay).close(DAY)).toThrow(
+			'Сначала подтвердите все выполненные работы недели'
+		);
 		expect(days().attendanceFormStaffIds(DAY)).toEqual([]);
 		expect(day.attendanceFormStaffIds(DAY)).toEqual([own]);
 		expect(() =>
