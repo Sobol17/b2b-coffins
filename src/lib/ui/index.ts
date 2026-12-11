@@ -7,7 +7,7 @@
  * the calendar, the command palette and the table. No module in this folder may gain a top-level
  * side effect: a `<style>` block or a runtime registration would be dropped from the bundle.
  */
-export { default as Button, buttonVariants } from './base/button/button.svelte';
+export { default as Button, buttonVariants, getButtonClasses } from './base/button/button.svelte';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './base/button/button.svelte';
 export { default as TouchButton } from './TouchButton.svelte';
 

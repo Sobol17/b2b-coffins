@@ -79,7 +79,9 @@
 						/>
 					{/each}
 					{#each selected as id (id)}<input type="hidden" name="userId" value={id} />{/each}
-					<Button type="submit" variant="secondary" class="self-start">Сохранить состав</Button>
+					<Button type="submit" variant="secondary" size="touch" class="self-start"
+						>Сохранить состав</Button
+					>
 				</form>
 			</Card.Content>
 		</Card.Root>

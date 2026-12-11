@@ -1,6 +1,9 @@
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import { Input as BaseInput } from '$lib/ui/base/input/index.js';
 	import Field from './Field.svelte';
+
+	const standardDefault = usesStandardUi();
 
 	let {
 		label,
@@ -14,7 +17,7 @@
 		name,
 		placeholder,
 		disabled = false,
-		standard = false,
+		standard = standardDefault,
 		id
 	}: {
 		label?: string | undefined;

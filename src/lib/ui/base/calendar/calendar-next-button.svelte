@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import { Calendar as CalendarPrimitive } from 'bits-ui';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
-	import { buttonVariants, type ButtonVariant } from '$lib/ui/base/button/index.js';
+	import { getButtonClasses, type ButtonVariant } from '$lib/ui/base/button/index.js';
 	import { cn } from '$lib/utils/cn.js';
+
+	const standard = usesStandardUi();
 
 	let {
 		ref = $bindable(null),
@@ -22,7 +25,7 @@
 <CalendarPrimitive.NextButton
 	bind:ref
 	class={cn(
-		buttonVariants({ variant }),
+		getButtonClasses({ variant, standard }),
 		'size-(--cell-size) bg-transparent p-0 select-none disabled:opacity-50 rtl:rotate-180',
 		className
 	)}

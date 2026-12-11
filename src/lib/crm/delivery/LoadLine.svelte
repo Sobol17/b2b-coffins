@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { colourTitle, positionTitle } from '$lib/crm/shop/labels';
-	import { Button, NumberInput, TouchButton, withToast } from '$lib/ui';
+	import { NumberInput, TouchButton, withToast } from '$lib/ui';
 	import type { DeliveryLineDto } from '$lib/types/crm-delivery';
 
 	let { line }: { line: DeliveryLineDto } = $props();
@@ -43,7 +43,7 @@
 		{#if line.loadedQty > 0}
 			<form method="POST" action="?/unload" use:enhance={withToast({ success: 'Погрузка снята' })}>
 				<input type="hidden" name="itemId" value={line.itemId} />
-				<Button type="submit" variant="ghost" size="lg">Снять</Button>
+				<TouchButton type="submit" variant="ghost">Снять</TouchButton>
 			</form>
 		{/if}
 	</div>

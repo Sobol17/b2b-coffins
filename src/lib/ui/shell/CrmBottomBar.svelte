@@ -25,7 +25,7 @@
 	const item =
 		'group flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-inset text-[0.6875rem] font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
 	const pill =
-		'flex h-8 w-12 items-center justify-center rounded-pill transition-colors motion-reduce:transition-none';
+		'flex h-8 w-12 items-center justify-center rounded-md transition-colors motion-reduce:transition-none';
 </script>
 
 <nav

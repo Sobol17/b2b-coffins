@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import * as BaseSelect from '$lib/ui/base/select/index.js';
 	import { definedProps } from '$lib/utils/props';
 	import Field from './Field.svelte';
 	import type { SelectOption } from './options';
+
+	const standardDefault = usesStandardUi();
 
 	let {
 		options,
@@ -14,7 +17,7 @@
 		id,
 		name,
 		placeholder,
-		standard = false,
+		standard = standardDefault,
 		disabled = false
 	}: {
 		options: readonly SelectOption[];

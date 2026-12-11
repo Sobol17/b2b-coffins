@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
@@ -23,13 +24,15 @@
 	 * Filters live in the URL so a registry view can be shared and reloaded. The state is pushed with
 	 * replaceState: filtering is not a navigation step a user wants in their back button.
 	 */
+	const standardDefault = usesStandardUi();
+
 	let {
 		fields,
 		filters = $bindable({}),
 		syncToUrl = true,
 		pageKey = 'page',
 		searchKey,
-		standard = false
+		standard = standardDefault
 	}: {
 		fields: readonly FilterField[];
 		filters?: Record<string, string>;

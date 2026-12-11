@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts" generics="TRow extends { id: number | string }">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import { page } from '$app/state';
 	import { filtersOf, listQueryKey } from '$lib/utils/list-url';
 	import type { FilterField } from './FilterBar.svelte';
@@ -32,6 +33,8 @@
 	 * The one registry table of the app (tech.md 4.3). Paging and sorting are server side: the
 	 * component reports a new ListQuery and never slices rows itself.
 	 */
+	const standardDefault = usesStandardUi();
+
 	let {
 		columns,
 		rows,
@@ -40,7 +43,7 @@
 		onQueryChange,
 		search,
 		label,
-		standard = false,
+		standard = standardDefault,
 		rowHref,
 		emptyTitle = 'Ничего не найдено',
 		cell,

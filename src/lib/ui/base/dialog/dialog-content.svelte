@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import { Dialog as DialogPrimitive } from 'bits-ui';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { Button } from '$lib/ui/base/button/index.js';
@@ -9,13 +10,15 @@
 	import type { Snippet } from 'svelte';
 	import type { ComponentProps } from 'svelte';
 
+	const standardDefault = usesStandardUi();
+
 	let {
 		ref = $bindable(null),
 		class: className,
 		portalProps,
 		children,
 		showCloseButton = true,
-		standard = false,
+		standard = standardDefault,
 		...restProps
 	}: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
 		portalProps?: WithoutChildrenOrChild<ComponentProps<typeof DialogPortal>>;

@@ -4,7 +4,7 @@
 	import PushBanner from '$lib/notifications/PushBanner.svelte';
 	import StationTasks from '$lib/crm/shop/StationTasks.svelte';
 	import { stationTitle } from '$lib/crm/shop/labels';
-	import { Button, Card, Input, InstallPrompt, Modal, buttonVariants, withToast } from '$lib/ui';
+	import { Button, Card, Input, InstallPrompt, Modal, getButtonClasses, withToast } from '$lib/ui';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -34,13 +34,17 @@
 		{#if data.attendance.mayMark}
 			<form method="POST" action="?/attendance" use:enhance={withToast()}>
 				<input type="hidden" name="present" value={data.attendance.isPresent ? 'no' : 'yes'} />
-				<Button type="submit" variant={data.attendance.isPresent ? 'secondary' : 'primary'}>
+				<Button
+					type="submit"
+					size="touch"
+					variant={data.attendance.isPresent ? 'secondary' : 'primary'}
+				>
 					{data.attendance.isPresent ? 'Я закончил работу' : 'Я на работе'}
 				</Button>
 			</form>
 		{/if}
 		{#if data.attendance.present}
-			<Button variant="secondary" onclick={() => (presenceOpen = true)}>
+			<Button variant="secondary" size="touch" onclick={() => (presenceOpen = true)}>
 				Кто на работе ({data.attendance.present.length})
 			</Button>
 		{/if}
@@ -52,9 +56,10 @@
 		<nav class="flex flex-wrap gap-2" aria-label="Станции" data-testid="shop-stations">
 			{#each data.stations as station (station)}
 				<a
-					class={buttonVariants({
+					class={getButtonClasses({
+						standard: true,
 						variant: station === data.station ? 'primary' : 'secondary',
-						size: 'lg'
+						size: 'touch'
 					})}
 					href={stationHref(station)}
 					aria-current={station === data.station ? 'page' : undefined}
@@ -71,9 +76,15 @@
 			<input type="hidden" name="station" value={data.station} />
 		{/if}
 		<div class="w-full max-w-xs">
-			<Input label="Номер заявки" name="q" placeholder="Введите номер" bind:value={search} />
+			<Input
+				label="Номер заявки"
+				name="q"
+				placeholder="Введите номер"
+				class="min-h-touch"
+				bind:value={search}
+			/>
 		</div>
-		<Button type="submit" variant="secondary" size="lg">Найти</Button>
+		<Button type="submit" variant="secondary" size="touch">Найти</Button>
 	</form>
 
 	{#each data.shop.stations as station (station.station)}

@@ -1,14 +1,17 @@
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import { standardDialogFooter } from './standard-styles';
 	import { Dialog as DialogPrimitive } from 'bits-ui';
 	import { Button } from '$lib/ui/base/button/index.js';
 	import { cn, type WithElementRef } from '$lib/utils/cn.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 
+	const standardDefault = usesStandardUi();
+
 	let {
 		ref = $bindable(null),
 		class: className,
-		standard = false,
+		standard = standardDefault,
 		children,
 		showCloseButton = false,
 		...restProps

@@ -1,14 +1,17 @@
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import { Select as SelectPrimitive } from 'bits-ui';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import { cn, type WithoutChild } from '$lib/utils/cn.js';
+
+	const standardDefault = usesStandardUi();
 
 	let {
 		ref = $bindable(null),
 		class: className,
 		children,
 		size = 'default',
-		standard = false,
+		standard = standardDefault,
 		...restProps
 	}: WithoutChild<SelectPrimitive.TriggerProps> & {
 		standard?: boolean;

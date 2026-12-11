@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import { AlertDialog as AlertDialogPrimitive } from 'bits-ui';
 	import { cn, type WithoutChild, type WithoutChildrenOrChild } from '$lib/utils/cn.js';
 	import AlertDialogOverlay from './alert-dialog-overlay.svelte';
@@ -6,11 +7,13 @@
 	import AlertDialogPortal from './alert-dialog-portal.svelte';
 	import type { ComponentProps } from 'svelte';
 
+	const standardDefault = usesStandardUi();
+
 	let {
 		ref = $bindable(null),
 		class: className,
 		size = 'default',
-		standard = false,
+		standard = standardDefault,
 		portalProps,
 		...restProps
 	}: WithoutChild<AlertDialogPrimitive.ContentProps> & {

@@ -1,11 +1,14 @@
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import * as BasePagination from '$lib/ui/base/pagination/index.js';
 	import type { ListQuery } from '$lib/types/list';
+
+	const standardDefault = usesStandardUi();
 
 	let {
 		total,
 		query,
-		standard = false,
+		standard = standardDefault,
 		onQueryChange
 	}: {
 		total: number;

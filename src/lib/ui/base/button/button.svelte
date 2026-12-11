@@ -51,7 +51,8 @@
 			size: {
 				md: 'h-9 px-4 py-2 has-[>svg]:px-3',
 				sm: 'h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5',
-				lg: 'h-10 rounded-md px-6 has-[>svg]:px-4'
+				lg: 'h-10 rounded-md px-6 has-[>svg]:px-4',
+				touch: 'min-h-touch min-w-touch px-5 text-base'
 			}
 		},
 		defaultVariants: {
@@ -68,7 +69,7 @@
 		size = 'md',
 		standard = false
 	}: { variant?: ButtonVariant | 'outline'; size?: ButtonSize; standard?: boolean } = {}): string {
-		if (standard && size !== 'touch') return shadcnButtonVariants({ variant, size });
+		if (standard) return shadcnButtonVariants({ variant, size });
 		return buttonVariants({ variant: variant === 'outline' ? 'secondary' : variant, size });
 	}
 
@@ -85,14 +86,17 @@
 </script>
 
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import Spinner from '../spinner/spinner.svelte';
+
+	const standardDefault = usesStandardUi();
 
 	let {
 		class: className,
 		variant = 'primary',
 		size = 'md',
 		loading = false,
-		standard = false,
+		standard = standardDefault,
 		ref = $bindable(null),
 		href = undefined,
 		type = 'button',

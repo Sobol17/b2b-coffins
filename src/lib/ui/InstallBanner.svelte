@@ -38,6 +38,7 @@
 {#if offered && !installState.standalone && !closed}
 	<aside
 		aria-label="Установка приложения"
+		data-slot="install-banner"
 		data-testid="install-banner"
 		class="flex items-center gap-3 bg-brand px-3 py-2 text-sm text-brand-fg sm:px-4"
 	>

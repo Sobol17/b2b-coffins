@@ -14,6 +14,8 @@
 </script>
 
 <script lang="ts">
+	import { Badge } from './base/badge/index.js';
+	import * as Card from './base/card/index.js';
 	import { TONE_CLASS } from './status';
 
 	let {
@@ -48,14 +50,15 @@
 	The card is dragged with a mouse; its focusable part (a link or a button) takes the arrow keys.
 	The drag data carries the id: a link would otherwise hand its url to the drop.
 -->
-<div
+<Card.Root
+	size="sm"
 	data-slot="kanban-card"
 	data-card-id={item.id}
 	data-status={item.status}
 	draggable="true"
 	role="group"
 	aria-label={item.title}
-	class="w-full cursor-grab rounded-card border border-border bg-surface-raised p-3 text-left shadow-card"
+	class="w-full cursor-grab gap-0 border border-border p-3 text-left"
 	ondragstart={(event) => event.dataTransfer?.setData('text/plain', String(item.id))}
 >
 	{#if item.href}
@@ -71,13 +74,14 @@
 	{#if item.tags && item.tags.length > 0}
 		<span class="mt-2 flex flex-wrap gap-1">
 			{#each item.tags as tag (tag)}
-				<span
+				<Badge
+					variant="outline"
 					data-slot="kanban-tag"
-					class={['rounded-pill px-2 py-0.5 text-xs', TONE_CLASS.warning]}
+					class={['border-transparent px-2', TONE_CLASS.warning]}
 				>
 					{tag}
-				</span>
+				</Badge>
 			{/each}
 		</span>
 	{/if}
-</div>
+</Card.Root>

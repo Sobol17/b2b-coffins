@@ -1,12 +1,15 @@
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import { standardDialogFooter } from '../dialog/standard-styles';
 	import { cn, type WithElementRef } from '$lib/utils/cn.js';
 	import type { HTMLAttributes } from 'svelte/elements';
 
+	const standardDefault = usesStandardUi();
+
 	let {
 		ref = $bindable(null),
 		class: className,
-		standard = false,
+		standard = standardDefault,
 		children,
 		...restProps
 	}: WithElementRef<HTMLAttributes<HTMLDivElement>> & { standard?: boolean } = $props();

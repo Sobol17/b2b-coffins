@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import { Input as BaseInput } from '$lib/ui/base/input/index.js';
 	import Field from './Field.svelte';
 	import { formatMinor, parseRublesToMinor } from '$lib/utils/format';
@@ -8,6 +9,8 @@
 	 * being edited the raw text wins, so a half-typed amount is not reformatted under the cursor.
 	 * Parsing tolerates the grouping spaces, so the formatted value can be edited in place.
 	 */
+	const standardDefault = usesStandardUi();
+
 	let {
 		label,
 		hint,
@@ -18,7 +21,7 @@
 		name,
 		placeholder,
 		disabled = false,
-		standard = false,
+		standard = standardDefault,
 		blankZero = false
 	}: {
 		label?: string | undefined;

@@ -10,7 +10,9 @@
 </script>
 
 <script lang="ts">
+	import CalendarIcon from '@lucide/svelte/icons/calendar';
 	import { cn } from '$lib/utils/cn';
+	import { usesStandardUi } from './appearance';
 	import * as Popover from '$lib/ui/base/popover/index.js';
 	import Button from '$lib/ui/base/button/button.svelte';
 	import Field from './Field.svelte';
@@ -41,6 +43,7 @@
 	} = $props();
 
 	const generatedId = $props.id();
+	const standard = usesStandardUi();
 	const fieldId = $derived(id ?? generatedId);
 
 	let open = $state(false);
@@ -68,10 +71,11 @@
 				{#snippet child({ props })}
 					<Button
 						{...props}
-						variant="secondary"
+						variant={standard ? 'outline' : 'secondary'}
 						class={cn('w-full justify-start font-normal', isEmpty && 'text-muted-foreground')}
 						aria-invalid={error ? 'true' : undefined}
 					>
+						{#if standard}<CalendarIcon aria-hidden="true" />{/if}
 						{shown}
 					</Button>
 				{/snippet}

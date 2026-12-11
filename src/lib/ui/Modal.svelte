@@ -1,6 +1,9 @@
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import * as Dialog from '$lib/ui/base/dialog/index.js';
 	import type { Snippet } from 'svelte';
+
+	const standardDefault = usesStandardUi();
 
 	let {
 		open = $bindable(false),
@@ -9,7 +12,7 @@
 		onClose,
 		restoreFocus,
 		body,
-		standard = false,
+		standard = standardDefault,
 		footer
 	}: {
 		open?: boolean;

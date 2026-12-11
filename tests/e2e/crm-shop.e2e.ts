@@ -48,6 +48,15 @@ test.describe('the stations on a phone', () => {
 
 	test('C19 DoD: the request walks the four stations and reaches the driver', async ({ page }) => {
 		await login(page, 'manager');
+		await page.goto('/crm/shop');
+		await expect(page.getByTestId('shop-stations').getByRole('link').first()).toHaveCSS(
+			'min-height',
+			'44px'
+		);
+		await expect(page.getByRole('button', { name: 'Найти', exact: true })).toHaveCSS(
+			'min-height',
+			'44px'
+		);
 		const { number, card } = await acceptedRequest(page, 2);
 		await page.context().clearCookies();
 
