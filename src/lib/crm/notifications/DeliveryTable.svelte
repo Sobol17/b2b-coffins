@@ -33,7 +33,15 @@
 	];
 </script>
 
-<DataTable {columns} {rows} {total} {query} {onQueryChange} emptyTitle="Пушей пока не было">
+<DataTable
+	standard
+	{columns}
+	{rows}
+	{total}
+	{query}
+	{onQueryChange}
+	emptyTitle="Пушей пока не было"
+>
 	{#snippet cell(row: NotificationDeliveryDto, column: DataTableColumn)}
 		{#if column.key === 'userName'}
 			{row.userName}

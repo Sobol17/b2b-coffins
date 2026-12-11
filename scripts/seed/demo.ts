@@ -9,6 +9,7 @@ import {
 	requests
 } from '../../src/lib/server/db/schema';
 import { DeliveryService } from '../../src/lib/server/crm-delivery/delivery.service';
+import { ShopAttendanceService } from '../../src/lib/server/crm-shop/shop-attendance.service';
 import { ShopTaskService } from '../../src/lib/server/crm-shop/shop-task.service';
 import { ShopService } from '../../src/lib/server/crm-shop/shop.service';
 import { StockMoveService } from '../../src/lib/server/crm-stock/stock-move.service';
@@ -166,11 +167,17 @@ function passCarpenter(carpenter: ActorContext, requestId: number): void {
 	const visit = station?.fresh.find((row) => row.requestId === requestId);
 	if (!visit) return;
 	const tasks = new ShopTaskService(carpenter);
-	tasks.take(visit.id);
-	for (const job of new ShopService(carpenter).task(visit.id).jobs) {
-		tasks.progress({ jobId: job.id, doneQty: job.qty });
+	const attendance = new ShopAttendanceService(carpenter);
+	const alreadyPresent = attendance.current().isPresent;
+	if (!alreadyPresent) attendance.mark(true);
+	try {
+		tasks.take(visit.id);
+		for (const job of new ShopService(carpenter).task(visit.id).jobs) {
+			tasks.progress({ jobId: job.id, doneQty: job.qty });
+		}
+	} finally {
+		if (!alreadyPresent) attendance.mark(false);
 	}
-	tasks.complete(visit.id);
 }
 
 /** Reads the queue out in this process, so the bell of every demo account is filled at once. */

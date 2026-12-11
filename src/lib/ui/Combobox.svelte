@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ChevronDown } from '@lucide/svelte';
 	import { cn } from '$lib/utils/cn';
+	import { usesStandardUi } from './appearance';
 	import * as Popover from '$lib/ui/base/popover/index.js';
 	import Button from '$lib/ui/base/button/button.svelte';
 	import Field from './Field.svelte';
@@ -36,6 +37,7 @@
 	} = $props();
 
 	const generatedId = $props.id();
+	const standard = usesStandardUi();
 	const fieldId = $derived(id ?? generatedId);
 	const selected = $derived(options.find((option) => option.value === value));
 
@@ -60,7 +62,7 @@
 				{#snippet child({ props })}
 					<Button
 						{...props}
-						variant="secondary"
+						variant={standard ? 'outline' : 'secondary'}
 						class={cn('w-full justify-between font-normal', !selected && 'text-muted-foreground')}
 						role="combobox"
 						aria-expanded={open}

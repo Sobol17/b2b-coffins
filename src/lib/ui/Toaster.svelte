@@ -46,12 +46,12 @@
 
 <!--
 	Mounted once in the root layout; every screen pushes through toast.success / error / info / warning.
-	Phones get a full-width stack above the thumb zone, wide screens a corner that keeps forms clear.
+	Phones get a full-width stack inside the top safe area.
 -->
 <section
 	data-slot="toaster"
 	aria-label="Уведомления"
-	class="pointer-events-none fixed inset-x-0 bottom-(--shell-bottom-inset) z-50 flex flex-col items-stretch gap-2 p-4 sm:inset-x-auto sm:right-0 sm:w-[26rem] sm:items-end"
+	class="pointer-events-none fixed inset-x-0 top-[env(safe-area-inset-top)] z-50 flex flex-col items-stretch gap-2 p-4 sm:inset-x-auto sm:top-auto sm:right-0 sm:bottom-(--shell-bottom-inset) sm:w-[26rem] sm:items-end"
 >
 	{#each toast.items as item (item.id)}
 		{@const meta = KIND_META[item.kind]}

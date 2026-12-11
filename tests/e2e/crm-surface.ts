@@ -71,8 +71,12 @@ function sectionOf(path: string): SectionRights {
 }
 
 export const readersOf = (path: string): readonly RoleKey[] => sectionOf(path).readers;
-export const writersOf = (path: string): readonly RoleKey[] =>
-	sectionOf(path).writers ?? sectionOf(path).readers;
+
+export function writersOf(path: string, target = path): readonly RoleKey[] {
+	// The sweep has no lead carpenter fixture. Of the seeded roles, only heads can edit a crew.
+	if (target.endsWith('?/crew')) return ADMINS;
+	return sectionOf(path).writers ?? sectionOf(path).readers;
+}
 
 export interface Screen {
 	readonly path: string;
@@ -179,8 +183,7 @@ export function crmScreens(db: Db): Screen[] {
 	const endpoints = routeFiles(ROUTES_ROOT, '+server.ts')
 		.filter((file) => /export const GET\b/.test(readFileSync(file, 'utf8')))
 		.map(templateOf);
-	// The home screen has no server load of its own: the layout guards it.
-	return ['/crm', ...pages, ...endpoints].map((template) => concrete(template, ids));
+	return [...pages, ...endpoints].map((template) => concrete(template, ids));
 }
 
 /** Every form action of the CRM. A refusal comes before the lookup, so any id will do. */

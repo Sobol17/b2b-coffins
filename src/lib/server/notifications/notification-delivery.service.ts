@@ -21,8 +21,8 @@ export class NotificationDeliveryService extends BaseService {
 	/** @throws ForbiddenError without `settings.manage`. */
 	page(query: Partial<ListQuery<DeliveryFilters>> = {}): Page<NotificationDeliveryDto> {
 		this.assert(PolicyService.can(this.ctx, 'settings.manage'), 'settings.manage');
-		const { page, perPage, filters } = normalizeListQuery(query);
-		const found = this.deliveries.page(filters ?? {}, perPage, (page - 1) * perPage);
+		const { page, perPage, filters, search } = normalizeListQuery(query);
+		const found = this.deliveries.page(filters ?? {}, search, perPage, (page - 1) * perPage);
 		return {
 			rows: found.rows.map((row) => ({
 				...NotificationDtoMapper.toLogItem(row),

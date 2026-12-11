@@ -13,7 +13,7 @@
 		roubles
 	} from '$lib/crm/payroll/labels';
 	import { addDays } from '$lib/domain/payroll/calc';
-	import { Button, Card, TONE_CLASS, buttonVariants } from '$lib/ui';
+	import { Button, Card, TONE_CLASS, getButtonClasses } from '$lib/ui';
 	import type { PayrollLineDto } from '$lib/types/crm-payroll';
 	import { formatDateTime, pluralRu } from '$lib/utils/format';
 	import type { PageProps } from './$types';
@@ -24,7 +24,6 @@
 	const pendingDays = $derived(week.days.filter((day) => day.pendingCount > 0));
 	const pendingCount = $derived(pendingDays.reduce((sum, day) => sum + day.pendingCount, 0));
 	const weekHref = (date: string) => `${resolve('/crm/payroll')}?week=${date}`;
-	const sheetHref = $derived(`${resolve('/crm/payroll/sheet.xlsx')}?week=${week.startsOn}`);
 
 	let adjusting = $state<PayrollLineDto | null>(null);
 	let paying = $state<PayrollLineDto | null>(null);
@@ -33,7 +32,7 @@
 
 <svelte:head><title>Выплаты</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+<div class="crm-table-page">
 	<SectionTabs tabs={PAYROLL_TABS} label="Выплаты" />
 	<div class="flex flex-wrap items-end gap-4">
 		<div>
@@ -46,7 +45,7 @@
 		</div>
 		<div class="flex flex-wrap gap-2 sm:ml-auto">
 			<a
-				class={buttonVariants()}
+				class={getButtonClasses({ standard: true })}
 				href={resolve(`/crm/payroll/day/${data.today}`)}
 				data-testid="mark-today"
 			>
@@ -66,7 +65,7 @@
 					{#each pendingDays as day (day.date)}
 						<li>
 							<a
-								class={buttonVariants({ variant: 'secondary' })}
+								class={getButtonClasses({ standard: true, variant: 'secondary' })}
 								href={resolve(`/crm/payroll/day/${day.date}`)}
 								>{dayTitle(day.date)} · {day.pendingCount}
 								{pluralRu(day.pendingCount, ['работа', 'работы', 'работ'])} · {roubles(
@@ -96,13 +95,13 @@
 				<!-- eslint-disable svelte/no-navigation-without-resolve -->
 				<div class="flex flex-wrap gap-2 sm:ml-auto">
 					<a
-						class={buttonVariants({ variant: 'ghost', size: 'sm' })}
+						class={getButtonClasses({ standard: true, variant: 'ghost', size: 'sm' })}
 						href={weekHref(addDays(week.startsOn, -7))}
 					>
 						Предыдущая
 					</a>
 					<a
-						class={buttonVariants({ variant: 'ghost', size: 'sm' })}
+						class={getButtonClasses({ standard: true, variant: 'ghost', size: 'sm' })}
 						href={weekHref(addDays(week.startsOn, 7))}
 					>
 						Следующая
@@ -120,40 +119,31 @@
 		</Card.Content>
 	</Card.Root>
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-4">
-			<WeekLinesTable
-				{week}
-				timezone={data.timezone}
-				onAdjust={(line) => (adjusting = line)}
-				onPay={(line) => (paying = line)}
-			/>
-			<div class="flex flex-wrap items-center gap-3">
-				<div class="flex flex-wrap gap-2 sm:ml-auto">
-					<!-- A file with a query string: a built url the client router must not render. -->
-					<!-- eslint-disable svelte/no-navigation-without-resolve -->
-					<a
-						class={buttonVariants({ variant: 'secondary' })}
-						href={sheetHref}
-						download
-						data-sveltekit-reload
-					>
-						Ведомость XLSX
-					</a>
-					<!-- eslint-enable svelte/no-navigation-without-resolve -->
-					{#if week.canManage && week.status === 'open'}
-						<Button disabled={pendingCount > 0} onclick={() => (confirming = 'close')}
-							>Закрыть неделю</Button
-						>
-					{:else if week.canManage && week.status === 'calculated'}
-						<Button variant="secondary" onclick={() => (confirming = 'reopen')}>
-							Открыть неделю
-						</Button>
-					{/if}
-				</div>
-			</div>
-		</Card.Content>
-	</Card.Root>
+	<div class="flex flex-col gap-4">
+		<WeekLinesTable
+			{week}
+			timezone={data.timezone}
+			onAdjust={(line) => (adjusting = line)}
+			onPay={(line) => (paying = line)}
+		/>
+		{#if week.canManage && week.status === 'open'}
+			<Button
+				class="self-start sm:self-end"
+				disabled={pendingCount > 0}
+				onclick={() => (confirming = 'close')}
+			>
+				Закрыть неделю
+			</Button>
+		{:else if week.canManage && week.status === 'calculated'}
+			<Button
+				class="self-start sm:self-end"
+				variant="secondary"
+				onclick={() => (confirming = 'reopen')}
+			>
+				Открыть неделю
+			</Button>
+		{/if}
+	</div>
 </div>
 
 <AdjustModal line={adjusting} week={week.startsOn} onClose={() => (adjusting = null)} />

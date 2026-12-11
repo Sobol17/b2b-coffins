@@ -1,18 +1,16 @@
 <script lang="ts">
-	import { Plus, Pencil, Trash2 } from '@lucide/svelte';
-	import * as Tooltip from '$lib/ui/base/tooltip/index.js';
+	import RowActions from '$lib/crm/RowActions.svelte';
+	import { Plus } from '@lucide/svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import {
 		Breadcrumbs,
 		Button,
-		Card,
 		DataTable,
 		Modal,
 		ConfirmDialog,
 		MoneyInput,
 		Combobox,
-		buttonVariants,
 		withToast
 	} from '$lib/ui';
 	import PriceSheetImportForm from '$lib/crm/catalog/PriceSheetImportForm.svelte';
@@ -50,104 +48,77 @@
 
 <svelte:head><title>{data.list.title} · CRM</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
+<div class="crm-table-page">
 	<Breadcrumbs
 		items={[{ label: 'Прайсы и скидки', href: resolve('/crm/prices') }, { label: data.list.title }]}
 	/>
-	<div class="flex flex-wrap items-center justify-between gap-3">
-		<h1 class="text-3xl">{data.list.title}</h1>
-		<a
-			class={buttonVariants({ variant: 'secondary' })}
-			href={resolve(`/crm/prices/${data.list.id}/export.xlsx`)}
-			download
-			data-sveltekit-reload>Скачать Excel</a
-		>
-	</div>
-	<Card.Root
-		><Card.Content>
-			<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-				<h2 class="text-2xl">Позиции прайс-листа</h2>
-				<div
-					class="ml-auto flex flex-col items-end gap-1 sm:flex-row-reverse sm:items-center sm:gap-3"
-				>
-					<Button
-						disabled={availableModels.length === 0}
-						aria-describedby={allModelsPriced ? 'price-list-add-hint' : undefined}
-						onclick={() => {
-							selectedProductId = '';
-							createOpen = true;
-						}}><Plus aria-hidden="true" />Добавить</Button
-					>
-					{#if allModelsPriced}
-						<p id="price-list-add-hint" class="text-right text-sm text-fg-muted">
-							Все модели уже есть в этом прайсе.
-						</p>
-					{/if}
-				</div>
-			</div>
-			<Tooltip.Provider>
-				<DataTable
-					columns={[
-						{ key: 'title', label: 'Изделие' },
-						{ key: 'sku', label: 'Артикул' },
-						{ key: 'price', label: 'Цена, ₽', align: 'end' },
-						{ key: 'actions', label: 'Действия', align: 'end' }
-					]}
-					{rows}
-					total={rows.length}
-					query={{ page: 1, perPage: rows.length || 1 }}
-					onQueryChange={() => {}}
-					emptyTitle="Цен пока нет"
-				>
-					{#snippet cell(row, column)}
-						{#if column.key === 'title'}
-							{row.title}
-						{:else if column.key === 'sku'}
-							{row.sku}
-						{:else if column.key === 'price'}
-							{formatMinor(row.priceMinor)}
-						{:else}
-							<div class="flex justify-end gap-1">
-								<Tooltip.Root>
-									<Tooltip.Trigger>
-										{#snippet child({ props })}
-											<Button
-												{...props}
-												variant="ghost"
-												class="size-11 p-0"
-												aria-label="Изменить"
-												onclick={() => (editing = row)}><Pencil aria-hidden="true" /></Button
-											>
-										{/snippet}
-									</Tooltip.Trigger>
-									<Tooltip.Content role="tooltip">Изменить цену</Tooltip.Content>
-								</Tooltip.Root>
-								<Tooltip.Root>
-									<Tooltip.Trigger>
-										{#snippet child({ props })}
-											<Button
-												{...props}
-												variant="ghost"
-												class="size-11 p-0 text-danger hover:text-danger"
-												aria-label="Удалить"
-												onclick={() => {
-													deleting = row;
-													deleteOpen = true;
-												}}><Trash2 aria-hidden="true" /></Button
-											>
-										{/snippet}
-									</Tooltip.Trigger>
-									<Tooltip.Content role="tooltip">Удалить позицию</Tooltip.Content>
-								</Tooltip.Root>
-							</div>
-						{/if}
-					{/snippet}
-				</DataTable>
-			</Tooltip.Provider>
-		</Card.Content></Card.Root
-	>
-
+	<h1 class="text-3xl">{data.list.title}</h1>
 	<PriceSheetImportForm />
+	<section class="crm-table-section">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h2 class="text-2xl">Позиции прайс-листа</h2>
+			<div
+				class="ml-auto flex flex-col items-end gap-1 sm:flex-row-reverse sm:items-center sm:gap-3"
+			>
+				<Button
+					disabled={availableModels.length === 0}
+					aria-describedby={allModelsPriced ? 'price-list-add-hint' : undefined}
+					onclick={() => {
+						selectedProductId = '';
+						createOpen = true;
+					}}><Plus aria-hidden="true" />Добавить</Button
+				>
+				{#if allModelsPriced}
+					<p id="price-list-add-hint" class="text-right text-sm text-fg-muted">
+						Все модели уже есть в этом прайсе.
+					</p>
+				{/if}
+			</div>
+		</div>
+		<DataTable
+			standard
+			search={{
+				placeholder: 'Введите изделие или артикул',
+				text: (row) => [row.title, row.sku].join(' ')
+			}}
+			columns={[
+				{ key: 'title', label: 'Изделие' },
+				{ key: 'sku', label: 'Артикул' },
+				{ key: 'price', label: 'Цена, ₽', align: 'end' },
+				{ key: 'actions', label: 'Действия', align: 'end' }
+			]}
+			{rows}
+			total={rows.length}
+			query={{ page: 1, perPage: rows.length || 1 }}
+			onQueryChange={() => {}}
+			emptyTitle="Цен пока нет"
+		>
+			{#snippet cell(row, column)}
+				{#if column.key === 'title'}
+					{row.title}
+				{:else if column.key === 'sku'}
+					{row.sku}
+				{:else if column.key === 'price'}
+					{formatMinor(row.priceMinor)}
+				{:else}
+					<RowActions
+						name={row.title}
+						items={[
+							{ label: 'Изменить', run: () => (editing = row) },
+							{
+								label: 'Удалить',
+								destructive: true,
+								run: () => {
+									deleting = row;
+									deleteOpen = true;
+								}
+							}
+						]}
+					/>
+				{/if}
+			{/snippet}
+		</DataTable>
+	</section>
 </div>
 
 <Modal

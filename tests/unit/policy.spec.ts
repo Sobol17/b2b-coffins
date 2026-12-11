@@ -10,6 +10,7 @@ import {
 
 const PRICE_BLIND: readonly RoleCode[] = [
 	'cp_employee',
+	'lead_carpenter',
 	'carpenter',
 	'grinder',
 	'painter',

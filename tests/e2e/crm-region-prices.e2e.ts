@@ -8,7 +8,7 @@ import {
 	products
 } from '../../src/lib/server/db/schema';
 import { e2eDb } from './transitions';
-import { login, logout } from './fixtures';
+import { login, logout, pickRowAction } from './fixtures';
 
 const ORIGIN = 'http://localhost:4173';
 const SKU = 'MDL-201';
@@ -32,13 +32,10 @@ async function regionSheet(): Promise<Buffer> {
 	return Buffer.from(await workbook.xlsx.writeBuffer());
 }
 
-/** Download exactly what the UI offers, then upload the same model sheet unchanged. */
+/** Read the workbook at its direct URL, then upload the same model sheet through the form. */
 async function roundtrip(page: Page, personal: boolean, price: number): Promise<void> {
-	const href = await page
-		.getByRole('link', { name: 'Скачать Excel', exact: true })
-		.getAttribute('href');
-	expect(href).toBe(`${new URL(page.url()).pathname}/${personal ? 'prices.xlsx' : 'export.xlsx'}`);
-	const response = await page.request.get(href!);
+	const href = `${new URL(page.url()).pathname}/${personal ? 'prices.xlsx' : 'export.xlsx'}`;
+	const response = await page.request.get(href);
 	expect(response.status()).toBe(200);
 	expect(response.headers()['content-type']).toContain('spreadsheetml');
 	const buffer = await response.body();
@@ -60,7 +57,7 @@ async function roundtrip(page: Page, personal: boolean, price: number): Promise<
 			new URL(response.url()).searchParams.has(`/${action}`)
 	);
 	await form
-		.getByRole('button', { name: personal ? 'Загрузить Excel' : 'Загрузить', exact: true })
+		.getByRole('button', { name: personal ? 'Загрузить Excel' : 'Загрузить из файла', exact: true })
 		.click();
 	expect(await (await uploaded).json()).toMatchObject({ type: 'success' });
 	await expect(
@@ -84,8 +81,11 @@ async function uploadRegion(page: Page, title: string): Promise<void> {
 	const listForm = page.locator('form[action="?/createList"]');
 	await listForm.getByLabel('Название прайс-листа').fill(title);
 	await listForm.getByRole('button', { name: 'Добавить', exact: true }).click();
-	const listRow = page.getByRole('listitem').filter({ hasText: title });
-	await listRow.getByRole('link', { name: `Позиции прайс-листа ${title}`, exact: true }).click();
+	const listRow = page
+		.getByRole('table', { name: 'Прайс-листы' })
+		.getByTestId('data-table-row')
+		.filter({ hasText: title });
+	await listRow.getByRole('link').click();
 	await expect(page).toHaveURL(/\/crm\/prices\/\d+$/);
 
 	await page.locator('input[name="file"]').setInputFiles({
@@ -93,7 +93,7 @@ async function uploadRegion(page: Page, title: string): Promise<void> {
 		mimeType: XLSX_MIME,
 		buffer: await regionSheet()
 	});
-	await page.getByRole('button', { name: 'Загрузить', exact: true }).click();
+	await page.getByRole('button', { name: 'Загрузить из файла', exact: true }).click();
 	await expect(page.getByTestId('toast').filter({ hasText: 'Прайс загружен' })).toBeVisible();
 	await expect(priceRow(page)).toContainText(/9\s500/);
 	await roundtrip(page, false, 9500);
@@ -141,7 +141,7 @@ test('a regional list uploaded from XLSX prefills the prices of a new counterpar
 		await attachment.evaluate((form) => [...new FormData(form as HTMLFormElement).keys()])
 	).toEqual(['regionPriceListId']);
 	await page.setViewportSize({ width: 390, height: 844 });
-	await attachment.getByRole('combobox', { name: 'Региональный прайс-лист', exact: true }).click();
+	await attachment.getByRole('combobox', { name: 'Прайс-лист', exact: true }).click();
 	await page.getByRole('option', { name: 'Без прайса', exact: true }).click();
 	await attachment.getByRole('button', { name: 'Сохранить привязку' }).click();
 	await expect(
@@ -162,7 +162,7 @@ test('a regional list uploaded from XLSX prefills the prices of a new counterpar
 		staffLimit: before.staffLimit,
 		priceListId: before.priceListId
 	});
-	await attachment.getByRole('combobox', { name: 'Региональный прайс-лист', exact: true }).click();
+	await attachment.getByRole('combobox', { name: 'Прайс-лист', exact: true }).click();
 	await page.getByPlaceholder('Поиск по списку', { exact: true }).fill(region);
 	await page.getByRole('option', { name: region, exact: true }).click();
 	await attachment.getByRole('button', { name: 'Сохранить привязку' }).click();
@@ -207,7 +207,7 @@ test('a full price list explains why adding a model is disabled', async ({ page 
 		await expect(page.getByText(explanation, { exact: true })).toBeVisible();
 		await expect(add).toHaveAccessibleDescription(explanation);
 
-		await page.getByRole('button', { name: 'Удалить', exact: true }).first().click();
+		await pickRowAction(page, page.getByTestId('data-table-row').first(), 'Удалить');
 		await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Удалить' }).click();
 		await expect(add).toBeEnabled();
 		await expect(page.getByText(explanation, { exact: true })).toHaveCount(0);

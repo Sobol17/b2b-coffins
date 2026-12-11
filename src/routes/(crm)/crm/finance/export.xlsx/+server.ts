@@ -11,7 +11,9 @@ export const GET: RequestHandler = async (event) => {
 	let body: Buffer;
 	try {
 		const filters = sheetFilters(event.url, service.defaultRange());
-		body = await new FinanceExportService().sheet(service.feedAll(filters));
+		body = await new FinanceExportService().sheet(
+			service.feedAll(filters, event.url.searchParams.get('search') ?? undefined)
+		);
 	} catch (err) {
 		rethrowAsHttp(err);
 	}

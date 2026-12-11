@@ -27,7 +27,7 @@
 
 <svelte:head><title>Уведомления</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
+<div class="crm-table-page">
 	<div>
 		<h1 class="mb-2 text-3xl">Уведомления</h1>
 		<p class="max-w-2xl text-fg-muted">
@@ -35,19 +35,18 @@
 		</p>
 	</div>
 
-	<Card.Root data-testid="notification-feed">
-		<Card.Content>
-			<FeedList
-				rows={feed.rows}
-				total={feed.total}
-				{query}
-				onQueryChange={changeQuery}
-				timeZone={data.timezone}
-				hrefOf={crmFeedHref(data.can.requests)}
-				readUrl={resolve('/crm/notifications/read')}
-			/>
-		</Card.Content>
-	</Card.Root>
+	<div data-testid="notification-feed">
+		<FeedList
+			standard
+			rows={feed.rows}
+			total={feed.total}
+			{query}
+			onQueryChange={changeQuery}
+			timeZone={data.timezone}
+			hrefOf={crmFeedHref(data.can.requests)}
+			readUrl={resolve('/crm/notifications/read')}
+		/>
+	</div>
 
 	<div>
 		<h2 class="mb-2 text-2xl">Каналы</h2>

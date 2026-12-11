@@ -21,12 +21,12 @@
 
 <Card.Root>
 	<Card.Content class="flex flex-col gap-2" data-testid="created-access">
-		<h2 class="text-2xl">
+		<h2 class="text-base font-semibold">
 			{isReset ? 'Пароль сброшен' : 'Доступ создан'}: {access.user.fullName}
 		</h2>
 		<p class="text-fg-muted">
 			{isReset
-				? `Передайте новый пароль пользователю. Логин: ${access.user.phone ?? access.user.email}. Письмо не отправляется.`
+				? 'Передайте новый пароль пользователю. Письмо не отправляется.'
 				: access.mailSent
 					? `Письмо с паролем ушло на ${access.user.email}.`
 					: 'Передайте временный пароль пользователю сами.'}
@@ -43,8 +43,9 @@
 			</code>
 		</p>
 		<Button
+			standard
 			type="button"
-			variant="secondary"
+			variant="outline"
 			class="self-start"
 			loading={copying}
 			onclick={copyPassword}

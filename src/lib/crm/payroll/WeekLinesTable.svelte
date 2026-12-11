@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
-	import { Button, DataTable, withToast, type DataTableColumn } from '$lib/ui';
+	import RowActions from '$lib/crm/RowActions.svelte';
+	import { DataTable, type DataTableColumn } from '$lib/ui';
 	import type { PayrollLineDto, PayrollWeekDto } from '$lib/types/crm-payroll';
 	import { formatDate } from '$lib/utils/format';
 	import { roubles, signedRoubles } from './labels';
@@ -38,6 +38,8 @@
 </script>
 
 <DataTable
+	standard
+	search={{ placeholder: 'Введите сотрудника', text: (row) => row.line.fullName }}
 	{columns}
 	{rows}
 	total={rows.length}
@@ -74,26 +76,30 @@
 				<span class="text-fg-muted">{row.line.payoutMinor > 0 ? 'Не выплачено' : '—'}</span>
 			{/if}
 		{:else if column.key === 'actions'}
-			<div class="flex flex-wrap justify-end gap-2">
-				{#if week.status === 'open'}
-					<Button variant="secondary" size="sm" onclick={() => onAdjust(row.line)}
-						>Корректировка</Button
-					>
-				{:else if row.line.paidAt && row.line.id !== null}
-					<form
-						method="POST"
-						action="?/unpay"
-						use:enhance={withToast({ success: 'Отметка выплаты снята' })}
-					>
-						<input type="hidden" name="lineId" value={row.line.id} />
-						<Button type="submit" variant="ghost" size="sm" class="text-danger">
-							Снять отметку
-						</Button>
-					</form>
-				{:else if row.line.payoutMinor > 0}
-					<Button variant="secondary" size="sm" onclick={() => onPay(row.line)}>Выплачено</Button>
-				{/if}
-			</div>
+			{#if week.status === 'open'}
+				<RowActions
+					name={row.line.fullName}
+					items={[{ label: 'Корректировка', run: () => onAdjust(row.line) }]}
+				/>
+			{:else if row.line.paidAt && row.line.id !== null}
+				<RowActions
+					name={row.line.fullName}
+					items={[
+						{
+							label: 'Снять отметку',
+							destructive: true,
+							action: '?/unpay',
+							fields: { lineId: row.line.id },
+							toast: { success: 'Отметка выплаты снята' }
+						}
+					]}
+				/>
+			{:else if row.line.payoutMinor > 0}
+				<RowActions
+					name={row.line.fullName}
+					items={[{ label: 'Выплачено', run: () => onPay(row.line) }]}
+				/>
+			{/if}
 		{/if}
 	{/snippet}
 	{#snippet footer(column: DataTableColumn)}

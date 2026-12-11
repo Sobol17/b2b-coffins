@@ -5,7 +5,7 @@
 	import { resolve } from '$app/paths';
 	import { REQUEST_FILTER_KEYS, requestFilterFields } from '$lib/crm/requests/filters';
 	import { FLAG_TITLE, PRIORITY_TITLE, STOCK_TITLE } from '$lib/crm/requests/labels';
-	import { FilterBar, KanbanBoard, buttonVariants, withToast, type KanbanItem } from '$lib/ui';
+	import { FilterBar, KanbanBoard, getButtonClasses, withToast, type KanbanItem } from '$lib/ui';
 	import type { CrmRequestListItemDto } from '$lib/types/crm-request';
 	import type { RequestStatus } from '$lib/types/request';
 	import { formatDayMonth } from '$lib/utils/format';
@@ -64,10 +64,16 @@
 			</p>
 		</div>
 		<div class="flex flex-wrap gap-2 sm:ml-auto">
-			<a class={buttonVariants({ variant: 'secondary' })} href={resolve('/crm/requests')}>
+			<a
+				class={getButtonClasses({ standard: true, variant: 'secondary' })}
+				href={resolve('/crm/requests')}
+			>
 				Реестр
 			</a>
-			<a class={buttonVariants({ variant: 'primary' })} href={resolve('/crm/requests/new')}>
+			<a
+				class={getButtonClasses({ standard: true, variant: 'primary' })}
+				href={resolve('/crm/requests/new')}
+			>
 				Новая заявка
 			</a>
 		</div>

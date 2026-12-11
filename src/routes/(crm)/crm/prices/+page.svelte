@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
+	import RowActions from '$lib/crm/RowActions.svelte';
 	import DiscountRuleForm from '$lib/crm/catalog/DiscountRuleForm.svelte';
 	import PriceListForm from '$lib/crm/catalog/PriceListForm.svelte';
-	import PriceListRow from '$lib/crm/catalog/PriceListRow.svelte';
-	import { Button, Card, Modal, withToast } from '$lib/ui';
-	import * as Tooltip from '$lib/ui/base/tooltip/index.js';
+	import PriceListActions from '$lib/crm/catalog/PriceListActions.svelte';
+	import { Button, DataTable, Modal, type DataTableColumn } from '$lib/ui';
 	import type { CrmDiscountRuleDto, CrmPriceListDto } from '$lib/types/crm-catalog';
 	import type { PageProps } from './$types';
 
@@ -16,71 +16,107 @@
 	const currentRule = $derived(editingRule === 'new' ? null : editingRule);
 	const caption = (from: string | null, to: string | null) =>
 		`${from ?? 'без начала'} — ${to ?? 'без конца'}`;
+	const listColumns: DataTableColumn[] = [
+		{ key: 'title', label: 'Прайс-лист' },
+		{ key: 'period', label: 'Срок действия' },
+		{ key: 'count', label: 'Позиций', align: 'end' },
+		{ key: 'actions', label: 'Действия', align: 'end' }
+	];
+	const ruleColumns: DataTableColumn[] = [
+		{ key: 'percent', label: 'Скидка' },
+		{ key: 'scope', label: 'Контрагент и категория' },
+		{ key: 'period', label: 'Срок действия' },
+		{ key: 'actions', label: 'Действия', align: 'end' }
+	];
+	const scopeOf = (rule: CrmDiscountRuleDto): string =>
+		[
+			data.choices.counterparties.find((row) => row.id === rule.counterpartyId)?.name ??
+				'Все контрагенты',
+			data.categories.find((row) => row.id === rule.categoryId)?.title ?? 'Все категории'
+		].join(' · ');
 </script>
 
 <svelte:head><title>Прайсы и скидки CRM</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+<div class="crm-table-page">
 	<div>
 		<h1 class="mb-2 text-3xl">Прайсы и скидки</h1>
 		<p class="max-w-2xl text-fg-muted">
 			Прайс-лист задаёт цены моделей, правило скидки уменьшает их для контрагента или категории.
 		</p>
 	</div>
-	<Card.Root
-		><Card.Content class="flex flex-col gap-4">
-			<div class="flex flex-wrap items-center gap-3">
-				<h2 class="flex-1 text-2xl">Прайс-листы</h2>
-				<Button variant="secondary" onclick={() => (editingList = 'new')}
-					>Добавить прайс-лист</Button
-				>
-			</div>
-			{#if data.lists.length === 0}<p class="text-fg-muted">Прайс-листов пока нет.</p>{/if}
-			<Tooltip.Provider>
-				<ul class="divide-y divide-border">
-					{#each data.lists as list (list.id)}
-						<PriceListRow {list} onEdit={() => (editingList = list)} />
-					{/each}
-				</ul>
-			</Tooltip.Provider>
-		</Card.Content></Card.Root
-	>
-	<Card.Root
-		><Card.Content class="flex flex-col gap-4">
-			<div class="flex flex-wrap items-center gap-3">
-				<h2 class="flex-1 text-2xl">Правила скидки</h2>
-				<Button variant="secondary" onclick={() => (editingRule = 'new')}>Добавить скидку</Button>
-			</div>
-			{#if data.rules.length === 0}<p class="text-fg-muted">Правил скидки пока нет.</p>{/if}
-			<ul class="divide-y divide-border">
-				{#each data.rules as rule (rule.id)}
-					<li class="flex flex-wrap items-center gap-2 py-3">
-						<div class="min-w-56 flex-1">
-							<strong>{rule.percent} %</strong>
-							<p class="text-sm text-fg-muted">
-								{data.choices.counterparties.find((row) => row.id === rule.counterpartyId)?.name ??
-									'Все контрагенты'} · {data.categories.find((row) => row.id === rule.categoryId)
-									?.title ?? 'Все категории'} · {caption(rule.validFrom, rule.validTo)}
-							</p>
-						</div>
-						<Button variant="ghost" size="sm" onclick={() => (editingRule = rule)}>Изменить</Button>
-						<form
-							method="POST"
-							action="?/deleteRule"
-							use:enhance={withToast({ success: 'Правило удалено' })}
-						>
-							<input type="hidden" name="id" value={rule.id} /><Button
-								type="submit"
-								variant="ghost"
-								class="text-danger"
-								size="sm">Удалить</Button
-							>
-						</form>
-					</li>
-				{/each}
-			</ul>
-		</Card.Content></Card.Root
-	>
+	<div class="crm-table-section">
+		<div class="flex flex-wrap items-center gap-3">
+			<h2 class="flex-1 text-2xl">Прайс-листы</h2>
+			<Button variant="secondary" onclick={() => (editingList = 'new')}>Добавить прайс-лист</Button>
+		</div>
+		<DataTable
+			standard
+			label="Прайс-листы"
+			columns={listColumns}
+			rows={data.lists}
+			total={data.lists.length}
+			query={{ page: 1, perPage: Math.max(1, data.lists.length) }}
+			onQueryChange={() => undefined}
+			rowHref={(list) => resolve(`/crm/prices/${list.id}`)}
+			search={{ placeholder: 'Введите название прайса', text: (list) => list.title }}
+			emptyTitle="Прайс-листов пока нет"
+		>
+			{#snippet cell(list, column)}
+				{#if column.key === 'title'}
+					<div class="font-medium">{list.title}</div>
+					<p class="text-sm text-fg-muted">{list.isBase ? 'Базовый' : 'Персональный'}</p>
+				{:else if column.key === 'period'}
+					{caption(list.validFrom, list.validTo)}
+				{:else if column.key === 'count'}
+					{list.items.length}
+				{:else}
+					<PriceListActions {list} onEdit={() => (editingList = list)} />
+				{/if}
+			{/snippet}
+		</DataTable>
+	</div>
+	<div class="crm-table-section">
+		<div class="flex flex-wrap items-center gap-3">
+			<h2 class="flex-1 text-2xl">Правила скидки</h2>
+			<Button variant="secondary" onclick={() => (editingRule = 'new')}>Добавить скидку</Button>
+		</div>
+		<DataTable
+			standard
+			label="Правила скидки"
+			columns={ruleColumns}
+			rows={data.rules}
+			total={data.rules.length}
+			query={{ page: 1, perPage: Math.max(1, data.rules.length) }}
+			onQueryChange={() => undefined}
+			search={{ placeholder: 'Введите контрагента или категорию', text: scopeOf }}
+			emptyTitle="Правил скидки пока нет"
+		>
+			{#snippet cell(rule, column)}
+				{#if column.key === 'percent'}
+					{rule.percent} %
+				{:else if column.key === 'scope'}
+					{scopeOf(rule)}
+				{:else if column.key === 'period'}
+					{caption(rule.validFrom, rule.validTo)}
+				{:else}
+					<RowActions
+						name={scopeOf(rule)}
+						items={[
+							{ label: 'Изменить', run: () => (editingRule = rule) },
+							{
+								label: 'Удалить',
+								destructive: true,
+								action: '?/deleteRule',
+								fields: { id: rule.id },
+								toast: { success: 'Правило удалено' }
+							}
+						]}
+					/>
+				{/if}
+			{/snippet}
+		</DataTable>
+	</div>
 </div>
 
 <Modal

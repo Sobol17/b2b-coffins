@@ -6,7 +6,7 @@ import {
 	stockItems,
 	stockMoves
 } from '../../src/lib/server/db/schema';
-import { crmNavLink, login, purchaseMoneyKeys } from './fixtures';
+import { crmNavLink, login, purchaseMoneyKeys, pickRowAction } from './fixtures';
 import { e2eDb } from './transitions';
 
 const ORIGIN = 'http://localhost:4173';
@@ -103,7 +103,14 @@ test('C8 DoD: the balance is the sum of the moves and opens into them', async ({
 	await expect(page.getByTestId('move-qty')).toHaveText(['-5', '+12']);
 
 	// A mistake is reversed, not deleted: the journal keeps all three rows.
-	await page.getByRole('button', { name: 'Сторнировать' }).first().click();
+	await pickRowAction(
+		page,
+		page
+			.getByTestId('data-table-row')
+			.filter({ has: page.getByRole('button', { name: /^Действия: / }) })
+			.first(),
+		'Сторнировать'
+	);
 	await page.getByTestId('modal').getByRole('button', { name: 'Сторнировать' }).click();
 	await expect(page.getByText('Движение сторнировано').first()).toBeVisible();
 	await expect(balance(page)).toHaveText('12');
@@ -149,8 +156,18 @@ test('C8 DoD: an inventory is saved as a draft and applied in one operation', as
 	const line = page.getByRole('row').filter({ hasText: code });
 	await expect(line).toContainText('12');
 	await line.getByRole('spinbutton').fill('9');
+	const search = page.getByRole('searchbox', { name: 'Поиск' });
+	let saves = 0;
+	page.on('request', (request) => {
+		if (request.method() === 'POST' && request.url().includes('?/save')) saves += 1;
+	});
+	await search.fill('missing-inventory-line');
+	await expect(line).toBeHidden();
+	await search.press('Enter');
 	await page.getByRole('button', { name: 'Сохранить черновик' }).click();
 	await expect(page.getByText('Черновик сохранён').first()).toBeVisible();
+	expect(saves).toBe(1);
+	await search.fill('');
 	await expect(line).toContainText('-3');
 
 	// The draft wrote nothing to the journal.

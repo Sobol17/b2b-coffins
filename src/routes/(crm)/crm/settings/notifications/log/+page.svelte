@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import DeliveryTable from '$lib/crm/notifications/DeliveryTable.svelte';
 	import { DELIVERY_LABEL, EVENT_LABEL } from '$lib/notifications/labels';
-	import { Card, FilterBar, type FilterField } from '$lib/ui';
+	import { FilterBar, type FilterField } from '$lib/ui';
 	import { EVENT_KEYS } from '$lib/types/events';
 	import type { ListQuery } from '$lib/types/list';
 	import { NOTIFICATION_STATUSES } from '$lib/types/notifications';
@@ -15,6 +15,7 @@
 	const FILTER_KEYS = ['eventKey', 'status'] as const;
 
 	const fields: FilterField[] = [
+		{ key: 'search', label: 'Поиск', type: 'text', placeholder: 'Введите имя или номер заявки' },
 		{
 			key: 'eventKey',
 			label: 'Событие',
@@ -37,7 +38,7 @@
 		}
 	];
 
-	let filters = $state(filtersOf(page.url, FILTER_KEYS));
+	let filters = $state(filtersOf(page.url, [...FILTER_KEYS, 'search']));
 
 	const query = $derived(listQueryOf(page.url, data.log));
 
@@ -50,7 +51,7 @@
 
 <svelte:head><title>Журнал отправок</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+<div class="flex min-w-0 flex-col gap-6">
 	<div>
 		<h1 class="mb-2 text-3xl">Журнал отправок</h1>
 		<p class="max-w-3xl text-fg-muted">
@@ -59,16 +60,14 @@
 		</p>
 	</div>
 
-	<Card.Root data-testid="delivery-log">
-		<Card.Content class="flex flex-col gap-4">
-			<FilterBar {fields} bind:filters />
-			<DeliveryTable
-				rows={data.log.rows}
-				total={data.log.total}
-				{query}
-				onQueryChange={changeQuery}
-				timeZone={data.timezone}
-			/>
-		</Card.Content>
-	</Card.Root>
+	<div data-testid="delivery-log" class="crm-table-results">
+		<FilterBar standard searchKey="search" {fields} bind:filters />
+		<DeliveryTable
+			rows={data.log.rows}
+			total={data.log.total}
+			{query}
+			onQueryChange={changeQuery}
+			timeZone={data.timezone}
+		/>
+	</div>
 </div>

@@ -1,3 +1,4 @@
+import { ValidationError } from '../core/errors';
 import { DebtRepository } from '../counterparty/debt.repository';
 import type { Tx } from '../db/client';
 import { OrgService } from '../settings/org.service';
@@ -65,8 +66,8 @@ export class CrmCounterpartyService extends CounterpartyBaseService {
 		});
 	}
 
-	choices(): CrmCounterpartyChoicesDto {
-		return this.counterparties.choices();
+	choices(includeAllPriceLists = false): CrmCounterpartyChoicesDto {
+		return this.counterparties.choices(undefined, includeAllPriceLists && this.ctx.canSeePrices);
 	}
 
 	/** Creates the card independently from any portal account. */
@@ -125,14 +126,22 @@ export class CrmCounterpartyService extends CounterpartyBaseService {
 		});
 	}
 
-	/** Changes only the regional attachment; existing personal prices need an explicit refill. */
+	/** Changes only the price list attachment; existing personal prices need an explicit refill. */
 	assignPriceList(id: number, regionPriceListId: number | null): CrmCounterpartyCardDto {
 		this.assert(this.ctx.canSeePrices, 'counterparty.prices');
 		return this.audited({ action: 'counterparty.terms_update', entity: 'counterparties' }, (tx) => {
 			const old = this.requireCounterparty(id, tx);
-			this.validateRegion(regionPriceListId, tx);
+			if (regionPriceListId !== null && !this.counterparties.hasPriceList(regionPriceListId, tx)) {
+				throw new ValidationError('Выберите существующий прайс-лист', {
+					field: 'regionPriceListId'
+				});
+			}
 			this.counterparties.update(id, { regionPriceListId }, tx);
-			if (regionPriceListId !== null && regionPriceListId !== old.regionPriceListId) {
+			if (
+				regionPriceListId !== null &&
+				regionPriceListId !== old.regionPriceListId &&
+				this.counterparties.isRegionList(regionPriceListId, tx)
+			) {
 				this.filler.fill(old, regionPriceListId, false, tx);
 			}
 			return {

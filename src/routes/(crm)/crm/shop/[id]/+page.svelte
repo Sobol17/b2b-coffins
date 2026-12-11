@@ -4,11 +4,12 @@
 	import JobRow from '$lib/crm/shop/JobRow.svelte';
 	import { stationTitle } from '$lib/crm/shop/labels';
 	import { PRIORITY_TITLE } from '$lib/crm/requests/labels';
-	import { Card, TONE_CLASS, TouchButton, withToast } from '$lib/ui';
+	import { Button, Card, Checkbox, TONE_CLASS, withToast } from '$lib/ui';
 	import { formatDateTime } from '$lib/utils/format';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	let selected = $derived(data.carpenterCrew?.selected ?? []);
 	const task = $derived(data.task);
 	const open = $derived(task.completedAt === null);
 </script>
@@ -48,6 +49,44 @@
 		{/if}
 	</div>
 
+	{#if open && data.attendance.mayMark && !data.attendance.isPresent}
+		<p class="text-sm text-fg-muted">
+			Чтобы взять изделие, отметьтесь в разделе
+			<a class="text-link underline" href={resolve('/crm/shop')}>«Цех»</a>.
+		</p>
+	{/if}
+	{#if data.carpenterCrew}
+		<Card.Root>
+			<Card.Header><Card.Title>Кто работал над заявкой</Card.Title></Card.Header>
+			<Card.Content>
+				<form
+					method="POST"
+					action="?/crew"
+					class="flex flex-col gap-3"
+					use:enhance={withToast({ reset: false, success: 'Состав столяров сохранён' })}
+				>
+					{#each data.carpenterCrew.people as person (person.id)}
+						<Checkbox
+							label={person.active ? person.fullName : `${person.fullName} (неактивен)`}
+							bind:checked={
+								() => selected.includes(person.id),
+								(checked) => {
+									selected = checked
+										? [...selected, person.id]
+										: selected.filter((id) => id !== person.id);
+								}
+							}
+						/>
+					{/each}
+					{#each selected as id (id)}<input type="hidden" name="userId" value={id} />{/each}
+					<Button type="submit" variant="secondary" size="touch" class="self-start"
+						>Сохранить состав</Button
+					>
+				</form>
+			</Card.Content>
+		</Card.Root>
+	{/if}
+
 	<Card.Root>
 		<Card.Header>
 			<Card.Title>Позиции</Card.Title>
@@ -62,18 +101,4 @@
 			</ul>
 		</Card.Content>
 	</Card.Root>
-
-	{#if open}
-		<div class="flex flex-wrap gap-3">
-			<form
-				method="POST"
-				action="?/complete"
-				use:enhance={withToast({ success: 'Передано на следующую станцию' })}
-			>
-				<TouchButton type="submit" variant="primary" disabled={!task.canComplete}>
-					Передать дальше
-				</TouchButton>
-			</form>
-		</div>
-	{/if}
 </div>

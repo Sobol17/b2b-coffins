@@ -1,3 +1,4 @@
+import { ShopAttendanceService } from '../../../src/lib/server/crm-shop/shop-attendance.service';
 import { eq } from 'drizzle-orm';
 import { ShopService } from '../../../src/lib/server/crm-shop/shop.service';
 import { ShopUnitService } from '../../../src/lib/server/crm-shop/shop-unit.service';
@@ -28,6 +29,7 @@ export const second = crmActor(
 		fullName: 'Другой столяр'
 	})
 );
+new ShopAttendanceService(second).mark(true);
 export const DAY = '2026-10-11';
 export const calendar = () => calendarAt('2026-10-11T15:00:00Z');
 export const units = (actor = world.actors.carpenter) => new ShopUnitService(actor, calendar());

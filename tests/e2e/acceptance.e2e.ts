@@ -73,7 +73,7 @@ test.describe.serial('one request through all seven roles', () => {
 		test(`${role} takes the request at the station and passes it on`, async ({ page }) => {
 			await login(page, role);
 
-			await expectSections(page, ['Цех', 'Склад'], ['Заявки', 'Доставка', 'Выплаты', 'Отчёты']);
+			await expectSections(page, ['Цех', 'Склад'], ['Заявки', 'Доставка', 'Выплаты', 'Аналитика']);
 			expect((await page.goto(shared.card))?.status()).toBe(403);
 			await passStation(page, shared.number);
 			expect(purchaseMoneyKeys(await page.content())).toEqual([]);
@@ -86,7 +86,7 @@ test.describe.serial('one request through all seven roles', () => {
 
 	test('driver hears of the ready request, loads it and hands it over', async ({ page }) => {
 		await login(page, 'driver');
-		await expectSections(page, ['Доставка'], ['Заявки', 'Цех', 'Склад', 'Выплаты', 'Отчёты']);
+		await expectSections(page, ['Доставка'], ['Заявки', 'Цех', 'Склад', 'Выплаты', 'Аналитика']);
 		await expectInBell(page, '/crm', 'Заявка готова к выдаче');
 		expect((await page.goto(shared.card))?.status()).toBe(403);
 

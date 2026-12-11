@@ -1,8 +1,9 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { withTransaction } from '../../src/lib/server/core/tx';
+import { ShopTaskService } from '../../src/lib/server/crm-shop/shop-task.service';
 import { ShopDispatch } from '../../src/lib/server/crm-shop/shop-dispatch';
 import type { Db } from '../../src/lib/server/db/client';
-import { roles, userRoles, users } from '../../src/lib/server/db/schema';
+import { roles, shopJobs, shopTasks, userRoles, users } from '../../src/lib/server/db/schema';
 import { RequestTransitionService } from '../../src/lib/server/request/request-transition.service';
 import { actorContext } from './request';
 
@@ -16,7 +17,7 @@ export function shopSync(db: Db): { pieces: number; ready: number } {
 		.from(users)
 		.innerJoin(userRoles, eq(userRoles.userId, users.id))
 		.innerJoin(roles, eq(roles.id, userRoles.roleId))
-		.where(and(eq(roles.code, 'owner'), eq(users.isActive, true)))
+		.where(and(eq(roles.code, 'owner'), eq(users.isActive, true), isNull(users.deletedAt)))
 		.orderBy(asc(users.id))
 		.limit(1)
 		.all();
@@ -24,6 +25,16 @@ export function shopSync(db: Db): { pieces: number; ready: number } {
 	const ctx = actorContext(db, owner.id);
 	return withTransaction((tx) => {
 		const { added } = new ShopDispatch().run(tx);
+		const finished = tx
+			.select({ id: shopTasks.id })
+			.from(shopTasks)
+			.innerJoin(shopJobs, eq(shopJobs.taskId, shopTasks.id))
+			.where(and(isNull(shopTasks.completedAt), isNull(shopJobs.finishedAt)))
+			.groupBy(shopTasks.id)
+			.having(sql`sum(${shopJobs.qty} - ${shopJobs.doneQty}) = 0`)
+			.all();
+		const tasks = new ShopTaskService(ctx);
+		for (const { id } of finished) tasks.advanceIfDone(id, tx);
 		const ready = new RequestTransitionService(ctx).settleWork(tx);
 		return { pieces: added, ready: ready.length };
 	});

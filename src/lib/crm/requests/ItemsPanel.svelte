@@ -1,8 +1,9 @@
 <script lang="ts">
+	import RowActions from '$lib/crm/RowActions.svelte';
 	import LineModal from './LineModal.svelte';
 	import LineShop from './LineShop.svelte';
 	import EntityList from '$lib/crm/EntityList.svelte';
-	import { Button, Card, PriceCell } from '$lib/ui';
+	import { Button, PriceCell } from '$lib/ui';
 	import type { CrmRequestCardDto, CrmRequestVariantChoice } from '$lib/types/crm-request';
 	import type { RequestItemDto } from '$lib/types/request';
 
@@ -29,11 +30,11 @@
 	}
 </script>
 
-<Card.Root>
-	<Card.Header class="flex flex-row flex-wrap items-center gap-3">
-		<div class="flex-1">
-			<Card.Title>Состав</Card.Title>
-			<Card.Description>
+<section class="crm-table-section">
+	<header class="flex flex-row flex-wrap items-center gap-3">
+		<div class="flex flex-1 flex-col gap-2">
+			<h2 class="text-xl leading-tight font-semibold">Состав</h2>
+			<p class="text-sm text-muted-foreground">
 				{#if card.itemsEdit === 'free'}
 					До приёма в работу цены пересчитываются по текущему прайсу.
 				{:else if card.itemsEdit === 'controlled'}
@@ -41,14 +42,23 @@
 				{:else}
 					Состав закрыт: изделие изготовлено или заявка вышла из потока.
 				{/if}
-			</Card.Description>
+			</p>
 		</div>
 		{#if editable}
 			<Button variant="secondary" onclick={() => openLine(null)}>Добавить позицию</Button>
 		{/if}
-	</Card.Header>
-	<Card.Content>
-		<EntityList {rows} emptyTitle="В заявке нет позиций" actions={editable ? edit : undefined}>
+	</header>
+	<div class="crm-table-results">
+		<EntityList
+			label="Позиция заявки"
+			search={{
+				placeholder: 'Введите изделие, артикул или материал',
+				text: (row) => [row.productTitle, row.sku, row.materialTitle].join(' ')
+			}}
+			{rows}
+			emptyTitle="В заявке нет позиций"
+			actions={editable ? edit : undefined}
+		>
 			{#snippet item(row: RequestItemDto)}
 				<div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
 					<div class="min-w-0">
@@ -78,7 +88,7 @@
 		</EntityList>
 		{#if withMoney}
 			<dl
-				class="mt-4 grid max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm"
+				class="grid max-w-sm grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm"
 				data-testid="request-totals"
 			>
 				<dt class="text-fg-muted">Позиции</dt>
@@ -91,11 +101,11 @@
 				<dd class="text-right font-medium"><PriceCell valueMinor={card.totalMinor} /></dd>
 			</dl>
 		{/if}
-	</Card.Content>
-</Card.Root>
+	</div>
+</section>
 
 {#snippet edit(row: RequestItemDto)}
-	<Button variant="ghost" size="sm" onclick={() => openLine(row)}>Изменить</Button>
+	<RowActions name={row.productTitle} items={[{ label: 'Изменить', run: () => openLine(row) }]} />
 {/snippet}
 
 {#key editing}

@@ -1,3 +1,4 @@
+import { PayrollStaffRepository } from '../../src/lib/server/crm-payroll/payroll-staff.repository';
 import { accountEmailSchema, accountPhoneSchema } from '../../src/lib/validation/contact';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
@@ -55,22 +56,27 @@ export async function userCreate(db: Db, argv: readonly string[]): Promise<void>
 	const [role] = db.select({ id: roles.id }).from(roles).where(eq(roles.code, input.role)).all();
 	if (!role) throw new Error(`role ${input.role} is missing, run the seed first`);
 
-	const [created] = db
-		.insert(users)
-		.values({
-			email: input.email,
-			passwordHash: await hashPassword(input.password),
-			fullName: input.name,
-			phone: input.phone,
-			scope,
-			counterpartyId,
-			// CLI hands out a temporary password: the account must change it on first login.
-			mustChangePassword: true
-		})
-		.returning()
-		.all();
-	if (!created) throw new Error(`failed to create user ${input.email}`);
+	const passwordHash = await hashPassword(input.password);
+	const created = db.transaction((tx) => {
+		const [created] = tx
+			.insert(users)
+			.values({
+				email: input.email,
+				passwordHash,
+				fullName: input.name,
+				phone: input.phone,
+				scope,
+				counterpartyId,
+				// CLI hands out a temporary password: the account must change it on first login.
+				mustChangePassword: true
+			})
+			.returning()
+			.all();
+		if (!created) throw new Error(`failed to create user ${input.email}`);
 
-	db.insert(userRoles).values({ userId: created.id, roleId: role.id }).run();
+		tx.insert(userRoles).values({ userId: created.id, roleId: role.id }).run();
+		new PayrollStaffRepository().syncAccount(created.id, [input.role], tx);
+		return created;
+	});
 	console.log(JSON.stringify({ id: created.id, email: created.email, scope, role: input.role }));
 }

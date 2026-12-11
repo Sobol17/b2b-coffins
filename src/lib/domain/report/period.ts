@@ -3,6 +3,8 @@ import { startOfDayInZone } from '$lib/domain/time/zone';
 import type { ReportPreset, SalesBucket } from '$lib/types/crm-reports';
 
 const DAY_MS = 86_400_000;
+const DAY_BUCKET_MAX = 31;
+const WEEK_BUCKET_MAX = 92;
 
 export interface ReportRange {
 	readonly from: string;
@@ -23,6 +25,13 @@ const isDate = (isoDate: string): boolean =>
 /** Both ends count: a range of one date is one day long. */
 export function rangeDays(range: ReportRange): number {
 	return Math.round((utc(range.to) - utc(range.from)) / DAY_MS) + 1;
+}
+
+/** Use fewer buckets as the period grows, so the trend remains readable. */
+export function pickBucket(range: ReportRange): SalesBucket {
+	const days = rangeDays(range);
+	if (days <= DAY_BUCKET_MAX) return 'day';
+	return days <= WEEK_BUCKET_MAX ? 'week' : 'month';
 }
 
 export function rangeProblem(range: ReportRange, maxDays: number): RangeProblem | null {

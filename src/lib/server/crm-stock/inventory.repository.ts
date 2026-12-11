@@ -1,5 +1,6 @@
-import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
+import { and, or, asc, desc, eq, isNull, sql } from 'drizzle-orm';
 import { countExpression, offsetFor } from '../core/list';
+import { containsText } from '../core/search';
 import { BaseRepository } from '../core/repository';
 import type { Tx } from '../db/client';
 import {
@@ -67,8 +68,22 @@ export class InventoryRepository extends BaseRepository<typeof inventories> {
 	}
 
 	list(query: ListQuery<unknown>): { rows: InventoryRow[]; total: number } {
-		const [counted] = this.db().select({ total: countExpression }).from(inventories).all();
+		const { search } = query;
+		const where =
+			search === undefined
+				? undefined
+				: or(
+						containsText(sql`cast(${inventories.id} as text)`, search),
+						containsText(users.fullName, search)
+					);
+		const [counted] = this.db()
+			.select({ total: countExpression })
+			.from(inventories)
+			.innerJoin(users, eq(users.id, inventories.createdById))
+			.where(where)
+			.all();
 		const rows = this.select()
+			.where(where)
 			.orderBy(desc(inventories.id))
 			.limit(query.perPage)
 			.offset(offsetFor(query))

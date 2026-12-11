@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 import { products, stockItems } from '../../src/lib/server/db/schema';
-import { login, logout } from './fixtures';
+import { login, logout, pickRowAction } from './fixtures';
 import { e2eDb } from './transitions';
 
 // The server render shows the button before hydration wires it, so the click is retried.
@@ -10,13 +10,6 @@ async function openModal(page: Page, button: string): Promise<void> {
 		await page.getByRole('button', { name: button }).click();
 		await expect(page.getByTestId('modal')).toBeVisible({ timeout: 1000 });
 	}).toPass();
-}
-
-/** Bits closes tooltips on scroll, so finish scrolling before moving the pointer. */
-async function hoverTooltip(page: Page, trigger: Locator, text: string): Promise<void> {
-	await trigger.scrollIntoViewIfNeeded();
-	await trigger.hover();
-	await expect(page.getByRole('tooltip')).toHaveText(text);
 }
 
 test('the white variant form searches stock by code and name', async ({ page }) => {
@@ -78,7 +71,7 @@ test('C2 fills and publishes a model through CRM; the portal never receives cost
 	await create.getByRole('button', { name: 'Добавить модель' }).click();
 	const row = page.getByTestId('data-table-row').filter({ hasText: sku });
 	await expect(row).toContainText(title);
-	await row.getByRole('link', { name: 'Открыть' }).click();
+	await pickRowAction(page, row, 'Открыть');
 	await expect(page).toHaveURL(/\/crm\/catalog\/\d+$/);
 	const productUrl = new URL(page.url()).pathname;
 
@@ -125,25 +118,19 @@ test('C2 fills and publishes a model through CRM; the portal never receives cost
 	const listForm = page.locator('form[action="?/createList"]');
 	await listForm.getByLabel('Название прайс-листа').fill(listTitle);
 	await listForm.getByRole('button', { name: 'Добавить', exact: true }).click();
-	const listRow = page.getByRole('listitem').filter({ hasText: listTitle });
+	const listRow = page
+		.getByRole('table', { name: 'Прайс-листы' })
+		.getByTestId('data-table-row')
+		.filter({ hasText: listTitle });
 	await expect(listRow).toBeVisible();
-	const listLink = listRow.getByRole('link', {
-		name: `Позиции прайс-листа ${listTitle}`,
-		exact: true
-	});
+	const listLink = listRow.getByRole('link', { name: new RegExp(listTitle) });
 	await expect(listLink).toHaveAttribute('href', /\/crm\/prices\/\d+$/);
-	await expect(listRow.getByRole('button', { name: 'Изменить', exact: true })).toHaveText('');
-	await hoverTooltip(
-		page,
-		listRow.getByRole('button', { name: 'Изменить', exact: true }),
-		'Изменить прайс-лист'
-	);
-	await listRow.getByRole('button', { name: 'Изменить', exact: true }).click();
+	await expect(listRow.getByRole('button', { name: /^Действия: / })).toHaveText('');
+	await pickRowAction(page, listRow, 'Изменить');
 	await expect(page).toHaveURL(/\/crm\/prices$/);
 	await expect(page.getByTestId('modal')).toContainText('Изменить прайс-лист');
 	await page.getByTestId('modal').getByRole('button', { name: 'Отмена', exact: true }).click();
-	await expect(listRow.getByRole('button', { name: 'Удалить', exact: true })).toHaveText('');
-	await listRow.getByRole('button', { name: 'Удалить', exact: true }).click();
+	await pickRowAction(page, listRow, 'Удалить');
 	await expect(page.getByTestId('confirm-dialog')).toContainText(listTitle);
 	await expect(page).toHaveURL(/\/crm\/prices$/);
 	await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Отмена' }).click();
@@ -183,9 +170,7 @@ test('C2 fills and publishes a model through CRM; the portal never receives cost
 	const priceRow = page.getByTestId('data-table-row').filter({ hasText: sku });
 	await expect(priceRow).toContainText(title);
 	await expect(priceRow).toContainText(/1\s100/);
-	await expect(priceRow.getByRole('button', { name: 'Изменить' })).toHaveText('');
-	await hoverTooltip(page, priceRow.getByRole('button', { name: 'Изменить' }), 'Изменить цену');
-	await priceRow.getByRole('button', { name: 'Изменить' }).click();
+	await pickRowAction(page, priceRow, 'Изменить');
 	const editPrice = page.getByTestId('modal');
 	await expect(editPrice.getByLabel('Цена')).toHaveValue(/1\s100/);
 	await editPrice.getByLabel('Цена').fill('1200');
@@ -193,8 +178,8 @@ test('C2 fills and publishes a model through CRM; the portal never receives cost
 	await expect(editPrice).toBeHidden();
 	await expect(priceRow).toContainText(/1\s200/);
 	await page.setViewportSize({ width: 390, height: 844 });
-	await expect(priceRow.getByRole('button', { name: 'Изменить' })).toBeInViewport();
-	await priceRow.getByRole('button', { name: 'Удалить' }).click();
+	await expect(priceRow.getByRole('button', { name: /^Действия: / })).toBeInViewport();
+	await pickRowAction(page, priceRow, 'Удалить');
 	await page.getByTestId('confirm-dialog').getByRole('button', { name: 'Удалить' }).click();
 	await expect(priceRow).toHaveCount(0);
 	await page.setViewportSize({ width: 1280, height: 900 });
@@ -215,7 +200,7 @@ test('C2 fills and publishes a model through CRM; the portal never receives cost
 	// The administrator reads the cost of the stock item on the variant (tech.md v1.62).
 	expect(body).toContain('costPriceMinor');
 	const saved = await page.request.post(`${productUrl}?/updateVariant`, {
-		headers: { origin: 'http://localhost:4173' },
+		headers: { origin: new URL(page.url()).origin },
 		form: {
 			id: variantId,
 			sku: `${sku}-190`,

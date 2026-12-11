@@ -126,3 +126,10 @@ export function workshopRolesTowards(
 export function prefKey(eventKey: EventKey, channel: NotificationChannel): string {
 	return `${eventKey}:${channel}`;
 }
+
+/** The lead works on the carpenter station and controls the same station alerts. */
+export function effectiveNotificationRoles(roles: readonly RoleCode[]): readonly RoleCode[] {
+	return roles.includes('lead_carpenter') && !roles.includes('carpenter')
+		? [...roles, 'carpenter']
+		: roles;
+}

@@ -1,5 +1,6 @@
-import { and, desc, eq, ne, sql } from 'drizzle-orm';
+import { and, or, desc, eq, ne, sql } from 'drizzle-orm';
 import { countExpression, offsetFor } from '../core/list';
+import { containsText } from '../core/search';
 import { BaseRepository } from '../core/repository';
 import { paymentMarks, requests, users } from '../db/schema';
 import { MARK_COLUMNS, type PaymentMarkRow } from '../payment/payment-mark.repository';
@@ -37,7 +38,12 @@ export class CounterpartyLedgerRepository extends BaseRepository<typeof requests
 		query: ListQuery<unknown>,
 		withMoney: boolean
 	): { rows: RegistryRow[]; total: number } {
-		const where = and(eq(requests.counterpartyId, counterpartyId), ne(requests.status, 'draft'));
+		const { search } = query;
+		const where = and(
+			eq(requests.counterpartyId, counterpartyId),
+			ne(requests.status, 'draft'),
+			search === undefined ? undefined : containsText(requests.number, search)
+		);
 		const [counted] = this.db()
 			.select({ total: countExpression })
 			.from(requests)
@@ -60,11 +66,22 @@ export class CounterpartyLedgerRepository extends BaseRepository<typeof requests
 		counterpartyId: number,
 		query: ListQuery<unknown>
 	): { rows: PaymentMarkRow[]; total: number } {
-		const where = eq(requests.counterpartyId, counterpartyId);
+		const { search } = query;
+		const where = and(
+			eq(requests.counterpartyId, counterpartyId),
+			search === undefined
+				? undefined
+				: or(
+						containsText(requests.number, search),
+						containsText(paymentMarks.comment, search),
+						containsText(users.fullName, search)
+					)
+		);
 		const [counted] = this.db()
 			.select({ total: countExpression })
 			.from(paymentMarks)
 			.innerJoin(requests, eq(requests.id, paymentMarks.requestId))
+			.innerJoin(users, eq(users.id, paymentMarks.createdById))
 			.where(where)
 			.all();
 		const rows = this.db()

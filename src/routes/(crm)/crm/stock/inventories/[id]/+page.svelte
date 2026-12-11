@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import InventoryLines from '$lib/crm/stock/InventoryLines.svelte';
 	import { INVENTORY_STATUS_TITLE, KIND_PLURAL } from '$lib/crm/stock/labels';
-	import { Breadcrumbs, Button, Card, TONE_CLASS, Textarea, withToast } from '$lib/ui';
+	import { Breadcrumbs, Button, TONE_CLASS, Textarea, withToast } from '$lib/ui';
 	import { formatDateTime } from '$lib/utils/format';
 	import type { PageProps } from './$types';
 
@@ -16,7 +16,7 @@
 
 <svelte:head><title>{title}</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+<div class="crm-table-page">
 	<Breadcrumbs
 		items={[
 			{ label: 'Склад', href: resolve('/crm/stock') },
@@ -43,44 +43,40 @@
 		· расхождений {card.diffCount} из {card.lineCount}
 	</p>
 
-	<Card.Root>
-		<Card.Content>
-			{#if editable}
-				<form
-					method="POST"
-					action="?/save"
-					class="flex flex-col gap-4"
-					use:enhance={withToast({
-						reset: false,
-						success: (result) =>
-							result?.['action'] === 'apply' ? 'Инвентаризация проведена' : 'Черновик сохранён'
-					})}
-				>
-					<InventoryLines lines={card.lines} editable />
-					<Textarea
-						name="comment"
-						label="Комментарий"
-						placeholder="Введите комментарий"
-						value={card.comment ?? ''}
-						maxlength={500}
-					/>
-					<p class="text-sm text-fg-muted">
-						«По учёту» показывает остаток на эту минуту. Проведение сверит факт с остатком ещё раз и
-						запишет движение по каждой строке с расхождением.
-					</p>
-					<div class="flex flex-wrap gap-2">
-						<Button type="submit" variant="secondary">Сохранить черновик</Button>
-						<Button type="submit" formaction="?/apply">Провести</Button>
-					</div>
-				</form>
-			{:else}
-				<div class="flex flex-col gap-4">
-					<InventoryLines lines={card.lines} editable={false} />
-					{#if card.comment}<p class="text-sm text-fg-muted">{card.comment}</p>{/if}
-				</div>
-			{/if}
-		</Card.Content>
-	</Card.Root>
+	{#if editable}
+		<form
+			method="POST"
+			action="?/save"
+			class="flex flex-col gap-4"
+			use:enhance={withToast({
+				reset: false,
+				success: (result) =>
+					result?.['action'] === 'apply' ? 'Инвентаризация проведена' : 'Черновик сохранён'
+			})}
+		>
+			<InventoryLines lines={card.lines} editable />
+			<Textarea
+				name="comment"
+				label="Комментарий"
+				placeholder="Введите комментарий"
+				value={card.comment ?? ''}
+				maxlength={500}
+			/>
+			<p class="text-sm text-fg-muted">
+				«По учёту» показывает остаток на эту минуту. Проведение сверит факт с остатком ещё раз и
+				запишет движение по каждой строке с расхождением.
+			</p>
+			<div class="flex flex-wrap gap-2">
+				<Button type="submit" variant="secondary">Сохранить черновик</Button>
+				<Button type="submit" formaction="?/apply">Провести</Button>
+			</div>
+		</form>
+	{:else}
+		<div class="flex flex-col gap-4">
+			<InventoryLines lines={card.lines} editable={false} />
+			{#if card.comment}<p class="text-sm text-fg-muted">{card.comment}</p>{/if}
+		</div>
+	{/if}
 
 	{#if editable}
 		<form method="POST" action="?/remove" use:enhance={withToast({ success: 'Черновик удалён' })}>

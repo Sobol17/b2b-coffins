@@ -2,13 +2,12 @@ import { CrmRequestChoicesRepository } from '../crm-request/crm-request-choices.
 import { OrgService } from '../settings/org.service';
 import { ReportBaseService } from './report-base.service';
 import { SalesReportRepository, type SaleRow } from './sales-report.repository';
-import { bucketOf, bucketsOf, type ReportRange } from '$lib/domain/report/period';
+import { bucketOf, bucketsOf, pickBucket, type ReportRange } from '$lib/domain/report/period';
 import type { ActorContext } from '$lib/types/actor';
 import type { CrmRequestChoicesDto } from '$lib/types/crm-request';
 import type {
 	SalesBucket,
 	SalesByCounterpartyRowDto,
-	SalesByModelRowDto,
 	SalesByPeriodRowDto,
 	SalesReportDto,
 	SalesTotalsDto
@@ -73,18 +72,15 @@ export class SalesReportService extends ReportBaseService {
 		}
 	}
 
-	totals(range: ReportRange): SalesTotalsDto {
-		return this.repo.sales(this.window(range), null).reduce(add, ZERO);
-	}
-
-	top(
-		range: ReportRange,
-		limit: number
-	): { counterparties: SalesByCounterpartyRowDto[]; models: SalesByModelRowDto[] } {
+	overview(range: ReportRange, limit: number) {
 		const window = this.window(range);
+		const sales = this.repo.sales(window, null);
+		const bucket = pickBucket(range);
 		return {
-			counterparties: this.byCounterparty(this.repo.sales(window, null)).slice(0, limit),
-			models: this.repo.byModel(window, null).slice(0, limit)
+			sales: sales.reduce(add, ZERO),
+			salesTrend: { bucket, rows: this.byPeriod(sales, range, bucket) },
+			topCounterparties: this.byCounterparty(sales).slice(0, limit),
+			topModels: this.repo.byModel(window, null).slice(0, limit)
 		};
 	}
 

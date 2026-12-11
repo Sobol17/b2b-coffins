@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { roubles } from '$lib/crm/payroll/labels';
 	import { SALES_BUCKET_TITLE, SALES_GROUP_TITLE } from '$lib/crm/reports/labels';
@@ -7,7 +6,7 @@
 	import ReportTable from '$lib/crm/ReportTable.svelte';
 	import { SALES_BUCKETS, SALES_GROUPS, type SalesGroup } from '$lib/types/crm-reports';
 	import {
-		buttonVariants,
+		getButtonClasses,
 		Card,
 		ErrorState,
 		type DataTableColumn,
@@ -129,59 +128,61 @@
 </div>
 <Card.Root>
 	<Card.Content>
-		<ReportFilters
-			filters={shown}
-			today={data.today}
-			{extra}
-			exportHref={resolve('/crm/reports/sales/export.xlsx')}
-		/>
+		<ReportFilters filters={shown} today={data.today} {extra} />
 	</Card.Content>
 </Card.Root>
 
 {#if data.problem}
 	<div data-testid="report-problem"><ErrorState title={data.problem} /></div>
 {:else if data.report}
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-4">
-			<nav class="flex flex-wrap gap-2" aria-label="Группировка" data-testid="sales-groups">
-				<!-- Same page with a rewritten query string, so there is no route pattern to resolve. -->
-				<!-- eslint-disable svelte/no-navigation-without-resolve -->
-				{#each SALES_GROUPS as value (value)}
-					<a
-						href={groupHref(value)}
-						aria-current={value === group ? 'page' : undefined}
-						class={buttonVariants({ variant: value === group ? 'secondary' : 'ghost', size: 'sm' })}
-					>
-						{SALES_GROUP_TITLE[value]}
-					</a>
-				{/each}
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
-			</nav>
-			<ReportTable {rows} {columns} emptyTitle="За эти даты продаж нет">
-				{#snippet cell(row: Row, column: DataTableColumn)}
-					{#if column.key === 'title'}
-						{row.title}
-					{:else if column.key === 'requests'}
-						<span class="tabular-nums">{row.requests}</span>
-					{:else if column.key === 'qty'}
-						<span class="tabular-nums">{row.qty}</span>
-					{:else if MONEY_KEYS.has(column.key)}
-						<span class="tabular-nums">
-							{roubles(row[column.key as 'items' | 'discount' | 'total' | 'paid'] ?? 0)}
-						</span>
-					{/if}
-				{/snippet}
-			</ReportTable>
-			<p>
-				Итого:
-				<span class="font-medium tabular-nums" data-testid="sales-total">
-					{roubles(data.report.totals.totalMinor)}
-				</span>
-				<span class="text-fg-muted">
-					заявок {data.report.totals.requestCount}, штук {data.report.totals.qty}, оплачено
-					{roubles(data.report.totals.paidMinor)}
-				</span>
-			</p>
-		</Card.Content>
-	</Card.Root>
+	<div class="crm-table-section">
+		<nav class="flex flex-wrap gap-2" aria-label="Группировка" data-testid="sales-groups">
+			<!-- Same page with a rewritten query string, so there is no route pattern to resolve. -->
+			<!-- eslint-disable svelte/no-navigation-without-resolve -->
+			{#each SALES_GROUPS as value (value)}
+				<a
+					href={groupHref(value)}
+					aria-current={value === group ? 'page' : undefined}
+					class={getButtonClasses({
+						standard: true,
+						variant: value === group ? 'secondary' : 'ghost',
+						size: 'sm'
+					})}
+				>
+					{SALES_GROUP_TITLE[value]}
+				</a>
+			{/each}
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		</nav>
+		<ReportTable
+			{rows}
+			search={{ placeholder: 'Введите название или период', text: (row) => row.title }}
+			{columns}
+			emptyTitle="За эти даты продаж нет"
+		>
+			{#snippet cell(row: Row, column: DataTableColumn)}
+				{#if column.key === 'title'}
+					{row.title}
+				{:else if column.key === 'requests'}
+					<span class="tabular-nums">{row.requests}</span>
+				{:else if column.key === 'qty'}
+					<span class="tabular-nums">{row.qty}</span>
+				{:else if MONEY_KEYS.has(column.key)}
+					<span class="tabular-nums">
+						{roubles(row[column.key as 'items' | 'discount' | 'total' | 'paid'] ?? 0)}
+					</span>
+				{/if}
+			{/snippet}
+		</ReportTable>
+		<p>
+			Итого:
+			<span class="font-medium tabular-nums" data-testid="sales-total">
+				{roubles(data.report.totals.totalMinor)}
+			</span>
+			<span class="text-fg-muted">
+				заявок {data.report.totals.requestCount}, штук {data.report.totals.qty}, оплачено
+				{roubles(data.report.totals.paidMinor)}
+			</span>
+		</p>
+	</div>
 {/if}

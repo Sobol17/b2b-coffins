@@ -1,7 +1,7 @@
 import { eq, inArray } from 'drizzle-orm';
 import { expect, test } from '@playwright/test';
 import { dictItems, products, productVariants, workTypes } from '../../src/lib/server/db/schema';
-import { login } from './fixtures';
+import { login, pickRowAction } from './fixtures';
 import { e2eDb } from './transitions';
 
 const mark = `E2E-RATE-MATRIX-${Date.now()}`;
@@ -84,28 +84,24 @@ test('rates are searchable by position and keep zero, missing and disabled state
 	await page.getByRole('button', { name: 'Найти', exact: true }).click();
 	const row = page.getByTestId('data-table-row').filter({ hasText: `${mark} ·` });
 	await expect(row).toHaveCount(1);
-	const carpenter = row
-		.getByTestId('work-rate-cell')
-		.filter({ has: page.getByRole('button', { name: /Изменить: Столяр/ }) });
-	const painter = row
-		.getByTestId('work-rate-cell')
-		.filter({ has: page.getByRole('button', { name: /Изменить: Маляр/ }) });
+	const carpenter = row.getByTestId('work-rate-cell').nth(0);
+	const painter = row.getByTestId('work-rate-cell').nth(2);
 	await expect(carpenter.getByTestId('work-rate')).toHaveText('0 ₽');
 	await expect(painter.getByTestId('directory-status')).toHaveText('Выключена');
 	await expect(row.getByTestId('work-rate-missing')).toHaveCount(2);
-	await painter.getByRole('button').click();
+	await pickRowAction(page, row, 'Изменить: Маляр');
 	await page
 		.getByTestId('modal')
 		.getByRole('button', { name: 'Включить работу', exact: true })
 		.click();
 	await expect(painter.getByTestId('directory-status')).toHaveCount(0);
-	await painter.getByRole('button').click();
+	await pickRowAction(page, row, 'Изменить: Маляр');
 	await page
 		.getByTestId('modal')
 		.getByRole('button', { name: 'Выключить работу', exact: true })
 		.click();
 	await expect(painter.getByTestId('directory-status')).toHaveText('Выключена');
-	await carpenter.getByRole('button').click();
+	await pickRowAction(page, row, 'Изменить: Столяр');
 	const modal = page.getByTestId('modal');
 	await expect(modal).toBeVisible();
 	await expect(modal.getByLabel('Стоимость за единицу, ₽')).toHaveValue('0');

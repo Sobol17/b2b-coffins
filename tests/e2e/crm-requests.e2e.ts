@@ -1,7 +1,19 @@
 import { expect, test } from '@playwright/test';
 import { enterRequest } from './crm-flow';
-import { login, purchaseMoneyKeys } from './fixtures';
+import { login, purchaseMoneyKeys, pickRowAction } from './fixtures';
 import { e2eDb, emptyShelf, shopSync, stockUp } from './transitions';
+
+test('the CRM registry keeps search above the results on a phone', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await login(page, 'manager');
+	await page.goto('/crm/requests');
+	const search = page.getByRole('searchbox', { name: 'Поиск' });
+	await expect(search).toBeVisible();
+	await expect(page.locator('[data-slot="card"] [data-slot="data-table"]')).toHaveCount(0);
+	await search.fill('missing-registry-request');
+	await expect(page).toHaveURL(/[?&]search=missing-registry-request(?:&|$)/);
+	await expect(page.getByRole('cell', { name: 'Заявок нет' })).toBeVisible();
+});
 
 test('C4 DoD: a manager takes a request from entry to ready in the CRM, changes after the launch land in history', async ({
 	page
@@ -17,7 +29,11 @@ test('C4 DoD: a manager takes a request from entry to ready in the CRM, changes 
 	await expect(page.getByTestId('line-shop')).toContainText('Столяр: сделано 0 из 1');
 
 	// After the launch the reason is required and goes into history with the change.
-	await page.getByRole('button', { name: 'Изменить' }).first().click();
+	await pickRowAction(
+		page,
+		page.getByRole('table', { name: 'Позиция заявки' }).getByTestId('data-table-row').first(),
+		'Изменить'
+	);
 	const dialog = page.getByRole('dialog');
 	await dialog.getByLabel('Штук').fill('3');
 	await dialog.getByLabel('Причина изменения').fill('Клиент попросил ещё два');
@@ -66,19 +82,15 @@ test('C4: the board shows the request in its column and a dropped card asks the 
 	await expect(page.getByTestId('request-number')).toHaveText(number);
 });
 
-test('C4: the registry exports the filtered rows as XLSX', async ({ page }) => {
+test('C4: the registry hides XLSX export and the direct URL remains usable', async ({ page }) => {
 	await login(page, 'manager');
 	await page.goto('/crm/requests?status=new');
-	const link = page.getByTestId('data-table-export');
-	// The sheet repeats the view: the link carries the filters of the page.
-	await expect(link).toHaveAttribute('href', '/crm/requests/export.xlsx?status=new');
-	const download = page.waitForEvent('download');
-	await link.click();
-	const stream = await (await download).createReadStream();
-	const chunks: Buffer[] = [];
-	for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+	await expect(page.getByRole('link', { name: 'Выгрузить XLSX' })).toHaveCount(0);
+	const sheet = await page.request.get('/crm/requests/export.xlsx?status=new');
+	expect(sheet.ok()).toBe(true);
+	expect(sheet.headers()['content-type']).toContain('spreadsheetml');
 	// An XLSX file is a zip archive: it starts with the PK signature.
-	expect(Buffer.concat(chunks).subarray(0, 2).toString()).toBe('PK');
+	expect((await sheet.body()).subarray(0, 2).toString()).toBe('PK');
 });
 
 test('C4: the crew and the portal get 403 on the workshop screens', async ({ page }) => {

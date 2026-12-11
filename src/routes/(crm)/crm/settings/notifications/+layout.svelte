@@ -5,7 +5,7 @@
 	let { children }: LayoutProps = $props();
 </script>
 
-<div class="mx-auto mb-6 w-full max-w-6xl">
+<div class="crm-table-page">
 	<SettingsTabs />
+	{@render children()}
 </div>
-{@render children()}

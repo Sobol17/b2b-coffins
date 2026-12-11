@@ -40,6 +40,7 @@
 </script>
 
 <DataTable
+	standard={contour === 'crm'}
 	{columns}
 	rows={threads.rows}
 	total={threads.total}

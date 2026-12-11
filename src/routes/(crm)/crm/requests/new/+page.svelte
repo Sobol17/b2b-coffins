@@ -10,6 +10,7 @@
 		Button,
 		Card,
 		DatePicker,
+		ErrorState,
 		Input,
 		RadioGroup,
 		Select,
@@ -18,7 +19,8 @@
 	} from '$lib/ui';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
+	const errors = $derived(form?.fields);
 
 	let kind = $state('counterparty');
 	// Follows the page after a reload with another counterparty, and the manager's pick in between.
@@ -57,9 +59,14 @@
 
 	<form
 		method="POST"
-		class="flex flex-col gap-6"
-		use:enhance={withToast({ reset: false, pending: (value) => (pending = value) })}
+		class="flex min-w-0 flex-col gap-6"
+		use:enhance={withToast({
+			reset: false,
+			preserveOnError: true,
+			pending: (value) => (pending = value)
+		})}
 	>
+		{#if form?.formError}<div role="alert"><ErrorState title={form.formError} /></div>{/if}
 		<Card.Root>
 			<Card.Header><Card.Title>Для кого</Card.Title></Card.Header>
 			<Card.Content class="flex flex-col gap-4">
@@ -75,6 +82,7 @@
 					<div data-testid="request-counterparty">
 						<Select
 							label="Контрагент"
+							error={errors?.['counterpartyId']}
 							options={counterpartyOptions}
 							placeholder="Выберите контрагента"
 							bind:value={() => counterpartyId, pickCounterparty}
@@ -84,6 +92,7 @@
 					<input type="hidden" name="counterpartyId" value={counterpartyId} />
 					<Select
 						label="Адрес доставки"
+						error={errors?.['deliveryAddressId']}
 						options={addressOptions}
 						placeholder={counterpartyId === '' ? 'Сначала выберите контрагента' : 'Выберите адрес'}
 						bind:value={addressId}
@@ -91,14 +100,20 @@
 						required
 					/>
 					<input type="hidden" name="deliveryAddressId" value={addressId} />
-					<div class="grid gap-4 sm:grid-cols-2">
+					<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 						<div data-testid="delivery-date">
-							<DatePicker name="deliveryDate" label="Дата доставки" required />
+							<DatePicker
+								name="deliveryDate"
+								label="Дата доставки"
+								error={errors?.['deliveryDate']}
+								required
+							/>
 						</div>
 						<Input
 							name="deliveryTime"
 							type="time"
 							label="Время доставки"
+							error={errors?.['deliveryTime']}
 							placeholder="Введите время"
 							required
 						/>
@@ -106,6 +121,7 @@
 					<Input
 						name="deceasedName"
 						label="ФИО умершего"
+						error={errors?.['deceasedName']}
 						placeholder="Введите ФИО"
 						maxlength={200}
 						required
@@ -117,6 +133,9 @@
 		<Card.Root>
 			<Card.Header><Card.Title>Состав</Card.Title></Card.Header>
 			<Card.Content>
+				{#if errors?.['lines']}
+					<p class="mb-3 text-sm text-danger">{errors['lines']}</p>
+				{/if}
 				<LinesEditor variants={data.choices.variants} />
 			</Card.Content>
 		</Card.Root>
@@ -126,6 +145,7 @@
 			<Card.Content class="flex flex-col gap-4">
 				<Select
 					label="Приоритет"
+					error={errors?.['priority']}
 					options={PRIORITY_OPTIONS}
 					placeholder="Выберите приоритет"
 					bind:value={priority}
@@ -134,12 +154,15 @@
 				<Textarea
 					name="comment"
 					label="Комментарий"
+					error={errors?.['comment']}
 					placeholder="Введите комментарий"
 					maxlength={1000}
 				/>
 			</Card.Content>
 		</Card.Root>
 
-		<Button type="submit" size="lg" class="self-start" loading={pending}>Завести заявку</Button>
+		<Button type="submit" size="lg" class="w-full sm:w-auto sm:self-start" loading={pending}
+			>Завести заявку</Button
+		>
 	</form>
 </div>

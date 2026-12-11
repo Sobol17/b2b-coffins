@@ -1,5 +1,6 @@
-import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { and, or, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import { countExpression, offsetFor } from '../core/list';
+import { containsText } from '../core/search';
 import { BaseRepository } from '../core/repository';
 import { counterparties, dictItems, requestStatusHistory, requests } from '../db/schema';
 import type { ReportWindow } from '$lib/domain/report/period';
@@ -39,6 +40,20 @@ export class LostReportRepository extends BaseRepository<typeof requestStatusHis
 		);
 	}
 
+	private searchable(window: ReportWindow, status: LostStatus | null, search: string | undefined) {
+		return and(
+			this.lost(window, status),
+			search === undefined
+				? undefined
+				: or(
+						containsText(requests.number, search),
+						containsText(counterparties.name, search),
+						containsText(dictItems.title, search),
+						containsText(requestStatusHistory.comment, search)
+					)
+		);
+	}
+
 	rows(window: ReportWindow, status: LostStatus | null, query: ListQuery<unknown>): LostRow[] {
 		return this.db()
 			.select({
@@ -56,18 +71,21 @@ export class LostReportRepository extends BaseRepository<typeof requestStatusHis
 			.innerJoin(requests, eq(requests.id, requestStatusHistory.requestId))
 			.leftJoin(counterparties, eq(counterparties.id, requests.counterpartyId))
 			.leftJoin(dictItems, eq(dictItems.id, requestStatusHistory.reasonId))
-			.where(this.lost(window, status))
+			.where(this.searchable(window, status, query.search))
 			.orderBy(desc(requestStatusHistory.createdAt), desc(requestStatusHistory.id))
 			.limit(query.perPage)
 			.offset(offsetFor(query))
 			.all();
 	}
 
-	total(window: ReportWindow, status: LostStatus | null): number {
+	total(window: ReportWindow, status: LostStatus | null, search?: string): number {
 		const [row] = this.db()
 			.select({ total: countExpression })
 			.from(requestStatusHistory)
-			.where(this.lost(window, status))
+			.innerJoin(requests, eq(requests.id, requestStatusHistory.requestId))
+			.leftJoin(counterparties, eq(counterparties.id, requests.counterpartyId))
+			.leftJoin(dictItems, eq(dictItems.id, requestStatusHistory.reasonId))
+			.where(this.searchable(window, status, search))
 			.all();
 		return row?.total ?? 0;
 	}

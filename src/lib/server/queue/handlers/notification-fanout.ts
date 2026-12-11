@@ -12,6 +12,7 @@ import { Queue } from '../queue';
 import { JOB_PAYLOAD_SCHEMAS, jobKey } from '../topics';
 import {
 	channelChoices,
+	effectiveNotificationRoles,
 	isAddressed,
 	receives,
 	rolesTowardsRequest,
@@ -98,7 +99,8 @@ export function createNotificationFanoutHandler(deps: FanoutDeps) {
 		const request = deps.notifications.requestFacts(event.entityId, tx);
 		if (!request) return [];
 		// A stock request has no counterparty and so nobody in the portal to tell.
-		const { counterpartyId, createdById } = request;
+		const { counterpartyId, createdById, createdByScope } = request;
+		const portalSubmission = event.eventKey === 'request.submitted' && createdByScope === 'portal';
 		const portal =
 			counterpartyId === null ? [] : deps.notifications.portalPeople(counterpartyId, tx);
 		return [
@@ -108,7 +110,10 @@ export function createNotificationFanoutHandler(deps: FanoutDeps) {
 			})),
 			...workshop.map((person) => ({
 				person,
-				roles: workshopRolesTowards(person.roles, counterpartyId === null)
+				roles: workshopRolesTowards(
+					portalSubmission ? person.roles.filter((role) => role !== 'owner') : person.roles,
+					counterpartyId === null
+				)
 			}))
 		];
 	}
@@ -119,7 +124,7 @@ export function createNotificationFanoutHandler(deps: FanoutDeps) {
 		if (!visit) return [];
 		return deps.notifications
 			.crmPeople(tx)
-			.filter((person) => person.roles.includes(visit.station))
+			.filter((person) => effectiveNotificationRoles(person.roles).includes(visit.station))
 			.map((person) => ({ person, roles: [visit.station] }));
 	}
 

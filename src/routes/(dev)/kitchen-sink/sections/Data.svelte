@@ -70,7 +70,6 @@
 			{query}
 			onQueryChange={(next) => (query = next)}
 			rowHref={() => resolve('/portal')}
-			exportUrl="/api/health?format=xlsx"
 		>
 			{#snippet cell(row: DemoRow, column: DataTableColumn)}
 				{#if column.key === 'status'}

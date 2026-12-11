@@ -1,17 +1,14 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
 		Button,
-		Card,
 		ConfirmDialog,
 		DataTable,
 		ErrorState,
 		FilterBar,
 		FileInput,
-		buttonVariants,
 		MoneyInput,
 		PriceCell,
 		withToast,
@@ -30,7 +27,6 @@
 	 * region (v1.64). The page saves only what changed.
 	 */
 	let {
-		counterpartyId,
 		prices,
 		categories,
 		regionPriceListId,
@@ -38,7 +34,6 @@
 		attachmentError,
 		formError
 	}: {
-		counterpartyId: number;
 		prices: Page<CounterpartyPriceRowDto>;
 		categories: readonly { readonly id: number; readonly title: string }[];
 		regionPriceListId: number | null;
@@ -102,30 +97,24 @@
 
 <div class="flex min-w-0 flex-col gap-6">
 	<PriceListAttachment {regionPriceListId} {priceLists} formError={attachmentError} />
-	<Card.Root>
-		<Card.Header>
-			<Card.Title>Цены для контрагента</Card.Title>
-			<Card.Description>
-				«Базовая» показывает цену регионального прайса, без него цену базового прайса. Цена для
-				контрагента заменяет базовую, пустое поле возвращает базовую. Скидка по договору применяется
-				к сумме заявки поверх этих цен.
-			</Card.Description>
-		</Card.Header>
-		<Card.Content class="flex flex-col gap-4">
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<a
-					class={buttonVariants({ variant: 'secondary' })}
-					href={resolve(`/crm/counterparties/${counterpartyId}/prices.xlsx`)}
-					download
-					data-sveltekit-reload>Скачать Excel</a
-				>
-				{#if regionPriceListId !== null}
-					<Button variant="secondary" onclick={() => (refillOpen = true)}
-						>Заполнить из прайса</Button
-					>
-				{/if}
+	<section class="crm-table-section">
+		<header class="flex flex-col gap-4">
+			<div class="grid gap-2">
+				<h2 class="text-xl leading-tight font-semibold">Цены для контрагента</h2>
+				<p class="text-sm text-muted-foreground">
+					«Базовая» показывает цену регионального прайса, без него цену базового прайса. Цена для
+					контрагента заменяет базовую, пустое поле возвращает базовую. Скидка по договору
+					применяется к сумме заявки поверх этих цен.
+				</p>
 			</div>
-			<FilterBar {fields} bind:filters pageKey="pricePage" />
+			{#if regionPriceListId !== null}
+				<Button variant="secondary" class="self-start" onclick={() => (refillOpen = true)}>
+					Заполнить из прайса
+				</Button>
+			{/if}
+		</header>
+		<div class="crm-table-results">
+			<FilterBar standard searchKey="priceSearch" {fields} bind:filters pageKey="pricePage" />
 			{#if formError}
 				<div data-testid="prices-error"><ErrorState title={formError} /></div>
 			{/if}
@@ -139,6 +128,7 @@
 				})}
 			>
 				<DataTable
+					standard
 					{columns}
 					{rows}
 					total={prices.total}
@@ -158,6 +148,7 @@
 							{#key row.personalPriceMinor}
 								<div class="ml-auto w-36" data-testid="personal-price-input">
 									<MoneyInput
+										standard
 										name={`price:${row.productId}`}
 										valueMinor={row.personalPriceMinor ?? 0}
 										label=""
@@ -194,8 +185,8 @@
 				/>
 				<Button type="submit" class="self-start" loading={importing}>Загрузить Excel</Button>
 			</form>
-		</Card.Content>
-	</Card.Root>
+		</div>
+	</section>
 
 	<form
 		bind:this={refillForm}

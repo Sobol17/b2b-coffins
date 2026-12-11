@@ -1,4 +1,4 @@
-import { bucketsOf, rangeDays, type ReportRange } from '$lib/domain/report/period';
+import { bucketsOf, pickBucket, type ReportRange } from '$lib/domain/report/period';
 import type { SalesBucket } from '$lib/types/crm-reports';
 import {
 	FINANCE_SOURCES,
@@ -17,8 +17,7 @@ export interface FinanceLine {
 	readonly signedMinor: number;
 }
 
-const DAY_BUCKET_MAX = 31;
-const WEEK_BUCKET_MAX = 92;
+export { pickBucket } from '$lib/domain/report/period';
 
 const KIND: Readonly<Record<FinanceSource, FinanceKind>> = {
 	order_payment: 'income',
@@ -34,13 +33,6 @@ const KIND: Readonly<Record<FinanceSource, FinanceKind>> = {
  */
 export function kindOf(source: FinanceSource): FinanceKind {
 	return KIND[source];
-}
-
-/** Enough bars to read the trend, few enough to fit a phone. */
-export function pickBucket(range: ReportRange): SalesBucket {
-	const days = rangeDays(range);
-	if (days <= DAY_BUCKET_MAX) return 'day';
-	return days <= WEEK_BUCKET_MAX ? 'week' : 'month';
 }
 
 const within = (line: FinanceLine, range: ReportRange): boolean =>

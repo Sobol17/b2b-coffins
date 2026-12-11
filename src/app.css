@@ -7,6 +7,20 @@
  */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* The standard registry fits its columns against the available space beside the sidebar. */
+@custom-variant registry-card {
+	@container registry (width < 45rem) {
+		:where([data-slot='data-table'][data-standard]) & {
+			@slot;
+		}
+	}
+	@media (width < 40rem) {
+		:where([data-slot='data-table']:not([data-standard])) & {
+			@slot;
+		}
+	}
+}
+
 /*
  * Design tokens (tech.md 9, palette of tech.md 18.2). Every colour, radius, shadow and spacing step
  * in the app comes from here. A slice that hard-codes a colour in a component gets rolled back.
@@ -136,14 +150,47 @@
 	--color-input: var(--color-border);
 	--color-ring: var(--color-brand);
 
-	/* CRM sidebar (shadcn sidebar): a white rail on the sky field, the current item in pale brand. */
+	/* Sidebar aliases read the contour palette. */
 	--color-sidebar: var(--color-surface-raised);
 	--color-sidebar-foreground: var(--color-fg);
 	--color-sidebar-accent: var(--color-brand-100);
 	--color-sidebar-accent-foreground: var(--color-brand-800);
-	/* Softer than the panel border: the rail edge sits against the sky field, not against white. */
 	--color-sidebar-border: color-mix(in srgb, var(--color-neutral-900) 6%, transparent);
 	--color-sidebar-ring: var(--color-brand);
+}
+
+/* Table pages share the request registry width. CrmShell supplies the page gutters. */
+@utility crm-table-page {
+	@apply mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6;
+}
+
+@utility crm-table-section {
+	@apply flex min-w-0 flex-col gap-6;
+}
+
+@utility crm-table-results {
+	@apply flex min-w-0 flex-col gap-4;
+}
+
+/* Apply the CRM theme at the root so dialogs and sheets portaled to body use it too. */
+:root:has([data-crm-shell]) {
+	--font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--font-heading: var(--font-sans);
+	--color-surface: #fafafa;
+	--color-surface-muted: #f4f4f5;
+	--color-chip: #f4f4f5;
+	--color-chip-hover: #e4e4e7;
+	--color-border: #e4e4e7;
+	--color-border-strong: #a1a1aa;
+	--color-fg: #18181b;
+	--color-fg-muted: #52525b;
+	--color-fg-faint: #66666f;
+	--color-sidebar: var(--color-surface);
+	--color-sidebar-accent: var(--color-chip-hover);
+	--color-sidebar-accent-foreground: var(--color-fg);
+	--color-sidebar-border: var(--color-border);
+	--radius-inset: 0.5rem;
+	--radius-card: 0.75rem;
 }
 
 @layer base {
@@ -163,6 +210,7 @@
 	/* 15 px text of the mockups goes on body, not on the root: the root stays at 16 px, so rem sizes
 	   keep their pixel values and the 44 px touch target does not shrink to 41. */
 	body {
+		padding-top: env(safe-area-inset-top);
 		font-size: 0.9375rem;
 		line-height: 1.55;
 	}

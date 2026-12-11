@@ -13,7 +13,7 @@
 		base: "group/button inline-flex shrink-0 items-center justify-center rounded-pill border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-danger aria-invalid:ring-3 aria-invalid:ring-danger/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
 		variants: {
 			variant: {
-				// Pills of tech.md 18.4: sky blue primary, grey chip secondary, link-coloured ghost.
+				// Pills of tech.md 18.4: brand primary, grey chip secondary, link-coloured ghost.
 				primary: 'bg-brand text-brand-fg hover:bg-brand-hover active:bg-brand-active',
 				secondary: 'bg-chip text-fg hover:bg-chip-hover aria-expanded:bg-chip-hover',
 				ghost:
@@ -34,14 +34,51 @@
 		}
 	});
 
+	// Standard shadcn-svelte Tailwind v4 styles, using the existing Button API.
+	// Source: huntabyte/shadcn-svelte@7ff65b4, registry/ui/button.
+	const shadcnButtonVariants = tv({
+		base: "focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+		variants: {
+			variant: {
+				primary: 'bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs',
+				danger:
+					'bg-destructive hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60 text-destructive-foreground shadow-xs',
+				outline:
+					'bg-popover hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 border border-border shadow-xs',
+				secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-xs',
+				ghost: 'hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50'
+			},
+			size: {
+				md: 'h-9 px-4 py-2 has-[>svg]:px-3',
+				sm: 'h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5',
+				lg: 'h-10 rounded-md px-6 has-[>svg]:px-4',
+				touch: 'min-h-touch min-w-touch px-5 text-base'
+			}
+		},
+		defaultVariants: {
+			variant: 'primary',
+			size: 'md'
+		}
+	});
+
 	export type ButtonVariant = VariantProps<typeof buttonVariants>['variant'];
 	export type ButtonSize = VariantProps<typeof buttonVariants>['size'];
 
+	export function getButtonClasses({
+		variant = 'primary',
+		size = 'md',
+		standard = false
+	}: { variant?: ButtonVariant | 'outline'; size?: ButtonSize; standard?: boolean } = {}): string {
+		if (standard) return shadcnButtonVariants({ variant, size });
+		return buttonVariants({ variant: variant === 'outline' ? 'secondary' : variant, size });
+	}
+
 	export type ButtonProps = WithElementRef<HTMLButtonAttributes> &
 		WithElementRef<HTMLAnchorAttributes> & {
-			variant?: ButtonVariant;
+			variant?: ButtonVariant | 'outline';
 			size?: ButtonSize;
 			loading?: boolean;
+			standard?: boolean;
 			// Typed routes only: a caller has to pass resolve('/route'), never a hand-built string.
 			href?: ResolvedPathname;
 			children?: Snippet;
@@ -49,13 +86,17 @@
 </script>
 
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import Spinner from '../spinner/spinner.svelte';
+
+	const standardDefault = usesStandardUi();
 
 	let {
 		class: className,
 		variant = 'primary',
 		size = 'md',
 		loading = false,
+		standard = standardDefault,
 		ref = $bindable(null),
 		href = undefined,
 		type = 'button',
@@ -74,7 +115,7 @@
 		bind:this={ref}
 		data-slot="button"
 		data-touch-target={size === 'touch' ? '' : undefined}
-		class={cn(buttonVariants({ variant, size }), className)}
+		class={cn(getButtonClasses({ variant, size, standard }), className)}
 		href={isBlocked ? undefined : href}
 		aria-disabled={isBlocked}
 		aria-busy={loading}
@@ -90,7 +131,7 @@
 		bind:this={ref}
 		data-slot="button"
 		data-touch-target={size === 'touch' ? '' : undefined}
-		class={cn(buttonVariants({ variant, size }), className)}
+		class={cn(getButtonClasses({ variant, size, standard }), className)}
 		{type}
 		disabled={isBlocked}
 		aria-busy={loading}

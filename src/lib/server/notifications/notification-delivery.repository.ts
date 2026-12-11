@@ -1,5 +1,6 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, or, desc, eq, inArray, sql } from 'drizzle-orm';
 import { countExpression } from '../core/list';
+import { containsText } from '../core/search';
 import { BaseRepository } from '../core/repository';
 import type { Tx } from '../db/client';
 import { notifications, requests, users } from '../db/schema';
@@ -24,13 +25,17 @@ export class NotificationDeliveryRepository extends BaseRepository<typeof notifi
 
 	page(
 		filters: DeliveryFilters,
+		search: string | undefined,
 		limit: number,
 		offset: number,
 		tx?: Tx
 	): { rows: DeliveryRow[]; total: number } {
 		const where = and(
 			filters.eventKey === undefined ? undefined : eq(notifications.eventKey, filters.eventKey),
-			filters.status === undefined ? undefined : eq(notifications.status, filters.status)
+			filters.status === undefined ? undefined : eq(notifications.status, filters.status),
+			search === undefined
+				? undefined
+				: or(containsText(users.fullName, search), containsText(requests.number, search))
 		);
 		const rows = this.db(tx)
 			.select({
@@ -62,6 +67,11 @@ export class NotificationDeliveryRepository extends BaseRepository<typeof notifi
 		const [count] = this.db(tx)
 			.select({ total: countExpression })
 			.from(notifications)
+			.innerJoin(users, eq(users.id, notifications.userId))
+			.leftJoin(
+				requests,
+				and(eq(requests.id, entityIdOf), inArray(notifications.eventKey, [...REQUEST_EVENT_KEYS]))
+			)
 			.where(where)
 			.all();
 		return { rows, total: count?.total ?? 0 };

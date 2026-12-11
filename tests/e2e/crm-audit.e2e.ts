@@ -10,7 +10,7 @@ import {
 	writersOf,
 	type Screen
 } from './crm-surface';
-import { ACCOUNTS, login, purchaseMoneyKeys, type RoleKey } from './fixtures';
+import { ACCOUNTS, HOME_BY_ROLE, login, purchaseMoneyKeys, type RoleKey } from './fixtures';
 import { e2eDb } from './transitions';
 
 /*
@@ -58,6 +58,26 @@ test('the sweep covers the whole CRM', () => {
 	expect(crmActions().length).toBeGreaterThan(60);
 });
 
+test('CRM screens offer no XLSX downloads', async ({ page }) => {
+	await login(page, 'owner');
+	const tables = screens.filter(
+		({ exists, path }) =>
+			exists &&
+			/^\/crm\/(requests|stock(\/\d+)?|reports\/[^/.?]+|finance|payroll|prices\/\d+|counterparties\/\d+)$/.test(
+				path
+			)
+	);
+	for (const width of [1280, 390]) {
+		await page.setViewportSize({ width, height: 844 });
+		for (const { path } of tables) {
+			const url = path.startsWith('/crm/counterparties/') ? `${path}?priceSearch=MDL` : path;
+			const response = await page.goto(url);
+			expect(response?.status(), url).toBe(200);
+			await expect(page.locator('main a[href*=".xlsx"]'), url).toHaveCount(0);
+		}
+	}
+});
+
 for (const role of ROLES) {
 	test(`${role}: every CRM screen and export answers by the right of the role`, async ({
 		page
@@ -66,14 +86,15 @@ for (const role of ROLES) {
 
 		for (const screen of screens) {
 			const allowed = screenReaders(screen).includes(role);
-			const expected = !allowed ? 403 : screen.redirectTo ? 303 : screen.exists ? 200 : 404;
+			const redirectTo = screen.path === '/crm' ? HOME_BY_ROLE[role] : screen.redirectTo;
+			const expected = !allowed ? 403 : redirectTo ? 303 : screen.exists ? 200 : 404;
 			expect(await statusOf(page, screen.path), screen.path).toBe(expected);
-			if (allowed && screen.redirectTo) {
+			if (allowed && redirectTo) {
 				const response = await page.request.get(screen.path, { maxRedirects: 0 });
 				expect(
 					new URL(response.headers()['location']!, new URL(screen.path, page.url())).pathname,
 					screen.path
-				).toBe(screen.redirectTo);
+				).toBe(redirectTo);
 			}
 		}
 	});
@@ -116,7 +137,7 @@ for (const role of ROLES.filter((key) => key !== 'owner')) {
 			if (!readersOf(path).includes(role)) {
 				const forged = await page.request.post(target, { headers: { origin: ORIGIN }, form: {} });
 				expect.soft(forged.status(), target).toBe(403);
-			} else if (!writersOf(path).includes(role)) {
+			} else if (!writersOf(path, target).includes(role)) {
 				// The section is readable, so the refusal arrives as the answer of the action itself.
 				const forged = await page.request.post(target, {
 					headers: { origin: ORIGIN, accept: 'application/json' },

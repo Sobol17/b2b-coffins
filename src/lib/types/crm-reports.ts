@@ -176,6 +176,7 @@ export interface CharityReportDto {
 export interface DashboardDto {
 	range: ReportRangeDto;
 	sales: SalesTotalsDto;
+	salesTrend: { bucket: SalesBucket; rows: SalesByPeriodRowDto[] };
 	debtMinor: number; // current debt of all counterparties
 	statusCounts: Record<Exclude<RequestStatus, 'draft'>, number>; // as of now
 	payrollAccruedMinor: number; // accrued to the crew for days of the range

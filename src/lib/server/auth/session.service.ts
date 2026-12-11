@@ -14,6 +14,7 @@ export interface SessionUser {
 	readonly id: number;
 	readonly email: string | null;
 	readonly fullName: string;
+	readonly isServiceAdmin: boolean;
 	readonly scope: 'portal' | 'crm';
 	readonly counterpartyId: number | null;
 	readonly mustChangePassword: boolean;
@@ -64,6 +65,7 @@ export class SessionService {
 				id: users.id,
 				email: users.email,
 				fullName: users.fullName,
+				isServiceAdmin: users.isServiceAdmin,
 				scope: users.scope,
 				counterpartyId: users.counterpartyId,
 				mustChangePassword: users.mustChangePassword,
@@ -96,6 +98,7 @@ export class SessionService {
 				id: row.id,
 				email: row.email,
 				fullName: row.fullName,
+				isServiceAdmin: row.isServiceAdmin,
 				scope: row.scope,
 				counterpartyId: row.counterpartyId,
 				mustChangePassword: row.mustChangePassword,
@@ -125,6 +128,7 @@ export class SessionService {
 	static toActorContext(user: SessionUser, requestId: string): ActorContext {
 		return {
 			userId: user.id,
+			isServiceAdmin: user.isServiceAdmin,
 			roles: user.roles,
 			scope: user.scope,
 			counterpartyId: user.counterpartyId,

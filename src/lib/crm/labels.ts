@@ -9,6 +9,7 @@ import { CRM_ROLES, type RoleCode } from '$lib/types/roles';
 export const ROLE_TITLE: Readonly<Record<RoleCode, string>> = {
 	owner: 'Руководитель',
 	manager: 'Администратор',
+	lead_carpenter: 'Старший столяр',
 	carpenter: 'Столяр',
 	grinder: 'Шлифовщик',
 	painter: 'Маляр',

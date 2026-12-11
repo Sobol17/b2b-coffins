@@ -1,6 +1,6 @@
 <script lang="ts">
+	import RowActions from '$lib/crm/RowActions.svelte';
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { roubles } from '$lib/crm/payroll/labels';
 	import ReportFilters from '$lib/crm/reports/ReportFilters.svelte';
@@ -68,11 +68,7 @@
 </div>
 <Card.Root>
 	<Card.Content>
-		<ReportFilters
-			filters={data.filters}
-			today={data.today}
-			exportHref={resolve('/crm/reports/charity/export.xlsx')}
-		/>
+		<ReportFilters filters={data.filters} today={data.today} />
 	</Card.Content>
 </Card.Root>
 
@@ -96,56 +92,60 @@
 		<StatTile testid="tile-remainder" label="К перечислению" value={roubles(r.remainderMinor)} />
 	</div>
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-3">
-			<h2 class="text-2xl">Начислено за период</h2>
-			<ReportTable rows={accruals} columns={accrualColumns} emptyTitle="За эти даты начислений нет">
-				{#snippet cell(row: AccrualRow, column: DataTableColumn)}
-					{#if column.key === 'title'}
-						{row.title}
-					{:else if column.key === 'requests'}
-						<span class="tabular-nums">{row.requestCount}</span>
-					{:else}
-						<span class="tabular-nums">{roubles(row.amountMinor)}</span>
-					{/if}
-				{/snippet}
-			</ReportTable>
-		</Card.Content>
-	</Card.Root>
+	<div class="crm-table-section">
+		<h2 class="text-2xl">Начислено за период</h2>
+		<ReportTable
+			rows={accruals}
+			search={{ placeholder: 'Введите контрагента', text: (row) => row.title }}
+			columns={accrualColumns}
+			emptyTitle="За эти даты начислений нет"
+		>
+			{#snippet cell(row: AccrualRow, column: DataTableColumn)}
+				{#if column.key === 'title'}
+					{row.title}
+				{:else if column.key === 'requests'}
+					<span class="tabular-nums">{row.requestCount}</span>
+				{:else}
+					<span class="tabular-nums">{roubles(row.amountMinor)}</span>
+				{/if}
+			{/snippet}
+		</ReportTable>
+	</div>
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-3">
-			<h2 class="text-2xl">Перечисления</h2>
-			<DataTable
-				{columns}
-				rows={r.transfers.rows}
-				total={r.transfers.total}
-				{query}
-				onQueryChange={changeQuery}
-				emptyTitle="За эти даты перечислений нет"
-			>
-				{#snippet cell(row: CharityTransferDto, column: DataTableColumn)}
-					{#if column.key === 'date'}
-						{formatDate(`${row.transferredOn}T00:00:00Z`)}
-					{:else if column.key === 'amount'}
-						<span class="tabular-nums">{roubles(row.amountMinor)}</span>
-					{:else if column.key === 'document'}
-						{row.documentRef ?? PRICE_DASH}
-					{:else if column.key === 'comment'}
-						{row.comment ?? PRICE_DASH}
-					{:else if column.key === 'author'}
-						{row.createdByName}
-					{:else if column.key === 'state'}
-						{stateOf(row)}
-					{:else if r.canManage && isTransferReversible(row)}
-						<Button variant="ghost" size="sm" onclick={() => (reversing = row)}>
-							Сторнировать
-						</Button>
-					{/if}
-				{/snippet}
-			</DataTable>
-		</Card.Content>
-	</Card.Root>
+	<div class="crm-table-section">
+		<h2 class="text-2xl">Перечисления</h2>
+		<DataTable
+			standard
+			search={{ placeholder: 'Введите документ, автора или комментарий' }}
+			{columns}
+			rows={r.transfers.rows}
+			total={r.transfers.total}
+			{query}
+			onQueryChange={changeQuery}
+			emptyTitle="За эти даты перечислений нет"
+		>
+			{#snippet cell(row: CharityTransferDto, column: DataTableColumn)}
+				{#if column.key === 'date'}
+					{formatDate(`${row.transferredOn}T00:00:00Z`)}
+				{:else if column.key === 'amount'}
+					<span class="tabular-nums">{roubles(row.amountMinor)}</span>
+				{:else if column.key === 'document'}
+					{row.documentRef ?? PRICE_DASH}
+				{:else if column.key === 'comment'}
+					{row.comment ?? PRICE_DASH}
+				{:else if column.key === 'author'}
+					{row.createdByName}
+				{:else if column.key === 'state'}
+					{stateOf(row)}
+				{:else if r.canManage && isTransferReversible(row)}
+					<RowActions
+						name={row.documentRef ?? `Перечисление № ${row.id}`}
+						items={[{ label: 'Сторнировать', destructive: true, run: () => (reversing = row) }]}
+					/>
+				{/if}
+			{/snippet}
+		</DataTable>
+	</div>
 
 	<TransferModal bind:open={transferOpen} today={data.today} remainderMinor={r.remainderMinor} />
 	<ReverseModal transfer={reversing} onClose={() => (reversing = null)} />

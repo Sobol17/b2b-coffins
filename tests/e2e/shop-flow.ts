@@ -34,11 +34,16 @@ export function configureShopRates(number: string): void {
 
 /**
  * One station's part in a request (tech.md §20.4): the worker finds the visit by number, takes it,
- * marks every piece and presses «Выполнено». A single piece is a tick, several are «Сделано всё».
+ * marks every piece and sees the visit transfer automatically.
  */
 export async function passStation(page: Page, number: string): Promise<void> {
 	configureShopRates(number);
 	await page.goto(`/crm/shop?q=${encodeURIComponent(number)}`);
+	const present = page.getByRole('button', { name: 'Я на работе', exact: true });
+	if (await present.isVisible()) {
+		await present.click();
+		await expect(page.getByRole('button', { name: 'Я закончил работу' })).toBeVisible();
+	}
 	await page.getByTestId('shop-task').filter({ hasText: number }).click();
 	await expect(page.getByTestId('shop-task-number')).toHaveText(number);
 	await expect(page.getByTestId('shop-unit').first()).toBeVisible();
@@ -51,15 +56,10 @@ export async function passStation(page: Page, number: string): Promise<void> {
 		}
 		if (await complete.count()) {
 			await complete.click();
-			await expect(unit).toContainText('Выполнено ·');
+			await expect(complete).toHaveCount(0);
 		}
 	}
 
-	const done = page.getByRole('button', { name: 'Передать дальше', exact: true });
-	await expect(
-		done,
-		(await page.getByTestId('shop-unit').allTextContents()).join('\n')
-	).toBeEnabled();
-	await done.click();
+	await expect(page.getByRole('button', { name: 'Передать дальше', exact: true })).toHaveCount(0);
 	await expect(page.getByTestId('shop-task-closed')).toBeVisible();
 }

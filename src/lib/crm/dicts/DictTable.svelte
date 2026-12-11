@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import RowActions from '$lib/crm/RowActions.svelte';
 	import EntityList from '$lib/crm/EntityList.svelte';
-	import { Button, TONE_CLASS, withToast } from '$lib/ui';
+	import { TONE_CLASS } from '$lib/ui';
 	import type { DictItemDto } from '$lib/types/crm';
 	import type { ListQuery } from '$lib/types/list';
 
@@ -20,7 +20,12 @@
 	} = $props();
 </script>
 
-<EntityList {rows} paging={{ total, query, onQueryChange }} emptyTitle="Записей нет">
+<EntityList
+	label="Справочник"
+	{rows}
+	paging={{ total, query, onQueryChange }}
+	emptyTitle="Записей нет"
+>
 	{#snippet item(row: DictItemDto)}
 		<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 			<span class="font-medium">{row.title}</span>
@@ -39,23 +44,18 @@
 		</div>
 	{/snippet}
 	{#snippet actions(row: DictItemDto)}
-		<Button variant="secondary" size="sm" onclick={() => onEdit(row)}>Изменить</Button>
-		<form
-			method="POST"
-			action={row.isActive ? '?/disable' : '?/enable'}
-			use:enhance={withToast({
-				success: row.isActive ? `Выключена: ${row.title}` : `Включена: ${row.title}`
-			})}
-		>
-			<input type="hidden" name="id" value={row.id} />
-			<Button
-				type="submit"
-				variant="ghost"
-				size="sm"
-				class={row.isActive ? 'text-danger' : undefined}
-			>
-				{row.isActive ? 'Выключить' : 'Включить'}
-			</Button>
-		</form>
+		<RowActions
+			name={row.title}
+			items={[
+				{ label: 'Изменить', run: () => onEdit(row) },
+				{
+					label: row.isActive ? 'Выключить' : 'Включить',
+					destructive: row.isActive,
+					action: row.isActive ? '?/disable' : '?/enable',
+					fields: { id: row.id },
+					toast: { success: row.isActive ? `Выключена: ${row.title}` : `Включена: ${row.title}` }
+				}
+			]}
+		/>
 	{/snippet}
 </EntityList>

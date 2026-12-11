@@ -75,81 +75,82 @@
 </div>
 <Card.Root>
 	<Card.Content>
-		<ReportFilters
-			filters={data.filters}
-			today={data.today}
-			{extra}
-			exportHref={resolve('/crm/reports/counterparties/export.xlsx')}
-		/>
+		<ReportFilters filters={data.filters} today={data.today} {extra} />
 	</Card.Content>
 </Card.Root>
 
 {#if data.problem}
 	<div data-testid="report-problem"><ErrorState title={data.problem} /></div>
 {:else if data.report}
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-4">
-			<ReportTable {rows} {columns} emptyTitle="За эти даты продаж нет">
-				{#snippet cell(row: Row, column: DataTableColumn)}
-					{#if column.key === 'title'}
-						<!-- Same page with a rewritten query string, so there is no route pattern to resolve. -->
-						<!-- eslint-disable svelte/no-navigation-without-resolve -->
-						<a class="text-link hover:text-link-hover" href={detailHref(row.counterpartyId)}>
-							{row.title}
-						</a>
-						<!-- eslint-enable svelte/no-navigation-without-resolve -->
-					{:else if column.key === 'requests'}
-						<span class="tabular-nums">{row.requestCount}</span>
+	<div class="flex flex-col gap-4">
+		<ReportTable
+			{rows}
+			search={{ placeholder: 'Введите контрагента', text: (row) => row.title }}
+			{columns}
+			emptyTitle="За эти даты продаж нет"
+		>
+			{#snippet cell(row: Row, column: DataTableColumn)}
+				{#if column.key === 'title'}
+					<!-- Same page with a rewritten query string, so there is no route pattern to resolve. -->
+					<!-- eslint-disable svelte/no-navigation-without-resolve -->
+					<a class="text-link hover:text-link-hover" href={detailHref(row.counterpartyId)}>
+						{row.title}
+					</a>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				{:else if column.key === 'requests'}
+					<span class="tabular-nums">{row.requestCount}</span>
+				{:else}
+					<MarginCells {row} key={column.key} />
+				{/if}
+			{/snippet}
+		</ReportTable>
+		<p>
+			Маржа за период:
+			<span class="font-medium tabular-nums" data-testid="margin-total">
+				{roubles(data.report.totals.marginMinor)}
+			</span>
+			<span class="text-fg-muted">
+				{percentOfBp(data.report.totals.marginBp)} от продаж {roubles(
+					data.report.totals.totalMinor
+				)}, себестоимость {roubles(data.report.totals.costMinor)}
+			</span>
+		</p>
+		{#if data.report.totals.uncostedQty > 0}
+			<p class="text-sm text-warning" data-testid="margin-uncosted">
+				У {data.report.totals.uncostedQty} шт. не задана себестоимость: маржа по ним завышена. Заполните
+				её на <a class="text-link" href={resolve('/crm/stock')}>складе</a>.
+			</p>
+		{/if}
+	</div>
+
+	{#if chosen}
+		<section class="crm-table-section">
+			<header class="grid gap-2">
+				<h2 class="text-xl leading-tight font-semibold">Заявки: {chosen.title}</h2>
+				<p class="text-sm text-muted-foreground">Свежие доставки сверху.</p>
+			</header>
+			<ReportTable
+				rows={requests}
+				search={{ placeholder: 'Введите номер заявки', text: (row) => row.number }}
+				columns={requestColumns}
+				emptyTitle="Заявок нет"
+			>
+				{#snippet cell(row: RequestRow, column: DataTableColumn)}
+					{#if column.key === 'number'}
+						<a
+							class="text-link hover:text-link-hover"
+							href={resolve(`/crm/requests/${row.requestId}`)}
+							data-testid="margin-request">{row.number}</a
+						>
+					{:else if column.key === 'at'}
+						{formatDateTime(row.deliveredAt, data.timezone)}
+					{:else if column.key === 'status'}
+						<StatusBadge status={row.status} />
 					{:else}
 						<MarginCells {row} key={column.key} />
 					{/if}
 				{/snippet}
 			</ReportTable>
-			<p>
-				Маржа за период:
-				<span class="font-medium tabular-nums" data-testid="margin-total">
-					{roubles(data.report.totals.marginMinor)}
-				</span>
-				<span class="text-fg-muted">
-					{percentOfBp(data.report.totals.marginBp)} от продаж {roubles(
-						data.report.totals.totalMinor
-					)}, себестоимость {roubles(data.report.totals.costMinor)}
-				</span>
-			</p>
-			{#if data.report.totals.uncostedQty > 0}
-				<p class="text-sm text-warning" data-testid="margin-uncosted">
-					У {data.report.totals.uncostedQty} шт. не задана себестоимость: маржа по ним завышена. Заполните
-					её на <a class="text-link" href={resolve('/crm/stock')}>складе</a>.
-				</p>
-			{/if}
-		</Card.Content>
-	</Card.Root>
-
-	{#if chosen}
-		<Card.Root>
-			<Card.Header>
-				<Card.Title>Заявки: {chosen.title}</Card.Title>
-				<Card.Description>Свежие доставки сверху.</Card.Description>
-			</Card.Header>
-			<Card.Content>
-				<ReportTable rows={requests} columns={requestColumns} emptyTitle="Заявок нет">
-					{#snippet cell(row: RequestRow, column: DataTableColumn)}
-						{#if column.key === 'number'}
-							<a
-								class="text-link hover:text-link-hover"
-								href={resolve(`/crm/requests/${row.requestId}`)}
-								data-testid="margin-request">{row.number}</a
-							>
-						{:else if column.key === 'at'}
-							{formatDateTime(row.deliveredAt, data.timezone)}
-						{:else if column.key === 'status'}
-							<StatusBadge status={row.status} />
-						{:else}
-							<MarginCells {row} key={column.key} />
-						{/if}
-					{/snippet}
-				</ReportTable>
-			</Card.Content>
-		</Card.Root>
+		</section>
 	{/if}
 {/if}

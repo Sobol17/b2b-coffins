@@ -21,7 +21,6 @@ it('accrues each recipient only after the final station and rolls back a release
 		const job = world.jobsOf(id).find((row) => row.station === station)!;
 		expect(db.select().from(payrollAccruals).all()).toHaveLength(0);
 		service.progress({ jobId: job.id, doneQty: job.qty });
-		service.complete(job.taskId);
 		finalTask = job.taskId;
 	}
 	const amounts = db
@@ -44,12 +43,10 @@ it('accrues each recipient only after the final station and rolls back a release
 	for (const station of ['carpenter', 'grinder', 'painter']) {
 		const job = world.jobsOf(another).find((row) => row.station === station)!;
 		service.progress({ jobId: job.id, doneQty: job.qty });
-		service.complete(job.taskId);
 	}
 	const job = world.jobsOf(another).find((row) => row.station === 'upholsterer')!;
-	service.progress({ jobId: job.id, doneQty: job.qty });
 	const moves = db.select().from(stockMoves).where(eq(stockMoves.type, 'production')).all().length;
-	expect(() => service.complete(job.taskId)).toThrow('Неделя закрыта');
+	expect(() => service.progress({ jobId: job.id, doneQty: job.qty })).toThrow('Неделя закрыта');
 	expect(
 		db.select().from(shopTasks).where(eq(shopTasks.id, job.taskId)).get()?.completedAt
 	).toBeNull();

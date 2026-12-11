@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { AlertDialog as AlertDialogPrimitive } from 'bits-ui';
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import {
-		buttonVariants,
+		getButtonClasses,
 		type ButtonVariant,
 		type ButtonSize
 	} from '$lib/ui/base/button/index.js';
@@ -17,11 +18,12 @@
 		variant?: ButtonVariant;
 		size?: ButtonSize;
 	} = $props();
+	const standard = usesStandardUi();
 </script>
 
 <AlertDialogPrimitive.Action
 	bind:ref
 	data-slot="alert-dialog-action"
-	class={cn(buttonVariants({ variant, size }), 'cn-alert-dialog-action', className)}
+	class={cn(getButtonClasses({ variant, size, standard }), 'cn-alert-dialog-action', className)}
 	{...restProps}
 />

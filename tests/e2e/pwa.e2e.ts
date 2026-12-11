@@ -91,7 +91,7 @@ async function offerInstall(page: Page): Promise<void> {
 
 for (const { role, home, next } of [
 	{ role: 'cp_employee', home: '/portal', next: '/portal/catalog' },
-	{ role: 'driver', home: '/crm', next: '/crm/delivery' }
+	{ role: 'driver', home: '/crm', next: '/crm/notifications' }
 ] as const) {
 	test(`install banner: ${role} sees the offer on every screen until it is closed`, async ({
 		page

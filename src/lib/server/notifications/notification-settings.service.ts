@@ -7,6 +7,7 @@ import { NotificationDtoMapper } from './dto';
 import { NotificationRuleRepository } from './notification-rule.repository';
 import { NotificationRepository } from './notification.repository';
 import {
+	effectiveNotificationRoles,
 	channelChoices,
 	prefKey,
 	prefsFromSelection,
@@ -77,7 +78,7 @@ export class NotificationSettingsService extends BaseService {
 	private offered(tx?: Tx): ChannelChoice[] {
 		return channelChoices(
 			this.rules.rules(undefined, tx),
-			this.ctx.roles,
+			effectiveNotificationRoles(this.ctx.roles),
 			this.rules.prefsOf(this.ctx.userId, tx),
 			NOTIFICATION_CHANNELS
 		);

@@ -68,7 +68,7 @@ export const load: PageServerLoad = (event) => {
 	const ledger = new CounterpartyLedgerService(actor);
 	return orHttpStatus(() => ({
 		card: service.card(id),
-		choices: service.choices(),
+		choices: service.choices(true),
 		requests: ledger.requests(id, parseListQuery(event.url, undefined, 'req')),
 		// Every payment row is an amount: a role without prices gets no registry at all.
 		payments: actor.canSeePrices

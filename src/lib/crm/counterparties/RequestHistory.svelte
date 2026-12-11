@@ -28,7 +28,16 @@
 	];
 </script>
 
-<DataTable {columns} {rows} {total} {query} {onQueryChange} emptyTitle="Заявок пока нет">
+<DataTable
+	standard
+	search={{ placeholder: 'Введите номер заявки', prefix: 'req' }}
+	{columns}
+	{rows}
+	{total}
+	{query}
+	{onQueryChange}
+	emptyTitle="Заявок пока нет"
+>
 	{#snippet cell(row: RequestListItemDto, column: DataTableColumn)}
 		{#if column.key === 'number'}
 			<a class="text-link hover:text-link-hover" href={resolve(`/crm/requests/${row.id}`)}>

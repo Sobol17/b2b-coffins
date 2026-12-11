@@ -11,7 +11,6 @@
 		total,
 		query,
 		onQueryChange,
-		exportUrl,
 		timeZone,
 		withMoney
 	}: {
@@ -19,7 +18,6 @@
 		total: number;
 		query: ListQuery;
 		onQueryChange: (next: ListQuery) => void;
-		exportUrl: string;
 		timeZone: string;
 		withMoney: boolean;
 	} = $props();
@@ -36,7 +34,7 @@
 	]);
 </script>
 
-<DataTable {columns} {rows} {total} {query} {onQueryChange} {exportUrl} emptyTitle="Заявок нет">
+<DataTable standard {columns} {rows} {total} {query} {onQueryChange} emptyTitle="Заявок нет">
 	{#snippet cell(row: CrmRequestListItemDto, column: DataTableColumn)}
 		{#if column.key === 'number'}
 			<a class="text-link hover:text-link-hover" href={resolve(`/crm/requests/${row.id}`)}

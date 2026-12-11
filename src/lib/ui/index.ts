@@ -7,7 +7,7 @@
  * the calendar, the command palette and the table. No module in this folder may gain a top-level
  * side effect: a `<style>` block or a runtime registration would be dropped from the bundle.
  */
-export { default as Button, buttonVariants } from './base/button/button.svelte';
+export { default as Button, buttonVariants, getButtonClasses } from './base/button/button.svelte';
 export type { ButtonProps, ButtonSize, ButtonVariant } from './base/button/button.svelte';
 export { default as TouchButton } from './TouchButton.svelte';
 
@@ -28,7 +28,7 @@ export { default as FileUpload } from './FileUpload.svelte';
 export type { SelectOption } from './options';
 
 export { default as DataTable } from './DataTable.svelte';
-export type { DataTableColumn } from './DataTable.svelte';
+export type { DataTableColumn, DataTableSearch } from './DataTable.svelte';
 export { default as FilterBar } from './FilterBar.svelte';
 export type { FilterField } from './FilterBar.svelte';
 export { default as Pagination } from './Pagination.svelte';
@@ -50,7 +50,10 @@ export { default as Stepper } from './Stepper.svelte';
 export { REQUEST_STATUS_FLOW, REQUEST_STATUS_META, TONE_CLASS } from './status';
 export type { StatusMeta, StatusTone } from './status';
 
+export * as AlertDialog from './base/alert-dialog/index.js';
+export { Badge } from './base/badge/index.js';
 export * as Card from './base/card/index.js';
+export * as DropdownMenu from './base/dropdown-menu/index.js';
 export * as Popover from './base/popover/index.js';
 export * as Tabs from './base/tabs/index.js';
 export { Skeleton } from './base/skeleton/index.js';

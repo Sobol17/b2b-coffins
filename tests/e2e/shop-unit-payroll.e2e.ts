@@ -13,7 +13,7 @@ import {
 	requests
 } from '../../src/lib/server/db/schema';
 import { enterRequest } from './crm-flow';
-import { ACCOUNTS, login } from './fixtures';
+import { ACCOUNTS, login, pickRowAction } from './fixtures';
 import { e2eDb, emptyShelf } from './transitions';
 
 const db = e2eDb();
@@ -24,7 +24,7 @@ test('a worker claims one piece and the manager confirms and pays the earned sha
 }) => {
 	await login(page, 'carpenter');
 	expect((await page.goto('/crm/salary'))?.status()).toBe(200);
-	await expect(page).toHaveURL(/\/crm$/);
+	await expect(page).toHaveURL('/crm/shop');
 	await expect(page.getByRole('link', { name: 'Моя зарплата', exact: true })).toHaveCount(0);
 	await page.context().clearCookies();
 	// These are isolated E2E payroll fixtures, not the workshop database.
@@ -77,6 +77,11 @@ test('a worker claims one piece and the manager confirms and pays the earned sha
 	await page.context().clearCookies();
 	await login(page, 'carpenter');
 	await page.goto(`/crm/shop?q=${encodeURIComponent(number)}`);
+	const presence = page.getByRole('button', { name: 'Я на работе', exact: true });
+	if (await presence.isVisible()) {
+		await presence.click();
+		await expect(page.getByRole('button', { name: 'Я закончил работу' })).toBeVisible();
+	}
 	await page.getByTestId('shop-task').filter({ hasText: number }).click();
 	await expect(page.getByTestId('shop-task-number')).toHaveText(number);
 	const visitPath = new URL(page.url()).pathname;
@@ -92,7 +97,7 @@ test('a worker claims one piece and the manager confirms and pays the earned sha
 			.getByTestId('toast')
 			.filter({ hasText: 'Работа выполнена, начисление ожидает подтверждения' })
 	).toBeVisible();
-	await expect(page.getByTestId('shop-job-count')).toContainText('Сделано 1 из 1');
+	await expect(page.getByTestId('shop-task-closed')).toBeVisible();
 	await page.context().clearCookies();
 	await login(page, 'manager');
 	const stolen = await page.request.post(`${visitPath}?/takeUnit`, {
@@ -128,7 +133,7 @@ test('a worker claims one piece and the manager confirms and pays the earned sha
 	await page.context().clearCookies();
 	await login(page, 'carpenter');
 	await page.goto(`/crm/salary?staffId=${other.id}`);
-	await expect(page).toHaveURL(/\/crm$/);
+	await expect(page).toHaveURL('/crm/shop');
 	await expect(page.getByText(other.fullName, { exact: true })).toHaveCount(0);
 	const forbidden = await page.request.post(`${dayPath}?/confirm`, {
 		headers: { origin: ORIGIN },
@@ -147,10 +152,7 @@ test('a worker claims one piece and the manager confirms and pays the earned sha
 		.getByRole('button', { name: 'Закрыть неделю', exact: true })
 		.click();
 	await expect(page.getByTestId('week-status')).toHaveText('Закрыта');
-	await page
-		.getByRole('row', { name: new RegExp(own.fullName) })
-		.getByRole('button', { name: 'Выплачено', exact: true })
-		.click();
+	await pickRowAction(page, page.getByRole('row', { name: new RegExp(own.fullName) }), 'Выплачено');
 	await page.getByTestId('modal').getByRole('button', { name: 'Выплачено', exact: true }).click();
 	await expect(
 		page.getByRole('row', { name: new RegExp(own.fullName) }).getByTestId('line-paid')

@@ -33,9 +33,19 @@ test('an administrator gives access to an employee who replaces the temporary pa
 		await page.getByRole('button', { name: 'Добавить сотрудника' }).click();
 		await expect(modal).toBeVisible({ timeout: 1000 });
 	}).toPass();
-	await modal.locator('input[name="fullName"]').fill('Анна Белова');
-	await modal.locator('input[name="email"]').fill(email);
-	await modal.locator('input[name="phone"]').fill(`+796${String(Date.now()).slice(-8)}`);
+	const nameField = modal.locator('input[name="fullName"]');
+	const emailField = modal.locator('input[name="email"]');
+	const phoneField = modal.locator('input[name="phone"]');
+	const name = 'Анна Белова';
+	const phone = `+796${String(Date.now()).slice(-8)}`;
+	// Wait for the dialog's initial focus to settle before filling the three fields.
+	await expect(nameField).toBeFocused();
+	await nameField.fill(name);
+	await emailField.fill(email);
+	await phoneField.fill(phone);
+	await expect(nameField).toHaveValue(name);
+	await expect(emailField).toHaveValue(email);
+	await expect(phoneField).toHaveValue(phone);
 	await modal.getByRole('button', { name: 'Создать доступ' }).click();
 
 	const password = (await page.getByTestId('temporary-password').textContent())?.trim() ?? '';

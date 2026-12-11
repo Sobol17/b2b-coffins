@@ -1,8 +1,10 @@
 <script lang="ts">
+	import EntityList from '$lib/crm/EntityList.svelte';
+	import RowActions from '$lib/crm/RowActions.svelte';
 	import SectionTabs from '$lib/crm/SectionTabs.svelte';
 	import { CATALOG_TABS } from '$lib/crm/sections';
 	import { enhance } from '$app/forms';
-	import { Button, Card, Modal, Input, NumberInput, Select, withToast } from '$lib/ui';
+	import { Button, Modal, Input, NumberInput, Select, withToast } from '$lib/ui';
 	import type { CrmCategoryDto } from '$lib/types/crm-catalog';
 	import type { PageProps } from './$types';
 
@@ -20,7 +22,7 @@
 
 <svelte:head><title>Категории каталога</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-5xl flex-col gap-6">
+<div class="crm-table-page">
 	<SectionTabs tabs={CATALOG_TABS} label="Каталог" />
 	<div class="flex flex-wrap items-end gap-4">
 		<div>
@@ -29,41 +31,38 @@
 				Разделы каталога, по которым контрагент выбирает модель.
 			</p>
 		</div>
-		<Button class="sm:ml-auto" onclick={() => (editing = 'new')}>Добавить категорию</Button>
+		<Button standard class="sm:ml-auto" onclick={() => (editing = 'new')}>Добавить категорию</Button
+		>
 	</div>
-	<Card.Root>
-		<Card.Content>
-			{#if data.categories.length === 0}<p class="text-fg-muted">Категорий пока нет.</p>{/if}
-			<ul class="divide-y divide-border">
-				{#each data.categories as category (category.id)}
-					<li class="flex flex-wrap items-center gap-3 py-3">
-						<div class="min-w-40 flex-1">
-							<strong>{category.title}</strong>
-							<p class="text-sm text-fg-muted">
-								{data.categories.find((row) => row.id === category.parentId)?.title ?? 'Корень'} · порядок
-								{category.sortOrder}
-							</p>
-						</div>
-						<Button variant="secondary" size="sm" onclick={() => (editing = category)}
-							>Изменить</Button
-						>
-						<form
-							method="POST"
-							action="?/delete"
-							use:enhance={withToast({ success: 'Категория удалена' })}
-						>
-							<input type="hidden" name="id" value={category.id} /><Button
-								type="submit"
-								variant="ghost"
-								class="text-danger"
-								size="sm">Удалить</Button
-							>
-						</form>
-					</li>
-				{/each}
-			</ul>
-		</Card.Content>
-	</Card.Root>
+	<EntityList
+		label="Категория"
+		rows={data.categories}
+		search={{ placeholder: 'Введите название', text: (row) => row.title }}
+		emptyTitle="Категорий пока нет"
+	>
+		{#snippet item(row)}
+			<strong>{row.title}</strong>
+			<p class="text-sm text-fg-muted">
+				{data.categories.find((parent) => parent.id === row.parentId)?.title ?? 'Корень'} · порядок
+				{row.sortOrder}
+			</p>
+		{/snippet}
+		{#snippet actions(row)}
+			<RowActions
+				name={row.title}
+				items={[
+					{ label: 'Изменить', run: () => (editing = row) },
+					{
+						label: 'Удалить',
+						destructive: true,
+						action: '?/delete',
+						fields: { id: row.id },
+						toast: { success: 'Категория удалена' }
+					}
+				]}
+			/>
+		{/snippet}
+	</EntityList>
 </div>
 
 <Modal

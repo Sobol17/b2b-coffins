@@ -6,6 +6,12 @@
 		"enabled": true
 	},
 	{
+		"eventKey": "request.submitted",
+		"roleCode": "owner",
+		"channel": "push",
+		"enabled": true
+	},
+	{
 		"eventKey": "request.accepted",
 		"roleCode": "cp_admin",
 		"channel": "push",

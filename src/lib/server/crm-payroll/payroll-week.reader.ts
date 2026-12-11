@@ -70,7 +70,7 @@ export class PayrollWeekReader {
 			const awaiting = pending.filter((row) => this.calendar.dateOf(row.work.workDate!) === date);
 			return {
 				date,
-				presentCount: day?.staffIds.length ?? 0,
+				presentCount: day ? withShares(day).staffIds.length : 0,
 				totalMinor: day?.totalMinor ?? 0,
 				pendingCount: awaiting.length,
 				pendingTotalMinor: awaiting.reduce((sum, row) => sum + row.work.rateMinor, 0)
@@ -98,10 +98,11 @@ export class PayrollWeekReader {
 		return (ownStaffId === undefined ? this.staff.all(tx) : this.staff.byIds([ownStaffId], tx))
 			.filter(
 				(row) =>
-					row.isActive ||
-					extra.has(row.id) ||
-					accruals.has(row.id) ||
-					(stored.get(row.id)?.adjustmentMinor ?? 0) !== 0
+					row.firedAt === null &&
+					(row.isActive ||
+						extra.has(row.id) ||
+						accruals.has(row.id) ||
+						(stored.get(row.id)?.adjustmentMinor ?? 0) !== 0)
 			)
 			.map((row) => {
 				const accrual = accruals.get(row.id);
@@ -127,5 +128,9 @@ export class PayrollWeekReader {
 
 /** A marked day with each worker's pay, counted from its crews as the day sheet counts it. */
 export function withShares(day: WorkDayWithStaff) {
-	return { staffIds: day.staffIds, shares: dayShares(day.staffIds, day.entries) };
+	const excluded = new Set(day.excludedStaffIds);
+	return {
+		staffIds: day.staffIds.filter((id) => !excluded.has(id)),
+		shares: dayShares(day.staffIds, day.entries).filter(({ staffId }) => !excluded.has(staffId))
+	};
 }

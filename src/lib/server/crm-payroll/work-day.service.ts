@@ -1,3 +1,4 @@
+import { PayrollPeriodRepository } from './payroll-period.repository';
 import { ConflictError, ValidationError } from '../core/errors';
 import { ShopUnitWorkRepository } from '../crm-shop/shop-unit-work.repository';
 import type { Tx } from '../db/client';
@@ -37,7 +38,15 @@ export class WorkDayService extends PayrollBaseService {
 		const entries = allEntries.filter((row) => !row.shopUnitWorkId);
 		const pending = new ShopUnitWorkRepository().pending(instant, instant);
 		const used = new Set(entries.map((entry) => entry.workTypeId));
-		const periodStatus = this.gate.find(date)?.status ?? 'open';
+		const period = this.gate.find(date);
+		const periodStatus = period?.status ?? 'open';
+		const frozen =
+			period && period.status !== 'open'
+				? new Set(new PayrollPeriodRepository().lines(period.id).map((line) => line.staffId))
+				: new Set<number>();
+		const people = new Map(
+			[...this.staff.all(), ...this.staff.byIds(staffIds)].map((person) => [person.id, person])
+		);
 		const canEdit = this.canManage && periodStatus === 'open' && date <= this.calendar.today();
 		return {
 			date,
@@ -46,20 +55,22 @@ export class WorkDayService extends PayrollBaseService {
 			canEdit,
 			canCopyPrevious:
 				canEdit && staffIds.length === 0 && this.days.previousStaffIds(instant).length > 0,
-			staff: this.staff
-				.all()
+			staff: [...people.values()]
 				.filter((row) => row.isActive || staffIds.includes(row.id))
 				.map((row) => ({
 					id: row.id,
 					fullName: row.fullName,
 					position: row.position,
-					present: staffIds.includes(row.id)
+					present: staffIds.includes(row.id),
+					...(row.firedAt ? { archived: true } : {})
 				})),
 			workTypes: this.works.all(undefined, true).filter((row) => row.isActive || used.has(row.id)),
 			entries,
 			presentCount: staffIds.length,
 			totalMinor: day?.totalMinor ?? 0,
-			shares: dayShares(staffIds, allEntries),
+			shares: dayShares(staffIds, allEntries).filter(
+				({ staffId }) => frozen.has(staffId) || !people.get(staffId)?.firedAt
+			),
 			autoEntries: allEntries.filter((row) => row.shopUnitWorkId),
 			carpenterStaffIds: day ? this.days.carpenterIdsOf(day.id) : [],
 			carpenterLocked: day ? this.days.carpenterLocked(day.id) : false,

@@ -77,12 +77,7 @@
 </div>
 <Card.Root>
 	<Card.Content>
-		<ReportFilters
-			filters={data.filters}
-			today={data.today}
-			{extra}
-			exportHref={resolve('/crm/reports/lost/export.xlsx')}
-		/>
+		<ReportFilters filters={data.filters} today={data.today} {extra} />
 	</Card.Content>
 </Card.Root>
 
@@ -108,57 +103,60 @@
 		</div>
 	</dl>
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-3">
-			<h2 class="text-2xl">По причинам</h2>
-			<ReportTable rows={reasons} columns={reasonColumns} emptyTitle="За эти даты потерь нет">
-				{#snippet cell(row: ReasonRow, column: DataTableColumn)}
-					{#if column.key === 'title'}
-						{row.title}
-					{:else if column.key === 'count'}
-						<span class="tabular-nums">{row.count}</span>
-					{:else}
-						<span class="tabular-nums">{roubles(row.totalMinor)}</span>
-					{/if}
-				{/snippet}
-			</ReportTable>
-		</Card.Content>
-	</Card.Root>
+	<div class="crm-table-section">
+		<h2 class="text-2xl">По причинам</h2>
+		<ReportTable
+			rows={reasons}
+			search={{ placeholder: 'Введите причину', text: (row) => row.title }}
+			columns={reasonColumns}
+			emptyTitle="За эти даты потерь нет"
+		>
+			{#snippet cell(row: ReasonRow, column: DataTableColumn)}
+				{#if column.key === 'title'}
+					{row.title}
+				{:else if column.key === 'count'}
+					<span class="tabular-nums">{row.count}</span>
+				{:else}
+					<span class="tabular-nums">{roubles(row.totalMinor)}</span>
+				{/if}
+			{/snippet}
+		</ReportTable>
+	</div>
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-3">
-			<h2 class="text-2xl">Заявки</h2>
-			<DataTable
-				{columns}
-				{rows}
-				total={data.report.page.total}
-				{query}
-				onQueryChange={changeQuery}
-				emptyTitle="За эти даты потерь нет"
-			>
-				{#snippet cell(row: Row, column: DataTableColumn)}
-					{#if column.key === 'at'}
-						{formatDateTime(row.at, data.timezone)}
-					{:else if column.key === 'number'}
-						<a
-							class="text-link hover:text-link-hover"
-							href={resolve(`/crm/requests/${row.requestId}`)}
-						>
-							{row.number}
-						</a>
-					{:else if column.key === 'status'}
-						<StatusBadge status={row.status} />
-					{:else if column.key === 'counterparty'}
-						{row.counterpartyTitle ?? PRICE_DASH}
-					{:else if column.key === 'reason'}
-						{row.reasonTitle ?? PRICE_DASH}
-					{:else if column.key === 'comment'}
-						{row.comment ?? PRICE_DASH}
-					{:else}
-						<span class="tabular-nums">{roubles(row.totalMinor)}</span>
-					{/if}
-				{/snippet}
-			</DataTable>
-		</Card.Content>
-	</Card.Root>
+	<div class="crm-table-section">
+		<h2 class="text-2xl">Заявки</h2>
+		<DataTable
+			standard
+			search={{ placeholder: 'Введите номер, контрагента или причину' }}
+			{columns}
+			{rows}
+			total={data.report.page.total}
+			{query}
+			onQueryChange={changeQuery}
+			emptyTitle="За эти даты потерь нет"
+		>
+			{#snippet cell(row: Row, column: DataTableColumn)}
+				{#if column.key === 'at'}
+					{formatDateTime(row.at, data.timezone)}
+				{:else if column.key === 'number'}
+					<a
+						class="text-link hover:text-link-hover"
+						href={resolve(`/crm/requests/${row.requestId}`)}
+					>
+						{row.number}
+					</a>
+				{:else if column.key === 'status'}
+					<StatusBadge status={row.status} />
+				{:else if column.key === 'counterparty'}
+					{row.counterpartyTitle ?? PRICE_DASH}
+				{:else if column.key === 'reason'}
+					{row.reasonTitle ?? PRICE_DASH}
+				{:else if column.key === 'comment'}
+					{row.comment ?? PRICE_DASH}
+				{:else}
+					<span class="tabular-nums">{roubles(row.totalMinor)}</span>
+				{/if}
+			{/snippet}
+		</DataTable>
+	</div>
 {/if}

@@ -7,7 +7,6 @@ import ChartIcon from '@lucide/svelte/icons/chart-column';
 import ClipboardListIcon from '@lucide/svelte/icons/clipboard-list';
 import HammerIcon from '@lucide/svelte/icons/hammer';
 import HistoryIcon from '@lucide/svelte/icons/history';
-import HouseIcon from '@lucide/svelte/icons/house';
 import KanbanIcon from '@lucide/svelte/icons/square-kanban';
 import ListIcon from '@lucide/svelte/icons/list';
 import MessageSquareIcon from '@lucide/svelte/icons/message-square';
@@ -35,28 +34,30 @@ export interface CrmNavRights {
 	readonly audit: boolean;
 }
 
-/** A sidebar link plus the line the home screen prints under its tile. */
-export interface CrmNavLink extends ShellLink {
-	readonly group: string;
-	readonly hint: string;
-}
-
 const WORK = 'Работа';
 const BOOKS = 'Учёт';
 const SALES = 'Продажи';
 const ADMIN = 'Администрирование';
 
-/** One list feeds the sidebar and the home tiles, so the two never name a section differently. */
-export function crmNav(can: CrmNavRights): CrmNavLink[] {
-	const all: { readonly show: boolean; readonly link: CrmNavLink }[] = [
+/** One list feeds the sidebar and mobile navigation. */
+export function crmNav(can: CrmNavRights): ShellLink[] {
+	const all: { readonly show: boolean; readonly link: ShellLink }[] = [
+		{
+			show: can.reports,
+			link: {
+				group: WORK,
+				href: resolve('/crm/reports'),
+				label: 'Аналитика',
+				icon: ChartIcon
+			}
+		},
 		{
 			show: can.requests,
 			link: {
 				group: WORK,
 				href: resolve('/crm/board'),
 				label: 'Доска',
-				icon: KanbanIcon,
-				hint: 'Заявки по статусам, перенос между колонками'
+				icon: KanbanIcon
 			}
 		},
 		{
@@ -65,8 +66,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: WORK,
 				href: resolve('/crm/requests'),
 				label: 'Заявки',
-				icon: ClipboardListIcon,
-				hint: 'Все заявки, поиск, фильтры и выгрузка'
+				icon: ClipboardListIcon
 			}
 		},
 		{
@@ -75,8 +75,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: WORK,
 				href: resolve('/crm/shop'),
 				label: 'Цех',
-				icon: HammerIcon,
-				hint: 'Заявки на станциях и отметка сделанного'
+				icon: HammerIcon
 			}
 		},
 		{
@@ -85,8 +84,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: WORK,
 				href: resolve('/crm/delivery'),
 				label: 'Доставка',
-				icon: TruckIcon,
-				hint: 'Готовые к выдаче заявки и маршрут'
+				icon: TruckIcon
 			}
 		},
 		{
@@ -95,8 +93,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: WORK,
 				href: resolve('/crm/support'),
 				label: 'Обращения',
-				icon: MessageSquareIcon,
-				hint: 'Вопросы контрагентов и ответы мастерской'
+				icon: MessageSquareIcon
 			}
 		},
 		{
@@ -105,8 +102,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: BOOKS,
 				href: resolve('/crm/stock'),
 				label: 'Склад',
-				icon: PackageIcon,
-				hint: 'Остатки, движения и инвентаризации'
+				icon: PackageIcon
 			}
 		},
 		{
@@ -115,18 +111,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: BOOKS,
 				href: resolve('/crm/payroll'),
 				label: 'Выплаты',
-				icon: WalletIcon,
-				hint: 'Отметка дней и недельная ведомость'
-			}
-		},
-		{
-			show: can.reports,
-			link: {
-				group: BOOKS,
-				href: resolve('/crm/reports'),
-				label: 'Отчёты',
-				icon: ChartIcon,
-				hint: 'Продажи, долги, склад и фонд'
+				icon: WalletIcon
 			}
 		},
 		{
@@ -135,8 +120,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: BOOKS,
 				href: resolve('/crm/finance'),
 				label: 'Финансы',
-				icon: BanknoteIcon,
-				hint: 'Доходы, расходы и итог за период'
+				icon: BanknoteIcon
 			}
 		},
 		{
@@ -145,8 +129,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: SALES,
 				href: resolve('/crm/catalog'),
 				label: 'Каталог',
-				icon: BookOpenIcon,
-				hint: 'Модели и варианты, которые видит портал'
+				icon: BookOpenIcon
 			}
 		},
 		{
@@ -155,8 +138,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: SALES,
 				href: resolve('/crm/prices'),
 				label: 'Прайсы и скидки',
-				icon: TagsIcon,
-				hint: 'Прайс-листы и правила скидок'
+				icon: TagsIcon
 			}
 		},
 		{
@@ -165,8 +147,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: SALES,
 				href: resolve('/crm/counterparties'),
 				label: 'Контрагенты',
-				icon: BuildingIcon,
-				hint: 'Агентства, условия и задолженность'
+				icon: BuildingIcon
 			}
 		},
 		{
@@ -175,8 +156,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: ADMIN,
 				href: resolve('/crm/settings/users'),
 				label: 'Пользователи',
-				icon: UsersIcon,
-				hint: 'Учётные записи сотрудников и роли'
+				icon: UsersIcon
 			}
 		},
 		{
@@ -185,8 +165,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: ADMIN,
 				href: resolve('/crm/settings/dicts'),
 				label: 'Справочники',
-				icon: ListIcon,
-				hint: 'Материалы, единицы и причины'
+				icon: ListIcon
 			}
 		},
 		{
@@ -195,8 +174,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: ADMIN,
 				href: resolve('/crm/settings/notifications'),
 				label: 'Уведомления',
-				icon: BellIcon,
-				hint: 'Кто о каком событии узнаёт'
+				icon: BellIcon
 			}
 		},
 		{
@@ -205,8 +183,7 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: ADMIN,
 				href: resolve('/crm/settings'),
 				label: 'Настройки',
-				icon: SettingsIcon,
-				hint: 'Реквизиты и параметры мастерской'
+				icon: SettingsIcon
 			}
 		},
 		{
@@ -215,17 +192,9 @@ export function crmNav(can: CrmNavRights): CrmNavLink[] {
 				group: ADMIN,
 				href: resolve('/crm/settings/audit'),
 				label: 'Журнал',
-				icon: HistoryIcon,
-				hint: 'Кто и что менял в системе'
+				icon: HistoryIcon
 			}
 		}
 	];
 	return all.filter((entry) => entry.show).map((entry) => entry.link);
 }
-
-export const CRM_HOME_LINK: ShellLink = {
-	href: resolve('/crm'),
-	label: 'Главная',
-	group: WORK,
-	icon: HouseIcon
-};

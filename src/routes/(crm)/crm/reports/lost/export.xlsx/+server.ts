@@ -18,7 +18,10 @@ export const GET: RequestHandler = async (event) => {
 		const input = parseOr422(lostReportSchema, event.url);
 		// The page of the screen is 25 rows; the sheet takes the whole period.
 		const dto = service.report(input, normalizeListQuery({}));
-		body = await sheets.lost(dto, service.exportRows(input));
+		body = await sheets.lost(
+			dto,
+			service.exportRows(input, event.url.searchParams.get('search') ?? undefined)
+		);
 	} catch (err) {
 		rethrowAsHttp(err);
 	}

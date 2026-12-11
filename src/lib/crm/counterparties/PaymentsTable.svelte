@@ -29,7 +29,16 @@
 	];
 </script>
 
-<DataTable {columns} {rows} {total} {query} {onQueryChange} emptyTitle="Отметок оплаты пока нет">
+<DataTable
+	standard
+	search={{ placeholder: 'Введите номер заявки, имя или комментарий', prefix: 'pay' }}
+	{columns}
+	{rows}
+	{total}
+	{query}
+	{onQueryChange}
+	emptyTitle="Отметок оплаты пока нет"
+>
 	{#snippet cell(row: CrmPaymentMarkDto, column: DataTableColumn)}
 		{#if column.key === 'paidAt'}
 			{formatDate(row.paidAt, timeZone)}

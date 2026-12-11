@@ -11,10 +11,14 @@ type SuccessData = Record<string, unknown> | undefined;
 export interface FormToastOptions {
 	/** What the user sees once the action went through; a function reads the action's answer. */
 	readonly success?: string | ToastSpec | ((data: SuccessData) => ToastSpec | string | null);
-	/** Keeps the typed values after a successful submit, as a settings form wants. */
+	/** Keep a draft visible when the submission loses its connection or the server fails. */
+	readonly preserveOnError?: boolean;
+	/** Keeps the typed values when false, as a settings form wants. */
 	readonly reset?: boolean;
 	/** Runs before the page updates, for example to close the modal the form lives in. */
 	readonly onSuccess?: (data: SuccessData) => void;
+	/** Runs after a successful action has refreshed the page data. */
+	readonly onApplied?: () => void;
 	/** Drives the `loading` state of the submit button while the request is out. */
 	readonly pending?: (value: boolean) => void;
 }
@@ -73,13 +77,18 @@ export function toastForResult(result: ActionResult, options: FormToastOptions =
  * a click never ends in silence.
  */
 export function withToast(options: FormToastOptions = {}): SubmitFunction {
-	return () => {
+	return ({ formElement }) => {
 		options.pending?.(true);
 		return async ({ result, update }) => {
 			try {
 				if (result.type === 'success') options.onSuccess?.(result.data);
 				toastForResult(result, options);
-				await update({ reset: options.reset ?? true });
+				if (result.type !== 'error' || !options.preserveOnError)
+					await update({ reset: options.reset ?? true });
+				if (result.type === 'success') {
+					options.onApplied?.();
+					formElement.dispatchEvent(new CustomEvent('app:form-saved', { bubbles: true }));
+				}
 			} finally {
 				options.pending?.(false);
 			}

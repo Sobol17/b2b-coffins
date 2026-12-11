@@ -1,6 +1,7 @@
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/sqlite-core';
 import { countExpression } from '../core/list';
+import { containsText } from '../core/search';
 import { BaseRepository } from '../core/repository';
 import type { Tx } from '../db/client';
 import {
@@ -14,7 +15,8 @@ import {
 	users
 } from '../db/schema';
 import type { ActorContext } from '$lib/types/actor';
-import { REQUEST_EVENT_KEYS, type EventKey } from '$lib/types/events';
+import { EVENT_LABEL } from '$lib/notifications/labels';
+import { EVENT_KEYS, REQUEST_EVENT_KEYS, type EventKey } from '$lib/types/events';
 
 export interface FeedRow {
 	readonly id: number;
@@ -69,11 +71,30 @@ export class NotificationFeedRepository extends BaseRepository<typeof notificati
 		ctx: ActorContext,
 		limit: number,
 		offset: number,
-		tx?: Tx
+		tx?: Tx,
+		search?: string
 	): { rows: FeedRow[]; total: number } {
 		const workshop = ctx.scope === 'crm';
 		const never = sql`0`;
-		const rows = this.db(tx)
+		const term = workshop ? search?.trim() : undefined;
+		const eventKeys = term
+			? EVENT_KEYS.filter((key) =>
+					EVENT_LABEL[key].title.toLowerCase().includes(term.toLowerCase())
+				)
+			: [];
+		const where = and(
+			this.own(ctx),
+			term
+				? or(
+						containsText(requests.number, term),
+						containsText(visitRequest.number, term),
+						containsText(stockItems.title, term),
+						containsText(supportThreads.subject, term),
+						...(eventKeys.length ? [inArray(notificationFeed.eventKey, eventKeys)] : [])
+					)
+				: undefined
+		);
+		const matching = this.db(tx)
 			.select({
 				id: notificationFeed.id,
 				eventKey: notificationFeed.eventKey,
@@ -146,16 +167,20 @@ export class NotificationFeedRepository extends BaseRepository<typeof notificati
 					: never
 			)
 			.leftJoin(visitRequest, eq(visitRequest.id, shopTasks.requestId))
-			.where(this.own(ctx))
+			.where(where)
+			.$dynamic();
+		const [count] = term
+			? this.db(tx).select({ total: countExpression }).from(matching.as('matching_feed')).all()
+			: this.db(tx)
+					.select({ total: countExpression })
+					.from(notificationFeed)
+					.innerJoin(users, eq(users.id, notificationFeed.userId))
+					.where(this.own(ctx))
+					.all();
+		const rows = matching
 			.orderBy(desc(notificationFeed.createdAt), desc(notificationFeed.id))
 			.limit(limit)
 			.offset(offset)
-			.all();
-		const [count] = this.db(tx)
-			.select({ total: countExpression })
-			.from(notificationFeed)
-			.innerJoin(users, eq(users.id, notificationFeed.userId))
-			.where(this.own(ctx))
 			.all();
 		return { rows, total: count?.total ?? 0 };
 	}

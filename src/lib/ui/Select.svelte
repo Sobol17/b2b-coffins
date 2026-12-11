@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { usesStandardUi } from '$lib/ui/appearance';
 	import * as BaseSelect from '$lib/ui/base/select/index.js';
 	import { definedProps } from '$lib/utils/props';
 	import Field from './Field.svelte';
 	import type { SelectOption } from './options';
+
+	const standardDefault = usesStandardUi();
 
 	let {
 		options,
@@ -14,6 +17,7 @@
 		id,
 		name,
 		placeholder,
+		standard = standardDefault,
 		disabled = false
 	}: {
 		options: readonly SelectOption[];
@@ -27,6 +31,7 @@
 		/** Required: a generic «choose a value» tells nothing about the field. */
 		placeholder: string;
 		disabled?: boolean;
+		standard?: boolean;
 	} = $props();
 
 	const generatedId = $props.id();
@@ -37,7 +42,12 @@
 <Field id={fieldId} {label} {hint} {error} {required}>
 	{#snippet control()}
 		<BaseSelect.Root type="single" bind:value {disabled} {required} {...definedProps({ name })}>
-			<BaseSelect.Trigger id={fieldId} class="w-full" aria-invalid={error ? 'true' : undefined}>
+			<BaseSelect.Trigger
+				{standard}
+				id={fieldId}
+				class="w-full"
+				aria-invalid={error ? 'true' : undefined}
+			>
 				{selected?.label ?? placeholder}
 			</BaseSelect.Trigger>
 			<BaseSelect.Content>

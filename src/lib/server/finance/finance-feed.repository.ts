@@ -1,5 +1,6 @@
-import { sql, type SQL } from 'drizzle-orm';
+import { and, or, sql, type SQL } from 'drizzle-orm';
 import { offsetFor } from '../core/list';
+import { containsText } from '../core/search';
 import { BaseRepository } from '../core/repository';
 import type { Tx } from '../db/client';
 import { financeEntries } from '../db/schema';
@@ -113,10 +114,21 @@ export class FinanceFeedRepository extends BaseRepository<typeof financeEntries>
 	page(
 		window: ReportWindow,
 		filters: FeedFilters,
-		query: Pick<ListQuery<unknown>, 'page' | 'perPage'>,
+		query: Pick<ListQuery<unknown>, 'page' | 'perPage' | 'search'>,
 		tx?: Tx
 	): { rows: FeedRow[]; total: number } {
-		const where = this.where(window, filters);
+		const { search } = query;
+		const where = and(
+			this.where(window, filters),
+			search === undefined
+				? undefined
+				: or(
+						containsText(sql`request_number`, search),
+						containsText(sql`staff_name`, search),
+						containsText(sql`document_ref`, search),
+						containsText(sql`comment`, search)
+					)
+		);
 		const rows = this.db(tx).all<RawFeedRow>(
 			sql`with feed as (${FEED}) select ${COLUMNS} from feed where ${where}
 				order by occurred_at desc, rank, id desc

@@ -39,7 +39,8 @@ export const ACTIONS = [
 	// The owner's money page (tech.md v1.58): income, expenses and the feed.
 	'finance.manage',
 	// The stations of the shop (tech.md §20.4): a shop role works its own, the heads any.
-	'shop.work'
+	'shop.work',
+	'shop.crew.manage'
 ] as const;
 export type Action = (typeof ACTIONS)[number];
 
@@ -82,8 +83,10 @@ const GRANTS: Readonly<Record<RoleCode, readonly Action[]>> = {
 		'payroll.manage',
 		'payroll.self.read',
 		'support.any',
-		'shop.work'
+		'shop.work',
+		'shop.crew.manage'
 	],
+	lead_carpenter: [...SHOP_GRANTS, 'shop.crew.manage'],
 	carpenter: SHOP_GRANTS,
 	grinder: SHOP_GRANTS,
 	painter: SHOP_GRANTS,
@@ -116,6 +119,7 @@ export function contourAccess(actor: Pick<ActorContext, 'scope'>): Action {
 /** Roles that must never see a price field, on any screen or in any response body. */
 const PRICE_BLIND_ROLES: readonly RoleCode[] = [
 	'cp_employee',
+	'lead_carpenter',
 	'carpenter',
 	'grinder',
 	'painter',
@@ -130,7 +134,11 @@ export class PolicyService {
 	 */
 	static stationsOf(actor: Pick<ActorContext, 'roles'>): WorkRole[] {
 		if (actor.roles.includes('owner') || actor.roles.includes('manager')) return [...WORK_ROLES];
-		return WORK_ROLES.filter((station) => actor.roles.includes(station));
+		return WORK_ROLES.filter(
+			(station) =>
+				actor.roles.includes(station) ||
+				(station === 'carpenter' && actor.roles.includes('lead_carpenter'))
+		);
 	}
 
 	static can(actor: Pick<ActorContext, 'roles'>, action: Action): boolean {

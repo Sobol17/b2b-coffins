@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** Same credentials the seed writes, so e2e and dev never drift onto different data. */
 export const ACCOUNTS = {
@@ -30,7 +30,7 @@ export async function loginAs(page: Page, account: { email: string; password: st
 	await page.fill('input[name="identifier"]', account.email);
 	await page.fill('input[name="password"]', account.password);
 	await page.click('button[type="submit"]');
-	await page.waitForURL(HOME_BY_SCOPE.portal);
+	await page.waitForURL('/portal');
 }
 
 /** Accounts the suite mutates. global-setup rewrites them before every run. */
@@ -40,7 +40,17 @@ export const TEMP_ACCOUNTS = {
 	weakChange: { email: 'temp.weak@workshop.example', password: 'Temp!Access3' }
 } as const;
 
-export const HOME_BY_SCOPE = { crm: '/crm', portal: '/portal' } as const;
+export const HOME_BY_ROLE: Readonly<Record<RoleKey, string>> = {
+	owner: '/crm/reports',
+	manager: '/crm/requests',
+	carpenter: '/crm/shop',
+	grinder: '/crm/shop',
+	painter: '/crm/shop',
+	upholsterer: '/crm/shop',
+	driver: '/crm/delivery',
+	cp_admin: '/portal',
+	cp_employee: '/portal'
+};
 
 export async function login(page: Page, role: RoleKey): Promise<void> {
 	const account = ACCOUNTS[role];
@@ -48,12 +58,14 @@ export async function login(page: Page, role: RoleKey): Promise<void> {
 	await page.fill('input[name="identifier"]', account.email);
 	await page.fill('input[name="password"]', account.password);
 	await page.click('button[type="submit"]');
-	await page.waitForURL(HOME_BY_SCOPE[account.scope]);
+	await page.waitForURL(HOME_BY_ROLE[role]);
 }
 
-/** A section link of the CRM sidebar. The home tiles carry the same names, so the scope matters. */
+/** A section link of the CRM sidebar, including on screens that link to the same section. */
 export const crmNavLink = (page: Page, name: string) =>
-	page.getByRole('navigation', { name: 'Разделы' }).getByRole('link', { name, exact: true });
+	page
+		.getByRole('navigation', { name: 'Разделы', exact: true })
+		.getByRole('link', { name, exact: true });
 
 /** On a phone the sections sit in a sheet behind «Ещё». The click is retried until hydration wires it. */
 export async function openCrmMenu(page: Page): Promise<void> {
@@ -62,7 +74,9 @@ export async function openCrmMenu(page: Page): Promise<void> {
 			.getByRole('navigation', { name: 'Нижняя навигация' })
 			.getByRole('button', { name: 'Ещё' })
 			.click();
-		await expect(page.getByRole('navigation', { name: 'Разделы' })).toBeVisible({ timeout: 1000 });
+		await expect(page.getByRole('navigation', { name: 'Разделы', exact: true })).toBeVisible({
+			timeout: 1000
+		});
 	}).toPass();
 }
 
@@ -109,4 +123,15 @@ export function purchaseMoneyKeys(body: string): string[] {
 	return [...body.matchAll(/"([A-Za-z]*Minor)"/g)]
 		.map(([, key]) => key ?? '')
 		.filter((key) => !key.startsWith('agency') && !key.startsWith('public'));
+}
+
+export const rowActionsOf = (row: Locator) => row.getByRole('button', { name: /^Действия: / });
+
+export async function pickRowAction(
+	page: Page,
+	row: Locator,
+	name: string | RegExp
+): Promise<void> {
+	await rowActionsOf(row).click();
+	await page.getByRole('menu').getByRole('menuitem', { name }).click();
 }

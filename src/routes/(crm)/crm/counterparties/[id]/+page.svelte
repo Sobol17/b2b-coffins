@@ -12,7 +12,7 @@
 	import PricesPanel from '$lib/crm/counterparties/PricesPanel.svelte';
 	import RequestHistory from '$lib/crm/counterparties/RequestHistory.svelte';
 	import UsersPanel from '$lib/crm/counterparties/UsersPanel.svelte';
-	import { Breadcrumbs, Button, Card, Tabs } from '$lib/ui';
+	import { Breadcrumbs, Button, Tabs } from '$lib/ui';
 	import type { ListQuery } from '$lib/types/list';
 	import { withListQuery } from '$lib/utils/list-url';
 	import type { PageProps } from './$types';
@@ -69,7 +69,7 @@
 
 <svelte:head><title>{card.name}</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+<div class="crm-table-page">
 	<Breadcrumbs
 		items={[{ label: 'Контрагенты', href: resolve('/crm/counterparties') }, { label: card.name }]}
 	/>
@@ -119,7 +119,6 @@
 		{#if data.prices}
 			<Tabs.Content value="prices" class="pt-4">
 				<PricesPanel
-					counterpartyId={card.id}
 					prices={data.prices.page}
 					categories={data.prices.categories}
 					regionPriceListId={card.regionPriceListId}
@@ -130,34 +129,32 @@
 			</Tabs.Content>
 		{/if}
 		<Tabs.Content value="ledger" class="flex flex-col gap-6 pt-4">
-			<Card.Root>
-				<Card.Header><Card.Title>История заявок</Card.Title></Card.Header>
-				<Card.Content>
-					<RequestHistory
-						rows={data.requests.rows}
-						total={data.requests.total}
-						query={{ page: data.requests.page, perPage: data.requests.perPage }}
-						onQueryChange={pageOf('req')}
+			<section class="crm-table-section">
+				<header class="grid gap-1">
+					<h2 class="text-xl leading-tight font-semibold">История заявок</h2>
+				</header>
+				<RequestHistory
+					rows={data.requests.rows}
+					total={data.requests.total}
+					query={{ page: data.requests.page, perPage: data.requests.perPage }}
+					onQueryChange={pageOf('req')}
+					timeZone={data.timezone}
+				/>
+			</section>
+			{#if data.payments}
+				<section class="crm-table-section">
+					<header class="grid gap-2">
+						<h2 class="text-xl leading-tight font-semibold">Отметки оплаты</h2>
+						<p class="text-sm text-muted-foreground">Задолженность считается по этим отметкам.</p>
+					</header>
+					<PaymentsTable
+						rows={data.payments.rows}
+						total={data.payments.total}
+						query={{ page: data.payments.page, perPage: data.payments.perPage }}
+						onQueryChange={pageOf('pay')}
 						timeZone={data.timezone}
 					/>
-				</Card.Content>
-			</Card.Root>
-			{#if data.payments}
-				<Card.Root>
-					<Card.Header>
-						<Card.Title>Отметки оплаты</Card.Title>
-						<Card.Description>Задолженность считается по этим отметкам.</Card.Description>
-					</Card.Header>
-					<Card.Content>
-						<PaymentsTable
-							rows={data.payments.rows}
-							total={data.payments.total}
-							query={{ page: data.payments.page, perPage: data.payments.perPage }}
-							onQueryChange={pageOf('pay')}
-							timeZone={data.timezone}
-						/>
-					</Card.Content>
-				</Card.Root>
+				</section>
 			{/if}
 		</Tabs.Content>
 	</Tabs.Root>

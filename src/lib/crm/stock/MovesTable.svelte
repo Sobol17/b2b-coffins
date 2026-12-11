@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RowActions from '$lib/crm/RowActions.svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { Button, DataTable, Modal, TONE_CLASS, withToast, type DataTableColumn } from '$lib/ui';
@@ -16,14 +17,12 @@
 		total,
 		query,
 		onQueryChange,
-		exportUrl,
 		timeZone
 	}: {
 		rows: readonly StockMoveDto[];
 		total: number;
 		query: ListQuery;
 		onQueryChange: (next: ListQuery) => void;
-		exportUrl: string;
 		timeZone: string;
 	} = $props();
 
@@ -42,12 +41,12 @@
 </script>
 
 <DataTable
+	standard
 	{columns}
 	{rows}
 	{total}
 	{query}
 	{onQueryChange}
-	{exportUrl}
 	emptyTitle="Движений по позиции нет"
 >
 	{#snippet cell(row: StockMoveDto, column: DataTableColumn)}
@@ -82,17 +81,19 @@
 			{row.actorName ?? '—'}
 		{:else if column.key === 'actions'}
 			{#if row.canReverse}
-				<Button
-					variant="ghost"
-					size="sm"
-					class="text-danger"
-					onclick={() => {
-						reversing = row;
-						reverseOpen = true;
-					}}
-				>
-					Сторнировать
-				</Button>
+				<RowActions
+					name={`${MOVE_TYPE_TITLE[row.type]} № ${row.id}`}
+					items={[
+						{
+							label: 'Сторнировать',
+							destructive: true,
+							run: () => {
+								reversing = row;
+								reverseOpen = true;
+							}
+						}
+					]}
+				/>
 			{/if}
 		{/if}
 	{/snippet}

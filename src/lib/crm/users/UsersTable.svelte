@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
 	import { ROLE_TITLE, USER_STATUS_OPTIONS, USER_STATUS_TONE } from '$lib/crm/labels';
-	import EntityList from '$lib/crm/EntityList.svelte';
-	import { Button, TONE_CLASS, withToast } from '$lib/ui';
+	import { Badge, DataTable, TONE_CLASS, type DataTableColumn } from '$lib/ui';
+	import UserActions from './UserActions.svelte';
 	import type { CrmUserDto } from '$lib/types/crm';
 	import type { ListQuery } from '$lib/types/list';
 	import { formatDateTime } from '$lib/utils/format';
@@ -14,82 +13,78 @@
 		onQueryChange,
 		onEdit,
 		onDelete,
+		onReset,
+		onAccessChange,
 		timeZone
 	}: {
 		rows: readonly CrmUserDto[];
 		total: number;
 		query: ListQuery;
 		onQueryChange: (next: ListQuery) => void;
-		onEdit: (user: CrmUserDto) => void;
-		onDelete: (user: CrmUserDto) => void;
+		onEdit: (user: CrmUserDto, trigger: HTMLElement | null) => void;
+		onDelete: (user: CrmUserDto, trigger: HTMLElement | null) => void;
+		onReset: (trigger: HTMLElement | null) => void;
+		onAccessChange: (trigger: HTMLElement | null) => void;
 		timeZone: string;
 	} = $props();
+
+	const columns: readonly DataTableColumn[] = [
+		{ key: 'fullName', label: 'Пользователь', sortable: true },
+		{ key: 'roles', label: 'Роли' },
+		{ key: 'status', label: 'Статус' },
+		{ key: 'lastLoginAt', label: 'Последний вход', sortable: true },
+		{ key: 'actions', label: 'Действия', align: 'end' }
+	];
 
 	const statusLabel = (status: CrmUserDto['status']) =>
 		USER_STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
 </script>
 
-<EntityList {rows} paging={{ total, query, onQueryChange }} emptyTitle="Пользователей не найдено">
-	{#snippet item(row: CrmUserDto)}
-		<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-			<span class="font-medium">{row.fullName}</span>
-			<span
+<DataTable
+	standard
+	label="Пользователи мастерской"
+	{columns}
+	{rows}
+	{total}
+	{query}
+	{onQueryChange}
+	emptyTitle="Пользователей не найдено"
+>
+	{#snippet cell(row, column)}
+		{#if column.key === 'fullName'}
+			<div class="flex flex-col gap-0.5">
+				<span class="font-medium [overflow-wrap:anywhere]">{row.fullName}</span>
+				{#if row.email}<span class="text-xs [overflow-wrap:anywhere] text-muted-foreground"
+						>{row.email}</span
+					>{/if}
+				{#if row.phone}<span class="text-xs text-muted-foreground">{row.phone}</span>{/if}
+			</div>
+		{:else if column.key === 'roles'}
+			<span data-testid="user-roles" class="text-muted-foreground">
+				{row.roles.map((role) => ROLE_TITLE[role]).join(', ')}
+			</span>
+		{:else if column.key === 'status'}
+			<Badge
+				variant="secondary"
 				data-testid="user-status"
-				class={[
-					'inline-flex rounded-pill px-2.5 py-0.5 text-xs',
-					TONE_CLASS[USER_STATUS_TONE[row.status]]
-				]}
+				class={TONE_CLASS[USER_STATUS_TONE[row.status]]}
 			>
 				{statusLabel(row.status)}
+			</Badge>
+		{:else if column.key === 'lastLoginAt'}
+			<span class="text-muted-foreground">
+				{row.lastLoginAt ? formatDateTime(row.lastLoginAt, timeZone) : 'Ещё не входил'}
 			</span>
-		</div>
-		<div class="text-sm text-fg-muted">
-			<span data-testid="user-roles">{row.roles.map((role) => ROLE_TITLE[role]).join(', ')}</span>
-		</div>
-		<div class="text-xs text-fg-faint">
-			{row.email ?? '—'}{row.phone ? `, ${row.phone}` : ''}
-		</div>
-		<div class="text-xs text-fg-faint">
-			{row.lastLoginAt
-				? `Последний вход ${formatDateTime(row.lastLoginAt, timeZone)}`
-				: 'Ещё не входил'}
-		</div>
-	{/snippet}
-	{#snippet actions(row: CrmUserDto)}
-		<Button variant="secondary" size="sm" onclick={() => onEdit(row)}>Изменить</Button>
-		<!-- The own account may change contacts and keep its owner role, but cannot lose access. -->
-		{#if !row.isSelf}
-			<form
-				method="POST"
-				action="?/reset"
-				use:enhance={withToast({ success: `Пароль сброшен: ${row.fullName}` })}
-			>
-				<input type="hidden" name="id" value={row.id} />
-				<Button type="submit" variant="ghost" size="sm">Сгенерировать пароль</Button>
-			</form>
-			<form
-				method="POST"
-				action={row.status === 'disabled' ? '?/enable' : '?/disable'}
-				use:enhance={withToast({
-					success:
-						row.status === 'disabled'
-							? `Доступ включён: ${row.fullName}`
-							: `Доступ отключён: ${row.fullName}`
-				})}
-			>
-				<input type="hidden" name="id" value={row.id} />
-				<Button
-					type="submit"
-					variant="ghost"
-					size="sm"
-					class={row.status === 'disabled' ? undefined : 'text-danger'}
-				>
-					{row.status === 'disabled' ? 'Включить' : 'Отключить'}
-				</Button>
-			</form>
-			<Button variant="ghost" size="sm" class="text-danger" onclick={() => onDelete(row)}>
-				Удалить
-			</Button>
+		{:else if column.key === 'actions'}
+			<div class="flex justify-end">
+				<UserActions
+					user={row}
+					{onReset}
+					{onAccessChange}
+					onEdit={(trigger) => onEdit(row, trigger)}
+					onDelete={(trigger) => onDelete(row, trigger)}
+				/>
+			</div>
 		{/if}
 	{/snippet}
-</EntityList>
+</DataTable>

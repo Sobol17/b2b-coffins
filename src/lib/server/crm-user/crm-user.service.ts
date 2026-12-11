@@ -1,3 +1,4 @@
+import { PayrollStaffRepository } from '../crm-payroll/payroll-staff.repository';
 import { AuthRepository } from '../auth/auth.repository';
 import { PolicyService } from '../auth/policy';
 import { generateTemporaryPassword, hashPassword } from '../auth/password';
@@ -61,6 +62,7 @@ export class CrmUserService extends BaseService {
 			const { roles, ...account } = input;
 			const id = this.repo.insert({ ...account, passwordHash }, tx);
 			this.repo.setRoles(id, roles, tx);
+			new PayrollStaffRepository().syncAccount(id, roles, tx);
 			return { result: this.require(id, tx), entityId: id, after: { roles } };
 		});
 		const mailSent = await this.sendAccess(row.email, temporaryPassword, false);
@@ -83,6 +85,7 @@ export class CrmUserService extends BaseService {
 			this.repo.updateContact(id, contact, tx);
 			// Existing sessions read current roles and contacts on every request.
 			this.repo.setRoles(id, roles, tx);
+			new PayrollStaffRepository().syncAccount(id, roles, tx);
 			return {
 				result: this.require(id, tx),
 				entityId: id,
@@ -99,18 +102,22 @@ export class CrmUserService extends BaseService {
 	}
 
 	/** Retains the account and its historical references, but removes every way to sign in. */
-	delete(id: number): void {
-		this.audited({ action: 'crm_user.delete', entity: 'users' }, (tx) => {
-			const user = this.requireOther(id, tx, 'Нельзя удалить собственную учётную запись');
-			this.repo.softDelete(id, tx);
-			SessionService.destroyAllFor(id, tx);
-			return {
-				result: undefined,
-				entityId: id,
-				before: { isActive: user.isActive, deleted: false },
-				after: { isActive: false, deleted: true }
-			};
-		});
+	delete(id: number, tx?: Tx): void {
+		this.audited(
+			{ action: 'crm_user.delete', entity: 'users' },
+			(tx) => {
+				const user = this.requireOther(id, tx, 'Нельзя удалить собственную учётную запись');
+				this.repo.softDelete(id, tx);
+				SessionService.destroyAllFor(id, tx);
+				return {
+					result: undefined,
+					entityId: id,
+					before: { isActive: user.isActive, deleted: false },
+					after: { isActive: false, deleted: true }
+				};
+			},
+			tx
+		);
 	}
 
 	/** @throws ConflictError when the owner would drop the own owner role. */
@@ -122,6 +129,7 @@ export class CrmUserService extends BaseService {
 			}
 			// Sessions stay: SessionService.resolve reads the roles on every request.
 			this.repo.setRoles(id, roles, tx);
+			new PayrollStaffRepository().syncAccount(id, roles, tx);
 			return {
 				result: this.require(id, tx),
 				entityId: id,
@@ -140,6 +148,7 @@ export class CrmUserService extends BaseService {
 			this.repo.setActive(id, isActive, tx);
 			// A disabled account loses the sessions it already holds, on every device.
 			if (!isActive) SessionService.destroyAllFor(id, tx);
+			else new PayrollStaffRepository().syncAccount(id, user.roles, tx);
 			return {
 				result: { ...user, isActive },
 				entityId: id,

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Badge } from './base/badge/index.js';
 	import KanbanCard, { type KanbanItem } from './KanbanCard.svelte';
 	import { REQUEST_STATUS_META } from './status';
 	import type { RequestStatus } from '$lib/types/request';
@@ -30,19 +31,19 @@
 	data-status={status}
 	role="group"
 	aria-label={REQUEST_STATUS_META[status].label}
-	class="flex min-w-56 flex-1 flex-col gap-2 rounded-card bg-surface-muted p-3"
+	class="flex min-w-56 flex-1 flex-col gap-3 rounded-xl border border-border bg-muted/50 p-3"
 	ondragover={(event) => event.preventDefault()}
 	ondrop={handleDrop}
 >
-	<h3 class="flex items-baseline justify-between gap-2 text-sm font-medium text-fg-muted">
+	<h3 class="flex items-center justify-between gap-2 text-sm font-medium text-foreground">
 		<span>{REQUEST_STATUS_META[status].label}</span>
-		<span data-slot="kanban-count" class="text-xs">
+		<Badge variant="outline" data-slot="kanban-count" class="bg-card tabular-nums">
 			{#if total !== undefined && total > items.length}
 				{items.length} из {total}
 			{:else}
 				{total ?? items.length}
 			{/if}
-		</span>
+		</Badge>
 	</h3>
 	<div role="list" class="flex flex-col gap-2">
 		{#each items as item (item.id)}

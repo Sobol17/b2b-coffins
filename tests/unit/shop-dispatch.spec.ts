@@ -158,11 +158,9 @@ describe('edits of the request (tech.md §20.4)', () => {
 
 	it('closes a visit whose only line was removed', () => {
 		const id = inWork(1);
-		const carpenter = new ShopTaskService(actors.carpenter);
 		const [first] = visitsOf(id, 'carpenter');
 		const [job] = jobsOf(id);
 		new ShopTaskService(actors.manager).progress({ jobId: job?.id ?? 0, doneQty: 1 });
-		carpenter.complete(first?.id ?? 0);
 		new CrmRequestItemsService(actors.manager).addLine(id, {
 			variantId: volga,
 			optionId: white,

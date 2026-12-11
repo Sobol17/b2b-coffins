@@ -30,14 +30,15 @@
 				<Popover.Trigger {id}>
 					{#snippet child({ props })}
 						<Button
+							standard
 							{...props}
-							variant="secondary"
+							variant="outline"
 							class="w-full max-w-full min-w-0 justify-between overflow-hidden font-normal"
 							aria-label="Роли"
 							aria-invalid={error ? 'true' : undefined}
-							aria-describedby={error ? `${id}-error` : undefined}
+							aria-describedby={error ? `${id}-summary ${id}-error` : `${id}-summary`}
 						>
-							<span class="min-w-0 flex-1 truncate text-left"
+							<span id={`${id}-summary`} class="min-w-0 flex-1 truncate text-left"
 								>{chosen.length
 									? chosen.map((role) => role.label).join(', ')
 									: 'Выберите роли'}</span

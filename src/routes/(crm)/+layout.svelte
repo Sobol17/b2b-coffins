@@ -2,15 +2,17 @@
 	import { resolve } from '$app/paths';
 	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
 	import { ROLE_TITLE } from '$lib/crm/labels';
-	import { CRM_HOME_LINK, crmNav } from '$lib/crm/nav';
+	import { crmNav } from '$lib/crm/nav';
 	import { crmFeedHref } from '$lib/crm/notifications/feed-href';
 	import NotificationBell from '$lib/notifications/NotificationBell.svelte';
 	import { leaveOnLogout, pushStateFor } from '$lib/notifications/push-state.svelte';
 	import ContourShell from '$lib/ui/ContourShell.svelte';
+	import { provideStandardUi } from '$lib/ui/appearance';
 	import type { ShellLink } from '$lib/ui/shell/types';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+	provideStandardUi();
 
 	const push = $derived(pushStateFor(data.push.publicKey));
 
@@ -21,7 +23,6 @@
 	});
 
 	const links = $derived<ShellLink[]>([
-		CRM_HOME_LINK,
 		...crmNav(data.can),
 		{ href: resolve('/password/change'), label: 'Сменить пароль', icon: KeyRoundIcon }
 	]);

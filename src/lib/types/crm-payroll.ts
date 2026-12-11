@@ -55,6 +55,7 @@ export interface WorkEntryDto {
 
 export interface WorkDayStaffDto {
 	id: number;
+	archived?: boolean;
 	fullName: string;
 	position: string | null;
 	present: boolean;

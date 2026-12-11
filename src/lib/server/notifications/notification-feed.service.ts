@@ -35,8 +35,8 @@ export class NotificationFeedService extends BaseService {
 	/** The full list of the settings page. @throws ForbiddenError without a contour. */
 	list(query: Partial<ListQuery> = {}): Page<NotificationFeedItemDto> {
 		this.assertContour();
-		const { page, perPage } = normalizeListQuery(query);
-		const found = this.feed.page(this.ctx, perPage, (page - 1) * perPage);
+		const { page, perPage, search } = normalizeListQuery(query);
+		const found = this.feed.page(this.ctx, perPage, (page - 1) * perPage, undefined, search);
 		return {
 			rows: found.rows.map(this.toItem()),
 			total: found.total,

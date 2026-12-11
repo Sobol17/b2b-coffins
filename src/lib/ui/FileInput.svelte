@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { usesStandardUi } from './appearance';
+	import { Input } from './base/input/index.js';
 	import Field from './Field.svelte';
 
 	/*
@@ -13,6 +15,7 @@
 		accept,
 		required = false,
 		disabled = false,
+		allowReselect = false,
 		id
 	}: {
 		label?: string | undefined;
@@ -22,26 +25,34 @@
 		accept?: string | undefined;
 		required?: boolean;
 		disabled?: boolean;
+		allowReselect?: boolean;
 		id?: string | undefined;
 	} = $props();
 
 	const generatedId = $props.id();
 	const fieldId = $derived(id ?? generatedId);
 	const describedBy = $derived(error ? `${fieldId}-error` : hint ? `${fieldId}-hint` : undefined);
+	const standard = usesStandardUi();
 </script>
 
 <Field id={fieldId} {label} {hint} {error} {required}>
 	{#snippet control()}
-		<input
+		<Input
 			id={fieldId}
 			type="file"
 			{name}
 			{accept}
 			{required}
 			{disabled}
+			onclick={(event) => {
+				if (allowReselect) event.currentTarget.value = '';
+			}}
 			aria-invalid={error ? 'true' : undefined}
 			aria-describedby={describedBy}
-			class="block w-full rounded-inset border border-border bg-surface px-3 py-2 text-sm file:mr-3 file:rounded-pill file:border-0 file:bg-surface-muted file:px-3 file:py-1 file:text-sm"
+			{standard}
+			class={standard
+				? 'block h-auto min-h-9 py-1.5'
+				: 'block h-auto w-full rounded-inset border border-border bg-surface px-3 py-2 text-sm file:mr-3 file:rounded-pill file:border-0 file:bg-surface-muted file:px-3 file:py-1 file:text-sm'}
 		/>
 	{/snippet}
 </Field>

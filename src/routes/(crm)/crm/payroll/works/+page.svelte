@@ -10,7 +10,7 @@
 	import type { ListQuery } from '$lib/types/list';
 	import WorkTypeModal from '$lib/crm/payroll/WorkTypeModal.svelte';
 	import { roubles, workRoleTitle } from '$lib/crm/payroll/labels';
-	import { Button, Card, Input, Select, Tabs } from '$lib/ui';
+	import { Button, Input, Select, Tabs } from '$lib/ui';
 	import type { WorkTypeDto } from '$lib/types/crm-payroll';
 	import type { PageProps } from './$types';
 
@@ -37,7 +37,25 @@
 
 <svelte:head><title>Работы и стоимость</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+{#snippet workSearch()}
+	<form method="GET" class="flex flex-wrap items-end gap-3">
+		<div class="max-w-2xl min-w-40 flex-1 [&_[data-slot=label]]:sr-only">
+			<Input
+				standard
+				name="search"
+				label="Поиск по работам и позициям"
+				type="search"
+				placeholder="Артикул или название"
+				bind:value={search}
+			/>
+		</div>
+		<input type="hidden" name="tab" value={activeTab} />
+		<input type="hidden" name="perPage" value={query.perPage} />
+		<Button standard type="submit" variant="outline">Найти</Button>
+	</form>
+{/snippet}
+
+<div class="crm-table-page">
 	<SectionTabs tabs={PAYROLL_TABS} label="Выплаты" />
 	<div class="flex flex-wrap items-end gap-4">
 		<div>
@@ -58,20 +76,6 @@
 		{/if}
 	</div>
 
-	<form method="GET" class="flex flex-wrap items-end gap-3">
-		<div class="min-w-56 flex-1">
-			<Input
-				name="search"
-				label="Поиск по работам и позициям"
-				type="search"
-				placeholder="Артикул или название"
-				bind:value={search}
-			/>
-		</div>
-		<input type="hidden" name="tab" value={activeTab} />
-		<input type="hidden" name="perPage" value={query.perPage} />
-		<Button type="submit" variant="secondary">Найти</Button>
-	</form>
 	<div class="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4" aria-label="Единые расценки">
 		{#each [['Руководитель Олег', '350 ₽ за готовое изделие'], ['Руководитель Виталий', '350 ₽ за готовое изделие'], ['Администратор', '300 ₽ за готовое изделие'], ['Водитель', '200 ₽ за доставленное изделие']] as rate (rate[0])}
 			<div class="rounded-inset bg-surface-muted p-3">
@@ -81,74 +85,71 @@
 		{/each}
 	</div>
 
-	<Card.Root>
-		<Card.Content>
-			<Tabs.Root
-				value={activeTab}
-				onValueChange={(value) => {
-					const url = new URL(page.url);
-					url.searchParams.set('tab', value);
-					replaceState(resolve(`/crm/payroll/works?${url.searchParams}`), page.state);
-				}}
-			>
-				<Tabs.List
-					aria-label="Виды расценок"
-					variant="line"
-					class="mb-4 max-w-full overflow-x-auto"
+	<Tabs.Root
+		class="gap-6"
+		value={activeTab}
+		onValueChange={(value) => {
+			const url = new URL(page.url);
+			url.searchParams.set('tab', value);
+			replaceState(resolve(`/crm/payroll/works?${url.searchParams}`), page.state);
+		}}
+	>
+		<Tabs.List aria-label="Виды расценок" variant="line" class="max-w-full overflow-x-auto">
+			<Tabs.Trigger value="positions">Расценки позиций</Tabs.Trigger>
+			<Tabs.Trigger value="manual">Дополнительные работы</Tabs.Trigger>
+		</Tabs.List>
+		<Tabs.Content value="positions" class="crm-table-section">
+			<p class="text-sm text-fg-muted">
+				Расценки редактируются через меню «…». Цена едина для всех размеров модели и материала. «Не
+				задана» — расценки нет, «Выключена» — не применяется. Нулевая расценка показывается как 0 ₽.
+			</p>
+			<div class="flex flex-wrap items-end justify-between gap-3">
+				<span class="text-sm text-fg-muted">Найдено позиций: {matrix.total}</span>
+				<Select
+					label="Строк на странице"
+					placeholder="Размер страницы"
+					bind:value={
+						() => String(query.perPage),
+						(value: string) => changeQuery({ page: 1, perPage: Number(value) })
+					}
+					options={[7, 20, 50].map((n) => ({ value: String(n), label: String(n) }))}
+				/>
+			</div>
+			<div class="crm-table-results">
+				{@render workSearch()}
+				<WorkRateMatrix
+					positions={matrix.positions}
+					total={matrix.total}
+					{query}
+					onQueryChange={changeQuery}
+					canManage={data.canManage}
+					onEdit={edit}
+				/>
+			</div>
+		</Tabs.Content>
+		<Tabs.Content value="manual" class="crm-table-section">
+			<p class="text-sm text-fg-muted">Без привязки к позиции, для ручного ввода в рабочий день.</p>
+			<div class="crm-table-results">
+				{@render workSearch()}
+				<DirectoryTable
+					label="Работа"
+					rows={matrix.manual}
+					canManage={data.canManage}
+					statusTitle={{ on: 'Используется', off: 'Выключена' }}
+					emptyTitle={search.trim()
+						? 'Дополнительные работы не найдены'
+						: 'Дополнительных работ нет'}
+					nameOf={(row) => row.title}
+					onEdit={edit}
 				>
-					<Tabs.Trigger value="positions">Расценки позиций</Tabs.Trigger>
-					<Tabs.Trigger value="manual">Дополнительные работы</Tabs.Trigger>
-				</Tabs.List>
-				<Tabs.Content value="positions">
-					<p class="mb-4 text-sm text-fg-muted">
-						Нажмите на сумму, чтобы изменить расценку. Цена едина для всех размеров модели и
-						материала. «Не задана» — расценки нет, «Выключена» — не применяется. Нулевая расценка
-						показывается как 0 ₽.
-					</p>
-					<div class="mb-3 flex flex-wrap items-end justify-between gap-3">
-						<span class="text-sm text-fg-muted">Найдено позиций: {matrix.total}</span>
-						<Select
-							label="Строк на странице"
-							placeholder="Размер страницы"
-							bind:value={
-								() => String(query.perPage),
-								(value: string) => changeQuery({ page: 1, perPage: Number(value) })
-							}
-							options={[7, 20, 50].map((n) => ({ value: String(n), label: String(n) }))}
-						/>
-					</div>
-					<WorkRateMatrix
-						positions={matrix.positions}
-						total={matrix.total}
-						{query}
-						onQueryChange={changeQuery}
-						canManage={data.canManage}
-						onEdit={edit}
-					/>
-				</Tabs.Content>
-				<Tabs.Content value="manual">
-					<p class="mb-4 text-sm text-fg-muted">
-						Без привязки к позиции, для ручного ввода в рабочий день.
-					</p>
-					<DirectoryTable
-						rows={matrix.manual}
-						canManage={data.canManage}
-						statusTitle={{ on: 'Используется', off: 'Выключена' }}
-						emptyTitle={search.trim()
-							? 'Дополнительные работы не найдены'
-							: 'Дополнительных работ нет'}
-						nameOf={(row) => row.title}
-						onEdit={edit}
-					>
-						{#snippet own(row: WorkTypeDto)}
-							<span data-testid="work-role">{workRoleTitle(row)}</span> ·
-							<span class="tabular-nums" data-testid="work-rate">{roubles(row.rateMinor)}</span> за единицу
-						{/snippet}
-					</DirectoryTable>
-				</Tabs.Content>
-			</Tabs.Root>
-		</Card.Content>
-	</Card.Root>
+					{#snippet own(row: WorkTypeDto)}
+						<span data-testid="work-role">{workRoleTitle(row)}</span> ·
+						<span class="tabular-nums" data-testid="work-rate">{roubles(row.rateMinor)}</span> за единицу
+					{/snippet}
+				</DirectoryTable>
+			</div>
+		</Tabs.Content>
+	</Tabs.Root>
 </div>
 
 <WorkTypeModal

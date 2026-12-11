@@ -2,14 +2,15 @@
 	import { Pagination as PaginationPrimitive } from 'bits-ui';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { cn } from '$lib/utils/cn.js';
-	import { buttonVariants } from '../button/index.js';
+	import { getButtonClasses } from '../button/index.js';
 
 	let {
 		ref = $bindable(null),
+		standard = false,
 		class: className,
 		children,
 		...restProps
-	}: PaginationPrimitive.NextButtonProps = $props();
+	}: PaginationPrimitive.NextButtonProps & { standard?: boolean } = $props();
 </script>
 
 {#snippet Fallback()}
@@ -20,7 +21,7 @@
 <PaginationPrimitive.NextButton
 	bind:ref
 	aria-label="Следующая страница"
-	class={cn(buttonVariants({ variant: 'ghost' }), 'pr-1.5!', className)}
+	class={cn(getButtonClasses({ standard, variant: 'ghost' }), 'pr-1.5!', className)}
 	{...restProps}
 >
 	{#if children}

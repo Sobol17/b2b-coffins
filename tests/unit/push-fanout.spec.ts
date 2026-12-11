@@ -1,3 +1,7 @@
+import { CrmRequestCreateService } from '../../src/lib/server/crm-request/crm-request-create.service';
+import { FakePushDriver } from '../../src/lib/server/notifications/drivers/push';
+import { PushMessageService } from '../../src/lib/server/notifications/push-message.service';
+import { createNotificationDispatchHandler } from '../../src/lib/server/queue/handlers/notification-dispatch';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { seedNotificationRules, seedNotificationTemplates } from '../../scripts/seed/reference';
@@ -16,8 +20,8 @@ import { createNotificationFanoutHandler } from '../../src/lib/server/queue/hand
 import { JOB_PAYLOAD_SCHEMAS } from '../../src/lib/server/queue/topics';
 import { Worker } from '../../src/lib/server/queue/worker';
 import { seedCharityWorld } from './helpers/charity';
-import { migratedDatabase } from './helpers/db';
-import { resetRequests } from './helpers/portal-requests';
+import { insertUser, migratedDatabase } from './helpers/db';
+import { resetRequests, variantId } from './helpers/portal-requests';
 
 const db = migratedDatabase();
 const { world, ids, actors, sent, drive } = seedCharityWorld(db);
@@ -25,7 +29,7 @@ seedNotificationRules(db);
 seedNotificationTemplates(db);
 const subscriptions = new PushSubscriptionRepository();
 
-function fanout(): Worker {
+function fanout(delivery?: FakePushDriver): Worker {
 	return new Worker({
 		handlers: [
 			createNotificationFanoutHandler({
@@ -33,7 +37,17 @@ function fanout(): Worker {
 				notifications: new NotificationRepository(),
 				subscriptions,
 				isEnabled: () => true
-			})
+			}),
+			...(delivery
+				? [
+						createNotificationDispatchHandler({
+							notifications: new NotificationRepository(),
+							subscriptions,
+							messages: new PushMessageService(),
+							driver: () => delivery
+						})
+					]
+				: [])
 		]
 	});
 }
@@ -61,6 +75,36 @@ beforeEach(() => {
 });
 
 describe('notification.fanout over the push channel (C15)', () => {
+	it('delivers a CRM submission to an owner device when no manager is subscribed', async () => {
+		const ownerId = insertUser({
+			email: 'owner-c15@example.test',
+			role: 'owner',
+			counterpartyId: null
+		});
+		const endpoint = device('owner-crm');
+		subscriptions.save(ownerId, endpoint);
+		const delivery = new FakePushDriver();
+		const crm = new CrmRequestCreateService(actors.manager).create({
+			kind: 'stock',
+			counterpartyId: null,
+			deliveryAddressId: null,
+			deliveryDate: null,
+			deliveryTime: null,
+			deceasedName: null,
+			priority: 'normal',
+			comment: null,
+			lines: [{ variantId: variantId(db, 'MDL-201-180-PIN'), optionId: null, qty: 1 }]
+		});
+		sent(actors.admin);
+		await fanout(delivery).drain();
+		expect(delivery.sent).toHaveLength(1);
+		expect(delivery.sent[0]).toMatchObject({
+			target: { endpoint: endpoint.endpoint },
+			message: { url: `/crm/requests/${crm.id}` }
+		});
+		expect(pushRows()).toMatchObject([{ userId: ownerId, status: 'sent' }]);
+	});
+
 	it('queues a push for the driver with a device when a request turns ready', async () => {
 		subscriptions.save(ids.driver, device('driver'));
 		drive(sent(actors.admin), 'ready');

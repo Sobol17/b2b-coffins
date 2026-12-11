@@ -18,7 +18,12 @@ export const GET: RequestHandler = async (event) => {
 	try {
 		const range = parseOr422(reportRangeSchema, event.url);
 		// The registry whole: the clamp of a screen page is not for a sheet.
-		const query = { ...normalizeListQuery({}), perPage: CHARITY_EXPORT_LIMIT };
+		const search = event.url.searchParams.get('search');
+		const query = {
+			...normalizeListQuery({}),
+			perPage: CHARITY_EXPORT_LIMIT,
+			...(search ? { search } : {})
+		};
 		body = await sheets.charity(new CharityReportService(actor).report(range, query));
 	} catch (err) {
 		rethrowAsHttp(err);

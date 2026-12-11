@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RowActions from '$lib/crm/RowActions.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import DeleteForm from '$lib/crm/counterparties/DeleteForm.svelte';
@@ -7,7 +8,7 @@
 	import { roubles } from '$lib/crm/payroll/labels';
 	import type { FinanceOperationDto } from '$lib/types/finance';
 	import type { ListQuery, Page } from '$lib/types/list';
-	import { Button, ConfirmDialog, DataTable, type DataTableColumn } from '$lib/ui';
+	import { ConfirmDialog, DataTable, type DataTableColumn } from '$lib/ui';
 	import { formatDate } from '$lib/utils/format';
 	import { listQueryOf, withListQuery } from '$lib/utils/list-url';
 
@@ -22,7 +23,7 @@
 		{ key: 'source', label: 'Операция' },
 		{ key: 'title', label: 'Описание' },
 		{ key: 'amount', label: 'Сумма', align: 'end' },
-		{ key: 'actions', label: '' }
+		{ key: 'actions', label: 'Действия', align: 'end' }
 	];
 	const rows = $derived(feed.rows.map((row) => ({ ...row, id: row.key })));
 	type Row = (typeof rows)[number];
@@ -53,6 +54,8 @@
 
 <div data-testid="finance-feed">
 	<DataTable
+		standard
+		search={{ placeholder: 'Введите номер, имя или описание' }}
 		{columns}
 		{rows}
 		total={feed.total}
@@ -82,12 +85,13 @@
 					{signedAmount(row.signedMinor, roubles)}
 				</span>
 			{:else if row.manualId !== null}
-				<div class="flex justify-end gap-1">
-					<Button variant="ghost" size="sm" onclick={() => (editing = row)}>Изменить</Button>
-					<Button variant="ghost" size="sm" class="text-danger" onclick={() => askRemove(row)}>
-						Удалить
-					</Button>
-				</div>
+				<RowActions
+					name={row.title}
+					items={[
+						{ label: 'Изменить', run: () => (editing = row) },
+						{ label: 'Удалить', destructive: true, run: () => askRemove(row) }
+					]}
+				/>
 			{/if}
 		{/snippet}
 	</DataTable>

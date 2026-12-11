@@ -23,6 +23,7 @@ export async function enterRequest(
 	await page.getByLabel('Время доставки').fill('10:00');
 	await page.getByLabel('ФИО умершего').fill(deceased);
 
+	await page.getByRole('button', { name: 'Добавить позицию' }).click();
 	await page.getByRole('combobox', { name: 'Позиция', exact: true }).click();
 	await page.getByPlaceholder('Поиск по списку').fill(sku);
 	await page.getByRole('option').first().click();

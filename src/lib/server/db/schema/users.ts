@@ -23,6 +23,8 @@ export const users = sqliteTable(
 		scope: text('scope', { enum: ['portal', 'crm'] }).notNull(),
 		counterpartyId: integer('counterparty_id').references(() => counterparties.id), // null for crm scope
 		isActive: bool('is_active').notNull().default(true),
+		isServiceAdmin: bool('is_service_admin').notNull().default(false),
+		workStartedAt: ts('work_started_at'),
 		mustChangePassword: bool('must_change_password').notNull().default(true),
 		failedAttempts: integer('failed_attempts').notNull().default(0),
 		lockedUntil: ts('locked_until'),

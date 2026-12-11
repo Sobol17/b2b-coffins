@@ -3,11 +3,10 @@
 	import { STOCK_TABS } from '$lib/crm/sections';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
 	import StockItemModal from '$lib/crm/stock/StockItemModal.svelte';
 	import StockTable from '$lib/crm/stock/StockTable.svelte';
 	import { KIND_OPTIONS } from '$lib/crm/stock/labels';
-	import { Button, Card, FilterBar, type FilterField } from '$lib/ui';
+	import { Button, FilterBar, type FilterField } from '$lib/ui';
 	import type { StockRowDto } from '$lib/types/crm-stock';
 	import type { ListQuery } from '$lib/types/list';
 	import { filtersOf, listQueryOf, withListQuery } from '$lib/utils/list-url';
@@ -46,8 +45,6 @@
 
 	let filters = $state(filtersOf(page.url, ['search', 'kind', 'belowThreshold', 'negative']));
 	const query = $derived(listQueryOf(page.url, data.items));
-	// The sheet repeats what the table shows: same filters, search and sorting.
-	const exportUrl = $derived(`${resolve('/crm/stock/export.xlsx')}${page.url.search}`);
 	let createOpen = $state(false);
 	let editing = $state<StockRowDto | undefined>();
 	let editOpen = $state(false);
@@ -61,7 +58,7 @@
 
 <svelte:head><title>Склад</title></svelte:head>
 
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
+<div class="crm-table-page">
 	<SectionTabs tabs={STOCK_TABS} label="Склад" />
 	<div class="flex flex-wrap items-end gap-4">
 		<div>
@@ -78,24 +75,21 @@
 		</div>
 	</div>
 
-	<Card.Root>
-		<Card.Content class="flex flex-col gap-4">
-			<FilterBar {fields} bind:filters />
-			<StockTable
-				rows={data.items.rows}
-				total={data.items.total}
-				{query}
-				onQueryChange={changeQuery}
-				{exportUrl}
-				canSeeCost={data.choices.canSeeCost}
-				canManage={data.canManage}
-				onEdit={(item) => {
-					editing = item;
-					editOpen = true;
-				}}
-			/>
-		</Card.Content>
-	</Card.Root>
+	<div class="crm-table-results">
+		<FilterBar standard searchKey="search" {fields} bind:filters />
+		<StockTable
+			rows={data.items.rows}
+			total={data.items.total}
+			{query}
+			onQueryChange={changeQuery}
+			canSeeCost={data.choices.canSeeCost}
+			canManage={data.canManage}
+			onEdit={(item) => {
+				editing = item;
+				editOpen = true;
+			}}
+		/>
+	</div>
 </div>
 
 {#if data.canManage}

@@ -22,6 +22,11 @@
 </script>
 
 <DataTable
+	standard
+	search={{
+		placeholder: 'Введите код, позицию или цвет',
+		text: (row) => [row.code, row.title, row.colorTitle].join(' ')
+	}}
 	{columns}
 	rows={lines}
 	total={lines.length}
@@ -41,6 +46,7 @@
 			{#if editable}
 				<div class="ms-auto w-28">
 					<NumberInput
+						standard
 						name={`actual.${line.id}`}
 						placeholder="Введите факт"
 						value={line.actualQty}

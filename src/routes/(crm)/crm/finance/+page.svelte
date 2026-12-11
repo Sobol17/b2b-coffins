@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import EntryForm from '$lib/crm/finance/EntryForm.svelte';
 	import FeedTable from '$lib/crm/finance/FeedTable.svelte';
 	import FinanceChart from '$lib/crm/finance/FinanceChart.svelte';
@@ -40,7 +39,7 @@
 
 <svelte:head><title>Финансы</title></svelte:head>
 
-<div class="flex flex-col gap-6">
+<div class="crm-table-page">
 	<div>
 		<h1 class="mb-2 text-3xl">Финансы</h1>
 		<p class="max-w-2xl text-fg-muted">
@@ -57,12 +56,7 @@
 
 	<Card.Root>
 		<Card.Content>
-			<ReportFilters
-				filters={data.filters}
-				today={data.today}
-				{extra}
-				exportHref={resolve('/crm/finance/export.xlsx')}
-			/>
+			<ReportFilters filters={data.filters} today={data.today} {extra} />
 		</Card.Content>
 	</Card.Root>
 
@@ -83,24 +77,22 @@
 
 		<div class="grid gap-4 2xl:grid-cols-2">
 			<Card.Root>
-				<Card.Content class="flex min-w-0 flex-col gap-3">
-					<h2 class="text-2xl">По периодам</h2>
+				<Card.Header><h2 class="text-lg font-semibold">По периодам</h2></Card.Header>
+				<Card.Content class="min-w-0">
 					<FinanceChart buckets={s.buckets} bucket={s.bucket} />
 				</Card.Content>
 			</Card.Root>
-			<Card.Root>
-				<Card.Content class="flex min-w-0 flex-col gap-3">
-					<h2 class="text-2xl">По источникам</h2>
+			<section class="crm-table-section">
+				<header class="grid gap-1"><h2 class="text-lg font-semibold">По источникам</h2></header>
+				<div class="min-w-0">
 					<SourceTable summary={s} />
-				</Card.Content>
-			</Card.Root>
+				</div>
+			</section>
 		</div>
 
-		<Card.Root id="finance-feed">
-			<Card.Content class="flex flex-col gap-3">
-				<h2 class="text-2xl">История</h2>
-				<FeedTable feed={data.report.feed} today={data.today} />
-			</Card.Content>
-		</Card.Root>
+		<section class="crm-table-section" id="finance-feed">
+			<header class="grid gap-1"><h2 class="text-lg font-semibold">История</h2></header>
+			<FeedTable feed={data.report.feed} today={data.today} />
+		</section>
 	{/if}
 </div>

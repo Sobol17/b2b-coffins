@@ -26,7 +26,7 @@
 		glossOptionId: '',
 		qty: 1
 	});
-	let lines = $state<Line[]>([blank()]);
+	let lines = $state<Line[]>([]);
 
 	const variantOptions = $derived(
 		variants.map((variant) => ({
@@ -52,7 +52,7 @@
 <div class="flex flex-col gap-4" data-testid="request-lines">
 	{#each lines as line, index (line.key)}
 		<div
-			class="grid gap-3 rounded-inset bg-surface-muted p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_1fr_1fr_6rem_auto]"
+			class="grid min-w-0 gap-3 rounded-inset bg-surface-muted p-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_1fr_1fr_6rem_auto]"
 		>
 			<Combobox
 				label={index === 0 ? 'Позиция' : undefined}
@@ -92,7 +92,6 @@
 			<Button
 				variant="ghost"
 				class="self-end"
-				disabled={lines.length === 1}
 				onclick={() => (lines = lines.filter((candidate) => candidate.key !== line.key))}
 			>
 				Убрать

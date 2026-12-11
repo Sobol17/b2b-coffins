@@ -12,7 +12,7 @@ import {
 	workTypes,
 	shopUnitWorks
 } from '../../src/lib/server/db/schema';
-import { crmNavLink, login } from './fixtures';
+import { crmNavLink, login, pickRowAction } from './fixtures';
 import { e2eDb } from './transitions';
 
 const ORIGIN = 'http://localhost:4173';
@@ -150,9 +150,7 @@ test('C10: the administrator marks a day, closes the week and pays it out', asyn
 	await expect(page.locator('tfoot').filter({ hasText: 'Итого' })).toContainText('850 ₽');
 
 	await expect(async () => {
-		await lineOf(page, crew[0] ?? '')
-			.getByRole('button', { name: 'Корректировка' })
-			.click();
+		await pickRowAction(page, lineOf(page, crew[0] ?? ''), 'Корректировка');
 		await expect(page.getByTestId('modal')).toBeVisible({ timeout: 1000 });
 	}).toPass();
 	await page.getByTestId('modal').getByLabel('Сумма, ₽').fill('100');
@@ -180,23 +178,19 @@ test('C10: the administrator marks a day, closes the week and pays it out', asyn
 
 	await page.goto('/crm/payroll');
 	await expect(async () => {
-		await lineOf(page, crew[0] ?? '')
-			.getByRole('button', { name: 'Выплачено' })
-			.click();
+		await pickRowAction(page, lineOf(page, crew[0] ?? ''), 'Выплачено');
 		await expect(page.getByTestId('modal')).toBeVisible({ timeout: 1000 });
 	}).toPass();
 	await page.getByTestId('modal').getByRole('button', { name: 'Выплачено' }).click();
 	await expect(lineOf(page, crew[0] ?? '').getByTestId('line-paid')).toContainText('Выплачено');
 
-	const sheetHref = await page.getByRole('link', { name: 'Ведомость XLSX' }).getAttribute('href');
-	const sheet = await page.request.get(sheetHref ?? '');
+	const day = new URL(dayUrl).pathname.split('/').at(-1);
+	const sheet = await page.request.get(`/crm/payroll/sheet.xlsx?week=${day}`);
 	expect(sheet.status()).toBe(200);
 	expect(sheet.headers()['content-type']).toContain('spreadsheetml');
 
 	// Reopening is refused while a payout stands, then goes through with a reason.
-	await lineOf(page, crew[0] ?? '')
-		.getByRole('button', { name: 'Снять отметку' })
-		.click();
+	await pickRowAction(page, lineOf(page, crew[0] ?? ''), 'Снять отметку');
 	await expect(lineOf(page, crew[0] ?? '').getByTestId('line-paid')).toHaveCount(0);
 	await openModal(page, 'Открыть неделю');
 	await page.getByTestId('modal').getByLabel('Причина').fill('Забыли работу');
