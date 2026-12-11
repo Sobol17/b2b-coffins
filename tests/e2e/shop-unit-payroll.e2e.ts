@@ -77,6 +77,11 @@ test('a worker claims one piece and the manager confirms and pays the earned sha
 	await page.context().clearCookies();
 	await login(page, 'carpenter');
 	await page.goto(`/crm/shop?q=${encodeURIComponent(number)}`);
+	const presence = page.getByRole('button', { name: 'Я на работе', exact: true });
+	if (await presence.isVisible()) {
+		await presence.click();
+		await expect(page.getByRole('button', { name: 'Я закончил работу' })).toBeVisible();
+	}
 	await page.getByTestId('shop-task').filter({ hasText: number }).click();
 	await expect(page.getByTestId('shop-task-number')).toHaveText(number);
 	const visitPath = new URL(page.url()).pathname;
@@ -92,7 +97,7 @@ test('a worker claims one piece and the manager confirms and pays the earned sha
 			.getByTestId('toast')
 			.filter({ hasText: 'Работа выполнена, начисление ожидает подтверждения' })
 	).toBeVisible();
-	await expect(page.getByTestId('shop-job-count')).toContainText('Сделано 1 из 1');
+	await expect(page.getByTestId('shop-task-closed')).toBeVisible();
 	await page.context().clearCookies();
 	await login(page, 'manager');
 	const stolen = await page.request.post(`${visitPath}?/takeUnit`, {

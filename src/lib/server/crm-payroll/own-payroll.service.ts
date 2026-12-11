@@ -43,7 +43,8 @@ export class OwnPayrollService extends BaseService {
 		const startsOn = this.calendar.weekStartOf(date);
 		const endsOn = this.calendar.weekEndOf(startsOn);
 		const person = this.people.forUser(this.ctx.userId);
-		if (!person)
+		const week = person && new PayrollWeekReader(this.calendar).read(date, undefined, person.id);
+		if (!person || !week || (person.firedAt && week.lines.length === 0))
 			return {
 				week: { startsOn, endsOn, status: 'open' },
 				line: null,
@@ -51,7 +52,6 @@ export class OwnPayrollService extends BaseService {
 				pending: [],
 				works: []
 			};
-		const week = new PayrollWeekReader(this.calendar).read(date, undefined, person.id);
 		const entries = this.previews(person.id, startsOn, endsOn);
 		const line = week.lines[0] ?? this.emptyLine(person);
 		return {

@@ -2,6 +2,7 @@ import { CompensationRepository } from './compensation.repository';
 import { NotFoundError, ValidationError } from '../core/errors';
 import type { Tx } from '../db/client';
 import { PayrollDtoMapper } from './dto';
+import { removeOpenStaffPay } from './payroll-staff-archive';
 import { PayrollBaseService } from './payroll-base.service';
 import { PayrollStaffRepository, type StaffRow } from './payroll-staff.repository';
 import type { ActorContext } from '$lib/types/actor';
@@ -114,6 +115,25 @@ export class PayrollStaffService extends PayrollBaseService {
 		});
 	}
 
+	archive(id: number, tx?: Tx): void {
+		this.assertManage();
+		this.audited(
+			{ action: 'staff.archive', entity: 'staff' },
+			(tx) => {
+				const before = this.require(id, tx);
+				removeOpenStaffPay(id, tx);
+				this.repo.update(id, { isActive: false, firedAt: new Date() }, tx);
+				return {
+					result: undefined,
+					entityId: id,
+					before: { isActive: before.isActive },
+					after: { isActive: false, archived: true }
+				};
+			},
+			tx
+		);
+	}
+
 	private assertPayRole(role: string, userId: number | null): void {
 		if (role === 'laborer' && userId !== null)
 			throw new ValidationError('Разнорабочий учитывается без учётной записи', { field: 'userId' });
@@ -121,7 +141,7 @@ export class PayrollStaffService extends PayrollBaseService {
 
 	private require(id: number, tx: Tx): StaffRow {
 		const row = this.repo.find(id, tx);
-		if (!row) throw new NotFoundError('staff');
+		if (!row || row.firedAt) throw new NotFoundError('staff');
 		return row;
 	}
 

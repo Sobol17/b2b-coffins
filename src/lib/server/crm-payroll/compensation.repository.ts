@@ -2,7 +2,13 @@ import { and, asc, eq, gte, lte, ne } from 'drizzle-orm';
 import { ConflictError } from '../core/errors';
 import { BaseRepository } from '../core/repository';
 import type { Tx } from '../db/client';
-import { payrollAccruals, payrollPeriods, staffSalaryTerms } from '../db/schema';
+import {
+	payrollAccruals,
+	payrollLines,
+	payrollPeriods,
+	staff,
+	staffSalaryTerms
+} from '../db/schema';
 import { PayrollCalendar } from './payroll-calendar';
 import type { StaffRow } from './payroll-staff.repository';
 import { addDays } from '$lib/domain/payroll/calc';
@@ -89,8 +95,14 @@ export class CompensationRepository extends BaseRepository<typeof payrollAccrual
 		const end = includeFuture ? to : [to, this.calendar.today()].sort()[0]!;
 		if (from > end) return sums;
 		const terms = this.db(tx)
-			.select()
+			.select({
+				staffId: staffSalaryTerms.staffId,
+				effectiveOn: staffSalaryTerms.effectiveOn,
+				amountMinor: staffSalaryTerms.amountMinor,
+				firedAt: staff.firedAt
+			})
 			.from(staffSalaryTerms)
+			.innerJoin(staff, eq(staffSalaryTerms.staffId, staff.id))
 			.where(
 				and(
 					lte(staffSalaryTerms.effectiveOn, end),
@@ -99,13 +111,38 @@ export class CompensationRepository extends BaseRepository<typeof payrollAccrual
 			)
 			.orderBy(asc(staffSalaryTerms.effectiveOn), asc(staffSalaryTerms.id))
 			.all();
+		const closed = terms.some((term) => term.firedAt !== null)
+			? this.db(tx)
+					.select({
+						from: payrollPeriods.startsOn,
+						to: payrollPeriods.endsOn,
+						staffId: payrollLines.staffId
+					})
+					.from(payrollPeriods)
+					.innerJoin(payrollLines, eq(payrollLines.periodId, payrollPeriods.id))
+					.where(
+						and(
+							ne(payrollPeriods.status, 'open'),
+							gte(payrollPeriods.endsOn, this.calendar.instantOf(from)),
+							lte(payrollPeriods.startsOn, this.calendar.instantOf(end))
+						)
+					)
+					.all()
+			: [];
 		for (let month = from.slice(0, 7); month <= end.slice(0, 7); month = this.nextMonth(month)) {
 			const date = month + '-27';
 			if (date < from || date > end) continue;
 			const current = new Map<number, number>();
+			const day = this.calendar.instantOf(date);
 			for (const term of terms) {
 				if (term.effectiveOn > date) break;
-				current.set(term.staffId, term.amountMinor);
+				if (
+					term.firedAt === null ||
+					closed.some(
+						(period) => day >= period.from && day <= period.to && period.staffId === term.staffId
+					)
+				)
+					current.set(term.staffId, term.amountMinor);
 			}
 			for (const [id, amount] of current)
 				if (amount > 0) sums.set(id, (sums.get(id) ?? 0) + amount);

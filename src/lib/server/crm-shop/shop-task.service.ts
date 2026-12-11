@@ -6,6 +6,8 @@ import { StockFillRepository } from '../stock/stock-fill.repository';
 import { StockThreshold } from '../stock/stock-threshold';
 import { isVisitDone } from './dto';
 import { ShopArrivals } from './shop-arrivals';
+import { ShopAttendanceService } from './shop-attendance.service';
+import { ShopCarpenterCrewService } from './shop-carpenter-crew.service';
 import { ShopBaseService } from './shop-base.service';
 import { ShopFlow } from './shop-flow';
 import { ShopJobRepository } from './shop-job.repository';
@@ -38,7 +40,9 @@ export class ShopTaskService extends ShopBaseService {
 		if (task.completedAt !== null) throw new ConflictError(CLOSED);
 		if (task.takenAt !== null) return;
 		this.audited({ action: 'shop.task.take', entity: 'shop_tasks' }, (tx) => {
+			ShopAttendanceService.requirePresent(this.ctx.userId, tx);
 			this.jobs.takeTask(task.id, this.ctx.userId, this.now(), tx);
+			if (task.station === 'carpenter') ShopCarpenterCrewService.initialize(task.requestId, tx);
 			return { result: undefined, entityId: task.id };
 		});
 	}
@@ -58,6 +62,7 @@ export class ShopTaskService extends ShopBaseService {
 			}
 			new ShopUnitRepository().manual(job.id, input.doneQty, tx, task.station);
 			this.jobs.setDone(job.id, input.doneQty, tx);
+			this.advanceIfDone(task.id, tx);
 			return {
 				result: undefined,
 				entityId: task.id,
@@ -67,27 +72,35 @@ export class ShopTaskService extends ShopBaseService {
 		});
 	}
 
-	/**
-	 * «Выполнено»: the jobs ride on to the next station, or after the upholsterer land on the shelf.
-	 * @throws ConflictError for a closed visit or one with pieces left to do.
-	 */
-	complete(taskId: number): void {
-		this.audited({ action: 'shop.task.complete', entity: 'shop_tasks' }, (tx) => {
-			const task = this.requireTask(taskId, tx);
-			if (task.completedAt !== null) throw new ConflictError(CLOSED);
-			const jobs = this.shop.jobsOf(task.id, tx);
-			if (!isVisitDone(jobs)) throw new ConflictError('Отметьте все позиции визита');
-			if (!this.jobs.closeTask(task.id, this.ctx.userId, this.now(), tx)) {
-				throw new ConflictError(CLOSED);
-			}
-			const next = nextStation(task.station);
-			const moveIds = next === null ? this.shelve(jobs, tx) : this.pass(task, jobs, next, tx);
-			return {
-				result: undefined,
-				entityId: task.id,
-				after: { jobIds: jobs.map((job) => job.id), next, moveIds }
-			};
-		});
+	advanceIfDone(taskId: number, tx: Tx): void {
+		const task = this.requireTask(taskId, tx);
+		if (task.completedAt === null && isVisitDone(this.shop.jobsOf(task.id, tx))) {
+			this.complete(taskId, tx);
+		}
+	}
+
+	/** Close a finished visit and transfer its jobs or produce the final movement. */
+	complete(taskId: number, tx?: Tx): void {
+		this.audited(
+			{ action: 'shop.task.complete', entity: 'shop_tasks' },
+			(tx) => {
+				const task = this.requireTask(taskId, tx);
+				if (task.completedAt !== null) throw new ConflictError(CLOSED);
+				const jobs = this.shop.jobsOf(task.id, tx);
+				if (!isVisitDone(jobs)) throw new ConflictError('Отметьте все позиции визита');
+				if (!this.jobs.closeTask(task.id, this.ctx.userId, this.now(), tx)) {
+					throw new ConflictError(CLOSED);
+				}
+				const next = nextStation(task.station);
+				const moveIds = next === null ? this.shelve(jobs, tx) : this.pass(task, jobs, next, tx);
+				return {
+					result: undefined,
+					entityId: task.id,
+					after: { jobIds: jobs.map((job) => job.id), next, moveIds }
+				};
+			},
+			tx
+		);
 	}
 
 	private pass(task: ShopTaskRow, jobs: readonly ShopJobRow[], next: WorkRole, tx: Tx): number[] {

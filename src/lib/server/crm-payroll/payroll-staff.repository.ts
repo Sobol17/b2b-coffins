@@ -12,6 +12,7 @@ export interface StaffRow {
 	readonly fullName: string;
 	readonly position: string | null;
 	readonly isActive: boolean;
+	readonly firedAt: Date | null;
 	readonly userId: number | null;
 }
 
@@ -22,6 +23,7 @@ const COLUMNS = {
 	fullName: staff.fullName,
 	position: staff.position,
 	isActive: staff.isActive,
+	firedAt: staff.firedAt,
 	userId: staff.userId
 };
 
@@ -35,6 +37,7 @@ export class PayrollStaffRepository extends BaseRepository<typeof staff> {
 		return this.db(tx)
 			.select(COLUMNS)
 			.from(staff)
+			.where(isNull(staff.firedAt))
 			.orderBy(desc(staff.isActive), asc(staff.fullName), asc(staff.id))
 			.all();
 	}
@@ -54,11 +57,6 @@ export class PayrollStaffRepository extends BaseRepository<typeof staff> {
 	}
 
 	ensureForUser(userId: number, tx: Tx): StaffRow {
-		const existing = this.forUser(userId, tx);
-		if (existing) {
-			if (!existing.isActive) throw new ConflictError('Сотрудник выключен в справочнике выплат');
-			return existing;
-		}
 		const account = tx
 			.select({ fullName: users.fullName })
 			.from(users)
@@ -67,11 +65,17 @@ export class PayrollStaffRepository extends BaseRepository<typeof staff> {
 					eq(users.id, userId),
 					eq(users.scope, 'crm'),
 					eq(users.isActive, true),
+					eq(users.isServiceAdmin, false),
 					isNull(users.deletedAt)
 				)
 			)
 			.get();
 		if (!account) throw new NotFoundError('crm user');
+		const existing = this.forUser(userId, tx);
+		if (existing) {
+			if (!existing.isActive) throw new ConflictError('Сотрудник выключен в справочнике выплат');
+			return existing;
+		}
 		const row = tx
 			.insert(staff)
 			.values({ fullName: account.fullName, userId })
@@ -90,11 +94,61 @@ export class PayrollStaffRepository extends BaseRepository<typeof staff> {
 			.all();
 	}
 
+	syncAccount(
+		userId: number,
+		roleCodes: readonly import('$lib/types/roles').RoleCode[],
+		tx: Tx
+	): void {
+		const payRoles = ['carpenter', 'lead_carpenter', 'grinder', 'painter', 'upholsterer', 'driver'];
+		if (!roleCodes.some((role) => payRoles.includes(role)) || this.forUser(userId, tx)) return;
+		const exists = tx
+			.select({ fullName: users.fullName })
+			.from(users)
+			.where(
+				and(
+					eq(users.id, userId),
+					eq(users.isActive, true),
+					eq(users.isServiceAdmin, false),
+					isNull(users.deletedAt)
+				)
+			)
+			.get();
+		if (!exists) return;
+		const exactMatches = tx
+			.select(COLUMNS)
+			.from(staff)
+			.where(
+				and(
+					eq(staff.fullName, exists.fullName),
+					isNull(staff.firedAt),
+					ne(staff.payRole, 'laborer')
+				)
+			)
+			.all();
+		if (exactMatches.length === 0) {
+			this.ensureForUser(userId, tx);
+		} else if (exactMatches.length === 1 && exactMatches[0]?.userId === null) {
+			const matchingUsers = tx
+				.select({ id: users.id })
+				.from(users)
+				.where(
+					and(
+						eq(users.fullName, exists.fullName),
+						eq(users.scope, 'crm'),
+						eq(users.isActive, true),
+						isNull(users.deletedAt)
+					)
+				)
+				.all();
+			if (matchingUsers.length === 1) this.update(exactMatches[0].id, { userId }, tx);
+		}
+	}
+
 	userChoices(): { id: number; fullName: string }[] {
 		return this.db()
 			.select({ id: users.id, fullName: users.fullName })
 			.from(users)
-			.where(and(eq(users.scope, 'crm'), isNull(users.deletedAt)))
+			.where(and(eq(users.scope, 'crm'), eq(users.isServiceAdmin, false), isNull(users.deletedAt)))
 			.orderBy(asc(users.fullName), asc(users.id))
 			.all();
 	}
@@ -104,7 +158,14 @@ export class PayrollStaffRepository extends BaseRepository<typeof staff> {
 			this.db(tx)
 				.select({ id: users.id })
 				.from(users)
-				.where(and(eq(users.id, id), eq(users.scope, 'crm'), isNull(users.deletedAt)))
+				.where(
+					and(
+						eq(users.id, id),
+						eq(users.scope, 'crm'),
+						eq(users.isServiceAdmin, false),
+						isNull(users.deletedAt)
+					)
+				)
 				.get() !== undefined
 		);
 	}
@@ -145,6 +206,7 @@ export class PayrollStaffRepository extends BaseRepository<typeof staff> {
 			position?: string | null;
 			userId?: number | null;
 			isActive?: boolean;
+			firedAt?: Date | null;
 		},
 		tx?: Tx
 	): void {

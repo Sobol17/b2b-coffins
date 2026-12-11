@@ -15,6 +15,7 @@
 		statusTitle,
 		nameOf,
 		onEdit,
+		onArchive,
 		own
 	}: {
 		rows: readonly TRow[];
@@ -24,6 +25,7 @@
 		statusTitle: { readonly on: string; readonly off: string };
 		nameOf: (row: TRow) => string;
 		onEdit: (row: TRow) => void;
+		onArchive?: (row: TRow) => void;
 		/** The second line of a row: the page's own facts about it. */
 		own: Snippet<[TRow]>;
 	} = $props();
@@ -67,4 +69,9 @@
 			{row.isActive ? 'Выключить' : 'Включить'}
 		</Button>
 	</form>
+	{#if onArchive}
+		<Button variant="ghost" size="sm" class="text-danger" onclick={() => onArchive?.(row)}>
+			Удалить
+		</Button>
+	{/if}
 {/snippet}

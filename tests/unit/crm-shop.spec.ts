@@ -36,14 +36,13 @@ function openVisit(requestId: number, station: WorkRole) {
 	return visit.id;
 }
 
-/** Marks every job of the visit done and presses «Выполнено», as the station would. */
+/** Marks every job of the visit done, which forwards the visit. */
 function finish(requestId: number, station: WorkRole): void {
 	const ctx = STATION_ACTOR[station];
 	const taskId = openVisit(requestId, station);
 	acts(ctx).take(taskId);
 	for (const job of reads(ctx).task(taskId).jobs)
 		acts(actors.manager).progress({ jobId: job.id, doneQty: job.qty });
-	acts(ctx).complete(taskId);
 }
 
 const productions = () =>
@@ -232,7 +231,6 @@ describe('the end of the line (tech.md §20.4)', () => {
 			const taskId = openVisit(id, station);
 			for (const job of reads(manager).task(taskId).jobs)
 				acts(manager).progress({ jobId: job.id, doneQty: job.qty });
-			acts(manager).complete(taskId);
 		}
 
 		expect(statusOf(id)).toBe('ready');

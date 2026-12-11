@@ -19,6 +19,7 @@ export class DeliveryDriverRepository extends BaseRepository<typeof users> {
 					eq(roles.code, 'driver'),
 					eq(users.scope, 'crm'),
 					eq(users.isActive, true),
+					eq(users.isServiceAdmin, false),
 					isNull(users.deletedAt)
 				)
 			)

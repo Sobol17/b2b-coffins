@@ -44,10 +44,10 @@ export class PersonalPriceResolver {
 		);
 	}
 
-	/** A regional list backs the counterparty up while it applies; a base one adds nothing. */
+	/** The attached list backs up personal prices during its validity window. */
 	activeRegion(counterpartyId: number | null, at: Date): number | undefined {
 		if (counterpartyId === null) return undefined;
 		const region = this.repo.regionList(counterpartyId);
-		return region && !region.isBase && isPriceListActive(region, at) ? region.id : undefined;
+		return region && isPriceListActive(region, at) ? region.id : undefined;
 	}
 }

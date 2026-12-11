@@ -76,6 +76,7 @@ beforeEach(() => {
 	mail.reset();
 	db.delete(rateLimits).run();
 	db.delete(auditLog).run();
+	db.delete(staff).run();
 	db.delete(users)
 		.where(and(ne(users.id, ownerId), eq(users.scope, 'crm')))
 		.run();

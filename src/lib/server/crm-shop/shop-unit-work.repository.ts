@@ -1,5 +1,5 @@
 import { WorkTypeRepository } from '../crm-payroll/work-type.repository';
-import { and, eq, gte, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, eq, gte, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { BaseRepository } from '../core/repository';
 import type { Tx } from '../db/client';
 import { shopUnits, shopUnitWorks, staff, workDayStaff, workDays, workTypes } from '../db/schema';
@@ -65,10 +65,12 @@ export class ShopUnitWorkRepository extends BaseRepository<typeof shopUnitWorks>
 			.select({ work: shopUnitWorks, productTitle: shopUnits.productTitle })
 			.from(shopUnitWorks)
 			.innerJoin(shopUnits, eq(shopUnits.id, shopUnitWorks.unitId))
+			.innerJoin(staff, eq(staff.id, shopUnitWorks.staffId))
 			.where(
 				and(
 					isNotNull(shopUnitWorks.completedAt),
 					isNull(shopUnitWorks.confirmedAt),
+					or(eq(shopUnitWorks.station, 'carpenter'), isNull(staff.firedAt)),
 					gte(shopUnitWorks.workDate, from),
 					lte(shopUnitWorks.workDate, to),
 					own

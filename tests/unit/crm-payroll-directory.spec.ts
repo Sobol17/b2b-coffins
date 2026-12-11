@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { ForbiddenError, NotFoundError, ValidationError } from '../../src/lib/server/core/errors';
 import { PayrollStaffService } from '../../src/lib/server/crm-payroll/payroll-staff.service';
+import { PayrollCloseService } from '../../src/lib/server/crm-payroll/payroll-close.service';
+import { PayrollWeekService } from '../../src/lib/server/crm-payroll/payroll-week.service';
+import { WorkDayService } from '../../src/lib/server/crm-payroll/work-day.service';
 import { WorkTypeService } from '../../src/lib/server/crm-payroll/work-type.service';
 import {
 	auditLog,
@@ -19,7 +22,7 @@ import {
 	workTypeCreateSchema,
 	workTypeUpdateSchema
 } from '../../src/lib/validation/crm-payroll';
-import { clearPayroll, payrollActor } from './helpers/crm-payroll';
+import { calendarAt, clearPayroll, insertWorkType, payrollActor } from './helpers/crm-payroll';
 import { insertUser, migratedDatabase } from './helpers/db';
 
 const db = migratedDatabase();
@@ -96,6 +99,37 @@ describe('who opens the payroll section', () => {
 });
 
 describe('the crew directory', () => {
+	it('removes only the archived person’s open pay and preserves the closed statement', () => {
+		const calendar = calendarAt('2026-10-18T15:00:00Z');
+		const actor = payrollActor(managerId);
+		const days = new WorkDayService(actor, calendar);
+		const week = new PayrollWeekService(actor, calendar);
+		const first = staff().create({ fullName: 'Первый столяр', position: null }).id;
+		const second = staff().create({ fullName: 'Второй столяр', position: null }).id;
+		const workTypeId = insertWorkType('Работа бригады', 20000);
+		for (const date of ['2026-10-11', '2026-10-18']) {
+			days.save({
+				date,
+				staffIds: [first, second],
+				entries: [{ workTypeId, qty: 1, staffIds: [first, second] }]
+			});
+		}
+		new PayrollCloseService(actor, calendar).close('2026-10-11');
+		const frozen = week.week('2026-10-11').lines;
+		staff().archive(first);
+		expect(
+			staff()
+				.list()
+				.map((row) => row.id)
+		).toEqual([second]);
+		expect(week.week('2026-10-18').lines).toMatchObject([{ staffId: second, payoutMinor: 10000 }]);
+		expect(week.week('2026-10-11').lines).toEqual(frozen);
+		expect(days.get('2026-10-18').shares).toEqual([{ staffId: second, shareMinor: 10000 }]);
+		expect(days.get('2026-10-11').shares).toHaveLength(2);
+		new PayrollCloseService(actor, calendar).close('2026-10-18');
+		expect(days.get('2026-10-18').shares).toEqual([{ staffId: second, shareMinor: 10000 }]);
+	});
+
 	it('adds a worker and journals it without the name', () => {
 		const worker = staff().create({ fullName: 'Алексей Дроздов', position: 'Столяр' });
 

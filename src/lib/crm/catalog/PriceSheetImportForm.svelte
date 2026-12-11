@@ -25,7 +25,7 @@
 				hint="Первая строка: «Артикул» и «Цена». Файл заменит все цены листа."
 				required
 			/>
-			<Button type="submit" class="self-start" loading={importing}>Загрузить</Button>
+			<Button type="submit" class="self-start" loading={importing}>Загрузить из файла</Button>
 		</form>
 	</Card.Content>
 </Card.Root>

@@ -2,7 +2,10 @@ import { ConflictError, ForbiddenError, NotFoundError } from '../core/errors';
 import { PayrollCalendar } from '../crm-payroll/payroll-calendar';
 import { PayrollPeriodGate } from '../crm-payroll/payroll-period-gate';
 import { PayrollStaffRepository } from '../crm-payroll/payroll-staff.repository';
+import { ShopAttendanceService } from './shop-attendance.service';
+import { ShopCarpenterCrewService } from './shop-carpenter-crew.service';
 import { ShopBaseService } from './shop-base.service';
+import { ShopTaskService } from './shop-task.service';
 import { ShopJobRepository } from './shop-job.repository';
 import { ShopUnitRepository } from './shop-unit.repository';
 import { ShopUnitWorkRepository } from './shop-unit-work.repository';
@@ -22,8 +25,8 @@ export class ShopUnitService extends ShopBaseService {
 		super(ctx);
 	}
 
-	take(unitId: number): void {
-		const unit = this.require(unitId);
+	take(unitId: number, taskId?: number): void {
+		const unit = this.require(unitId, undefined, taskId);
 		const previous = this.works.find(unitId, unit.station);
 		if (previous) {
 			if (previous.userId !== this.ctx.userId)
@@ -31,11 +34,12 @@ export class ShopUnitService extends ShopBaseService {
 			return;
 		}
 		this.audited({ action: 'shop.unit.take', entity: 'shop_units' }, (tx) => {
-			const unit = this.require(unitId, tx);
+			const unit = this.require(unitId, tx, taskId);
 			const previous = this.works.find(unitId, unit.station, tx);
 			if (previous && previous.userId !== this.ctx.userId)
 				throw new ConflictError('Изделие уже взял другой работник');
 			if (!previous) {
+				ShopAttendanceService.requirePresent(this.ctx.userId, tx);
 				const person = this.people.ensureForUser(this.ctx.userId, tx);
 				this.works.claim(
 					{
@@ -50,17 +54,27 @@ export class ShopUnitService extends ShopBaseService {
 				if (this.works.find(unitId, unit.station, tx)?.userId !== this.ctx.userId)
 					throw new ConflictError('Изделие уже взял другой работник');
 				this.jobs.takeTask(unit.taskId, this.ctx.userId, this.calendar.moment(), tx);
+				if (unit.station === 'carpenter')
+					ShopCarpenterCrewService.initialize(this.requireTask(unit.taskId, tx).requestId, tx);
 			}
 			return { result: undefined, entityId: unitId };
 		});
 	}
 
-	complete(unitId: number): void {
-		const unit = this.require(unitId);
+	complete(unitId: number, taskId?: number): void {
+		if (taskId !== undefined) {
+			const task = this.requireTask(taskId);
+			const previous = this.works.find(unitId, task.station);
+			if (previous?.work.taskId === task.id && previous.work.completedAt !== null) {
+				this.requireHeld(unitId, task.station);
+				return;
+			}
+		}
+		const unit = this.require(unitId, undefined, taskId);
 		const held = this.requireHeld(unitId, unit.station);
 		if (held.work.completedAt !== null) return;
 		this.audited({ action: 'shop.unit.complete', entity: 'shop_units' }, (tx) => {
-			const unit = this.require(unitId, tx);
+			const unit = this.require(unitId, tx, taskId);
 			const held = this.requireHeld(unitId, unit.station, tx);
 			if (held.work.completedAt !== null) return { result: undefined, entityId: unitId };
 			const rate = this.works.rate(unit.variantId, unit.station, tx);
@@ -78,6 +92,9 @@ export class ShopUnitService extends ShopBaseService {
 				tx
 			);
 			this.jobs.setDone(unit.jobId, this.units.done(unit.jobId, unit.station, tx), tx);
+			new ShopTaskService(this.ctx, undefined, this.jobs, undefined, undefined, undefined, () =>
+				this.calendar.moment()
+			).advanceIfDone(unit.taskId, tx);
 			return {
 				result: undefined,
 				entityId: unitId,
@@ -98,9 +115,11 @@ export class ShopUnitService extends ShopBaseService {
 		return held;
 	}
 
-	private require(id: number, tx?: Tx) {
+	private require(id: number, tx?: Tx, taskId?: number) {
 		const unit = this.units.find(id, tx);
 		if (!unit) throw new NotFoundError('shop unit');
+		if (taskId !== undefined && taskId !== unit.taskId)
+			throw new ConflictError('Изделие уже передано дальше');
 		this.requireTask(unit.taskId, tx);
 		if (unit.finishedAt || unit.completedAt) throw new ConflictError('Изделие уже передано дальше');
 		if (unit.legacyDone) throw new ConflictError('Изделие уже отмечено вручную');

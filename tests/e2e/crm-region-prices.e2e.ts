@@ -60,7 +60,7 @@ async function roundtrip(page: Page, personal: boolean, price: number): Promise<
 			new URL(response.url()).searchParams.has(`/${action}`)
 	);
 	await form
-		.getByRole('button', { name: personal ? 'Загрузить Excel' : 'Загрузить', exact: true })
+		.getByRole('button', { name: personal ? 'Загрузить Excel' : 'Загрузить из файла', exact: true })
 		.click();
 	expect(await (await uploaded).json()).toMatchObject({ type: 'success' });
 	await expect(
@@ -93,7 +93,7 @@ async function uploadRegion(page: Page, title: string): Promise<void> {
 		mimeType: XLSX_MIME,
 		buffer: await regionSheet()
 	});
-	await page.getByRole('button', { name: 'Загрузить', exact: true }).click();
+	await page.getByRole('button', { name: 'Загрузить из файла', exact: true }).click();
 	await expect(page.getByTestId('toast').filter({ hasText: 'Прайс загружен' })).toBeVisible();
 	await expect(priceRow(page)).toContainText(/9\s500/);
 	await roundtrip(page, false, 9500);
@@ -141,7 +141,7 @@ test('a regional list uploaded from XLSX prefills the prices of a new counterpar
 		await attachment.evaluate((form) => [...new FormData(form as HTMLFormElement).keys()])
 	).toEqual(['regionPriceListId']);
 	await page.setViewportSize({ width: 390, height: 844 });
-	await attachment.getByRole('combobox', { name: 'Региональный прайс-лист', exact: true }).click();
+	await attachment.getByRole('combobox', { name: 'Прайс-лист', exact: true }).click();
 	await page.getByRole('option', { name: 'Без прайса', exact: true }).click();
 	await attachment.getByRole('button', { name: 'Сохранить привязку' }).click();
 	await expect(
@@ -162,7 +162,7 @@ test('a regional list uploaded from XLSX prefills the prices of a new counterpar
 		staffLimit: before.staffLimit,
 		priceListId: before.priceListId
 	});
-	await attachment.getByRole('combobox', { name: 'Региональный прайс-лист', exact: true }).click();
+	await attachment.getByRole('combobox', { name: 'Прайс-лист', exact: true }).click();
 	await page.getByPlaceholder('Поиск по списку', { exact: true }).fill(region);
 	await page.getByRole('option', { name: region, exact: true }).click();
 	await attachment.getByRole('button', { name: 'Сохранить привязку' }).click();

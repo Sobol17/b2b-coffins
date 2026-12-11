@@ -116,7 +116,7 @@ for (const role of ROLES.filter((key) => key !== 'owner')) {
 			if (!readersOf(path).includes(role)) {
 				const forged = await page.request.post(target, { headers: { origin: ORIGIN }, form: {} });
 				expect.soft(forged.status(), target).toBe(403);
-			} else if (!writersOf(path).includes(role)) {
+			} else if (!writersOf(path, target).includes(role)) {
 				// The section is readable, so the refusal arrives as the answer of the action itself.
 				const forged = await page.request.post(target, {
 					headers: { origin: ORIGIN, accept: 'application/json' },

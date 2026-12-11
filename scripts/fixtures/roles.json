@@ -1,6 +1,7 @@
 [
 	{ "code": "owner", "title": "Руководитель" },
 	{ "code": "manager", "title": "Администратор" },
+	{ "code": "lead_carpenter", "title": "Старший столяр" },
 	{ "code": "carpenter", "title": "Столяр" },
 	{ "code": "grinder", "title": "Шлифовщик" },
 	{ "code": "painter", "title": "Маляр" },

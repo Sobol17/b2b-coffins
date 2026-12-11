@@ -5,6 +5,7 @@ import { ForbiddenError, NotFoundError, ValidationError } from '../../src/lib/se
 import { CrmCounterpartyService } from '../../src/lib/server/crm-counterparty/crm-counterparty.service';
 import { CrmCounterpartyRepository } from '../../src/lib/server/crm-counterparty/crm-counterparty.repository';
 import { CounterpartyPriceService } from '../../src/lib/server/crm-counterparty/counterparty-price.service';
+import { CrmPricingService } from '../../src/lib/server/crm-pricing/crm-pricing.service';
 import { PersonalListFiller } from '../../src/lib/server/crm-counterparty/personal-list';
 import {
 	auditLog,
@@ -81,7 +82,7 @@ function event(fields: Record<string, string>, actor: ActorContext = manager) {
 	} as Parameters<typeof actions.terms>[0];
 }
 
-describe('assigning only the regional price list', () => {
+describe('assigning a price list', () => {
 	it('preserves unrelated terms, fills a missing personal list and journals only the region', () => {
 		const before = current();
 		const regionId = region();
@@ -133,16 +134,26 @@ describe('assigning only the regional price list', () => {
 		});
 	});
 	it.each([{ isBase: true }, { isPersonal: true }])(
-		'rejects a nonregional list %j without mutation or audit',
+		'assigns a base or personal list %j without overwriting the personal prices',
 		(flags) => {
-			const before = current();
-			expect(() => service().assignPriceList(counterpartyId, region(123_000, flags))).toThrow(
-				ValidationError
-			);
-			expect(current()).toEqual(before);
-			expect(journal()).toHaveLength(0);
+			service().assignPriceList(counterpartyId, region(111_000));
+			const own = current().priceListId;
+			const chosen = region(123_000, flags);
+			expect(service().assignPriceList(counterpartyId, chosen).regionPriceListId).toBe(chosen);
+			expect(current().priceListId).toBe(own);
+			expect(assignedPrice()).toBe(111_000);
 		}
 	);
+	it('detaches an individual list on deletion and falls back to the assigned price', () => {
+		const regional = region(111_000);
+		service().assignPriceList(counterpartyId, regional);
+		const personal = current().priceListId!;
+		const pricing = new CrmPricingService(manager);
+		pricing.deletePriceList(personal);
+		expect(pricing.listPriceLists()).not.toContainEqual(expect.objectContaining({ id: personal }));
+		expect(service().card(counterpartyId).regionPriceListId).toBe(regional);
+		expect(assignedPrice()).toBeUndefined();
+	});
 	it('rejects an unknown list and an unknown counterparty', () => {
 		expect(() => service().assignPriceList(counterpartyId, 999_999)).toThrow(ValidationError);
 		expect(() => service().assignPriceList(999_999, null)).toThrow(NotFoundError);

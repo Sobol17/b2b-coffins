@@ -12,6 +12,10 @@ export const load: PageServerLoad = (event) => {
 };
 
 export const actions = {
+	archive: (event) => {
+		const service = new PayrollStaffService(payrollActor(event));
+		return formAction(event.request, 'archive', payrollIdSchema, ({ id }) => service.archive(id));
+	},
 	create: (event) => {
 		const service = new PayrollStaffService(payrollActor(event));
 		return formAction(event.request, 'create', staffCreateSchema, (input) => {

@@ -48,7 +48,12 @@ function isCrmRole(code: RoleCode): code is CrmRole {
 
 /** Workshop accounts only: portal accounts belong to counterparties and never show up here. */
 function workshop(extra?: SQL): SQL | undefined {
-	return and(eq(users.scope, 'crm'), isNull(users.deletedAt), extra);
+	return and(
+		eq(users.scope, 'crm'),
+		eq(users.isServiceAdmin, false),
+		isNull(users.deletedAt),
+		extra
+	);
 }
 
 export class CrmUserRepository extends BaseRepository<typeof users> {
@@ -124,7 +129,7 @@ export class CrmUserRepository extends BaseRepository<typeof users> {
 	softDelete(id: number, tx?: Tx): void {
 		this.db(tx)
 			.update(users)
-			.set({ isActive: false, deletedAt: new Date() })
+			.set({ isActive: false, deletedAt: new Date(), workStartedAt: null })
 			.where(eq(users.id, id))
 			.run();
 	}
@@ -144,7 +149,11 @@ export class CrmUserRepository extends BaseRepository<typeof users> {
 	}
 
 	setActive(id: number, isActive: boolean, tx?: Tx): void {
-		this.db(tx).update(users).set({ isActive }).where(eq(users.id, id)).run();
+		this.db(tx)
+			.update(users)
+			.set(isActive ? { isActive } : { isActive, workStartedAt: null })
+			.where(eq(users.id, id))
+			.run();
 	}
 
 	/** A reset also lifts a lockout: the owner hands over a fresh password to get the person back in. */

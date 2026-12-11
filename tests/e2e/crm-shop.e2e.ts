@@ -53,6 +53,11 @@ test.describe('the stations on a phone', () => {
 
 		await login(page, 'carpenter');
 		await page.goto('/crm/shop');
+		const presence = page.getByRole('button', { name: 'Я на работе', exact: true });
+		if (await presence.isVisible()) {
+			await presence.click();
+			await expect(page.getByRole('button', { name: 'Я закончил работу' })).toBeVisible();
+		}
 		const fresh = page.getByTestId('shop-station').getByTestId('shop-task');
 		await expect(fresh.filter({ hasText: number })).toContainText('Сделано 0 из 2');
 		await fresh.filter({ hasText: number }).click();
@@ -63,9 +68,9 @@ test.describe('the stations on a phone', () => {
 		// The visit closes only when every piece is done: one of two keeps «Выполнено» off.
 		await unit.getByRole('button', { name: 'Выполнено', exact: true }).click();
 		await expect(page.getByTestId('shop-job-count')).toHaveText('Нужно 2 шт · Сделано 1 из 2');
-		await expect(page.getByRole('button', { name: 'Передать дальше' })).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Передать дальше' })).toHaveCount(0);
 		// The shop floor is a phone screen: the main actions keep the 44 px touch target.
-		for (const name of ['Передать дальше', 'Взять в работу']) {
+		for (const name of ['Взять в работу']) {
 			const box = await page.getByRole('button', { name }).boundingBox();
 			expect(box?.height ?? 0, name).toBeGreaterThanOrEqual(44);
 		}

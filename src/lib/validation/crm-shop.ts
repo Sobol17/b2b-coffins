@@ -10,6 +10,8 @@ export const shopTaskIdSchema = id;
 /** «Взять в работу» and «Выполнено» name the visit only. */
 export const shopTaskSchema = z.object({ taskId: id });
 export const shopUnitSchema = z.object({ unitId: id });
+export const shopCrewSchema = z.array(id).max(100);
+export const shopAttendanceSchema = z.object({ present: z.enum(['yes', 'no']) });
 
 /** The counter of a job takes the new count, not an increment (tech.md §20.4). */
 export const shopProgressSchema = z.object({

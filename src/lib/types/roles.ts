@@ -1,6 +1,7 @@
 export const ROLE_CODES = [
 	'owner',
 	'manager',
+	'lead_carpenter',
 	'carpenter',
 	'grinder',
 	'painter',
@@ -14,6 +15,7 @@ export type RoleCode = (typeof ROLE_CODES)[number];
 export const CRM_ROLES = [
 	'owner',
 	'manager',
+	'lead_carpenter',
 	'carpenter',
 	'grinder',
 	'painter',

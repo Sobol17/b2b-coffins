@@ -16,6 +16,7 @@ export interface WorkDayRow {
 export interface WorkDayWithStaff extends WorkDayRow {
 	readonly staffIds: number[];
 	readonly entries: CrewEntry[];
+	readonly excludedStaffIds?: readonly number[];
 }
 
 export interface EntryToSave {

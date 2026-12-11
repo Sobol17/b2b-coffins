@@ -32,6 +32,7 @@ export const requests = sqliteTable(
 		deceasedName: text('deceased_name'), // personal data of a third party
 		externalNumber: text('external_number'), // counterparty own order number
 		comment: text('comment'),
+		carpenterCrew: text('carpenter_crew', { mode: 'json' }).$type<number[]>(),
 		itemsTotalMinor: money('items_total_minor'),
 		discountMinor: money('discount_minor'),
 		totalMinor: money('total_minor'),

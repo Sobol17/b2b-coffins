@@ -7,6 +7,7 @@ export interface ManagedPriceListRow {
 	readonly id: number;
 	readonly title: string;
 	readonly isBase: boolean;
+	readonly isPersonal: boolean;
 	readonly validFrom: Date | null;
 	readonly validTo: Date | null;
 }
@@ -15,6 +16,7 @@ const COLUMNS = {
 	id: priceLists.id,
 	title: priceLists.title,
 	isBase: priceLists.isBase,
+	isPersonal: priceLists.isPersonal,
 	validFrom: priceLists.validFrom,
 	validTo: priceLists.validTo
 };
@@ -40,7 +42,7 @@ export class ManagedPriceListRepository extends BaseRepository<typeof priceLists
 			.all();
 	}
 
-	insert(input: Omit<ManagedPriceListRow, 'id'>, tx: Tx): number {
+	insert(input: Omit<ManagedPriceListRow, 'id' | 'isPersonal'>, tx: Tx): number {
 		const [row] = this.db(tx)
 			.insert(priceLists)
 			.values(input)
@@ -50,12 +52,26 @@ export class ManagedPriceListRepository extends BaseRepository<typeof priceLists
 		return row.id;
 	}
 
-	update(id: number, input: Omit<ManagedPriceListRow, 'id'>, tx: Tx): void {
+	update(id: number, input: Omit<ManagedPriceListRow, 'id' | 'isPersonal'>, tx: Tx): void {
 		this.db(tx).update(priceLists).set(input).where(eq(priceLists.id, id)).run();
 	}
 
 	delete(id: number, tx: Tx): void {
 		this.db(tx).delete(priceLists).where(eq(priceLists.id, id)).run();
+	}
+
+	/** Clear both price list relationships before deleting an individual list. */
+	detach(id: number, tx: Tx): void {
+		this.db(tx)
+			.update(counterparties)
+			.set({ priceListId: null })
+			.where(eq(counterparties.priceListId, id))
+			.run();
+		this.db(tx)
+			.update(counterparties)
+			.set({ regionPriceListId: null })
+			.where(eq(counterparties.regionPriceListId, id))
+			.run();
 	}
 
 	assigned(id: number, tx: Tx): boolean {

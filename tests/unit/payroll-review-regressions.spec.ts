@@ -62,12 +62,11 @@ describe('review regressions in unit payroll', () => {
 		const row = job();
 		units().take(row.units[0]!.id);
 		units().complete(row.units[0]!.id);
-		new ShopTaskService(world.actors.carpenter).complete(row.taskId);
 		const next = world.jobsOf(row.requestId)[0]!;
 		expect(() =>
 			new ShopTaskService(world.actors.manager).progress({ jobId: next.id, doneQty: 1 })
 		).not.toThrow();
-		expect(world.jobsOf(row.requestId)[0]?.doneQty).toBe(1);
+		expect(world.jobsOf(row.requestId)[0]).toMatchObject({ station: 'painter', doneQty: 0 });
 		expect(db.select().from(shopUnitWorks).all()).toHaveLength(1);
 	});
 
@@ -106,10 +105,8 @@ describe('review regressions in unit payroll', () => {
 				.run();
 		for (const station of WORK_ROLES) {
 			const actor = world.actors[station];
-			const current = world.jobsOf(row.requestId)[0]!;
 			units(actor).take(id);
 			units(actor).complete(id);
-			new ShopTaskService(actor).complete(current.taskId);
 		}
 		const card = new ShopLineReader().forRequest({ id: row.requestId, status: 'ready' }, [itemId]);
 		expect(card[0]).toMatchObject({

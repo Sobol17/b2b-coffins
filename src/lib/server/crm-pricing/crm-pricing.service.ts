@@ -80,7 +80,9 @@ export class CrmPricingService extends BaseService {
 	deletePriceList(id: number): void {
 		this.audited({ action: 'price_list.delete', entity: 'price_lists' }, (tx) => {
 			const old = this.requireList(id, tx);
-			if (this.lists.assigned(id, tx)) throw new ConflictError('Прайс-лист назначен контрагенту');
+			if (old.isPersonal) this.lists.detach(id, tx);
+			else if (this.lists.assigned(id, tx))
+				throw new ConflictError('Прайс-лист назначен контрагенту');
 			this.lists.delete(id, tx);
 			return {
 				result: undefined,
@@ -165,7 +167,7 @@ export class CrmPricingService extends BaseService {
 		});
 	}
 
-	private listRow(input: PriceListInput): Omit<ManagedPriceListRow, 'id'> {
+	private listRow(input: PriceListInput): Omit<ManagedPriceListRow, 'id' | 'isPersonal'> {
 		if (!priceListInputSchema.safeParse(input).success)
 			throw new ValidationError('Проверьте период прайс-листа');
 		return { title: input.title, isBase: input.isBase, ...this.window(input) };
@@ -185,7 +187,7 @@ export class CrmPricingService extends BaseService {
 	}
 
 	private checkBaseWindow(
-		row: Omit<ManagedPriceListRow, 'id'>,
+		row: Omit<ManagedPriceListRow, 'id' | 'isPersonal'>,
 		exceptId: number | undefined,
 		tx: Tx
 	): void {

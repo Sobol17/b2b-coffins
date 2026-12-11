@@ -12,7 +12,7 @@ export const load: LayoutServerLoad = ({ locals, url, cookies }) => {
 
 	return {
 		user: {
-			fullName: locals.user?.fullName ?? '',
+			fullName: actor.isServiceAdmin ? 'Суперадминистратор' : (locals.user?.fullName ?? ''),
 			scope: actor.scope,
 			roles: actor.roles,
 			canSeePrices: actor.canSeePrices

@@ -38,10 +38,10 @@
 		)
 	);
 	const named = $derived(
-		preview.shares.map((share) => ({
-			...share,
-			fullName: people.find((row) => row.id === share.staffId)?.fullName ?? ''
-		}))
+		preview.shares.flatMap((share) => {
+			const worker = people.find((row) => row.id === share.staffId);
+			return worker?.archived ? [] : [{ ...share, fullName: worker?.fullName ?? '' }];
+		})
 	);
 
 	function addEntry(): void {

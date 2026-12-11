@@ -1,7 +1,15 @@
 import { and, asc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { BaseRepository } from '../core/repository';
 import type { Tx } from '../db/client';
-import { workDayStaff, workDays, workEntries, workTypes } from '../db/schema';
+import {
+	payrollLines,
+	payrollPeriods,
+	staff,
+	workDayStaff,
+	workDays,
+	workEntries,
+	workTypes
+} from '../db/schema';
 import { WorkEntryCrewRepository } from './work-entry-crew.repository';
 import type { WorkDayWithStaff, WorkTotalRow } from './work-day.repository';
 
@@ -34,6 +42,9 @@ export class WorkDayReportRepository extends BaseRepository<typeof workDays> {
 		return days.map((day) => ({
 			...day,
 			staffIds: people.filter((row) => row.dayId === day.id).map((row) => row.staffId),
+			excludedStaffIds: people
+				.filter((row) => row.dayId === day.id && row.firedAt !== null && !row.hasFrozenPay)
+				.map((row) => row.staffId),
 			entries: entries
 				.filter((entry) => entry.dayId === day.id)
 				.map((entry) => ({ amountMinor: entry.amountMinor, staffIds: crews.get(entry.id) ?? [] }))
@@ -62,8 +73,20 @@ export class WorkDayReportRepository extends BaseRepository<typeof workDays> {
 
 	private peopleOf(dayIds: readonly number[], tx?: Tx, ownStaffId?: number) {
 		return this.db(tx)
-			.select({ dayId: workDayStaff.workDayId, staffId: workDayStaff.staffId })
+			.select({
+				dayId: workDayStaff.workDayId,
+				staffId: workDayStaff.staffId,
+				firedAt: staff.firedAt,
+				hasFrozenPay: sql<number>`exists (
+					select 1 from ${payrollPeriods} join ${payrollLines}
+					  on ${payrollLines.periodId} = ${payrollPeriods.id}
+					where ${payrollPeriods.status} <> 'open' and ${payrollLines.staffId} = ${workDayStaff.staffId}
+					  and ${workDays.workDate} between ${payrollPeriods.startsOn} and ${payrollPeriods.endsOn}
+				)`
+			})
 			.from(workDayStaff)
+			.innerJoin(staff, eq(staff.id, workDayStaff.staffId))
+			.innerJoin(workDays, eq(workDays.id, workDayStaff.workDayId))
 			.where(
 				and(
 					ownStaffId === undefined ? undefined : eq(workDayStaff.staffId, ownStaffId),

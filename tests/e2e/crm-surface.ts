@@ -71,8 +71,12 @@ function sectionOf(path: string): SectionRights {
 }
 
 export const readersOf = (path: string): readonly RoleKey[] => sectionOf(path).readers;
-export const writersOf = (path: string): readonly RoleKey[] =>
-	sectionOf(path).writers ?? sectionOf(path).readers;
+
+export function writersOf(path: string, target = path): readonly RoleKey[] {
+	// The sweep has no lead carpenter fixture. Of the seeded roles, only heads can edit a crew.
+	if (target.endsWith('?/crew')) return ADMINS;
+	return sectionOf(path).writers ?? sectionOf(path).readers;
+}
 
 export interface Screen {
 	readonly path: string;

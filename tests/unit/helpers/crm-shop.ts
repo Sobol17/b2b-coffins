@@ -13,6 +13,7 @@ import { DraftService } from '../../../src/lib/server/request/draft.service';
 import { RequestSubmitService } from '../../../src/lib/server/request/request-submit.service';
 import type { WorkRole } from '../../../src/lib/types/roles';
 import { crmRequestCreateSchema } from '../../../src/lib/validation/crm-request';
+import { ShopAttendanceService } from '../../../src/lib/server/crm-shop/shop-attendance.service';
 import { insertUser } from './db';
 import { crmActor, optionId, portalActor, seedOrderingWorld, variantId } from './portal-requests';
 import { move } from './transitions';
@@ -50,6 +51,15 @@ export function seedShopWorld(db: Db, tag: string) {
 		upholsterer: crmActor('upholsterer', ids.upholsterer),
 		driver: crmActor('driver', ids.driver)
 	};
+	for (const actor of [
+		actors.manager,
+		actors.owner,
+		actors.carpenter,
+		actors.grinder,
+		actors.painter,
+		actors.upholsterer
+	])
+		new ShopAttendanceService(actor).mark(true);
 	const volga = variantId(db, 'MDL-201-180-PIN');
 	const walnut = optionId(db, 'Орех');
 	const [variant] = db

@@ -1,3 +1,5 @@
+import { ShopAttendanceService } from '../../src/lib/server/crm-shop/shop-attendance.service';
+import { ShopCarpenterCrewService } from '../../src/lib/server/crm-shop/shop-carpenter-crew.service';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ConflictError, ForbiddenError } from '../../src/lib/server/core/errors';
@@ -27,6 +29,31 @@ import {
 beforeEach(resetUnitPayroll);
 
 describe('one physical unit at a station', () => {
+	it('requires a presence mark and keeps the selected carpenters after the shift ends', () => {
+		const attendance = new ShopAttendanceService(world.actors.carpenter);
+		const row = job('carpenter', 2);
+		const id = row.units[0]!.id;
+		attendance.mark(false);
+		expect(() => units().take(id, row.taskId)).toThrow('Сначала нажмите «Я на работе»');
+		attendance.mark(true);
+		units().take(id, row.taskId);
+		const crew = new ShopCarpenterCrewService(world.actors.manager);
+		expect(crew.state(row.taskId)?.selected).toEqual(
+			expect.arrayContaining([world.ids.carpenter, second.userId])
+		);
+		crew.save(row.taskId, [world.ids.carpenter]);
+		attendance.mark(false);
+		expect(crew.state(row.taskId)?.selected).toEqual([world.ids.carpenter]);
+		const lead = { ...world.actors.carpenter, roles: ['lead_carpenter'] as const };
+		expect(() =>
+			new ShopCarpenterCrewService(lead).save(row.taskId, [second.userId])
+		).not.toThrow();
+		expect(() => new ShopCarpenterCrewService(world.actors.carpenter).save(row.taskId, [])).toThrow(
+			ForbiddenError
+		);
+		attendance.mark(true);
+	});
+
 	it('gives different pieces to two people and atomically refuses a second claimant', () => {
 		const row = job('carpenter', 2);
 		const [first, next] = row.units;
@@ -47,15 +74,14 @@ describe('one physical unit at a station', () => {
 		const row = job();
 		const id = row.units[0]!.id;
 		units().take(id);
-		units().complete(id);
-		units().complete(id);
+		units().complete(id, row.taskId);
+		units().complete(id, row.taskId);
 		expect(salary().week(DAY).pending).toMatchObject([{ unitId: id, shareMinor: 0 }]);
 		expect(
 			db.select().from(auditLog).where(eq(auditLog.action, 'shop.unit.complete')).all()
 		).toHaveLength(1);
 		db.update(workTypes).set({ rateMinor: 1_000 }).run();
 		expect(db.select().from(shopUnitWorks).get()).toMatchObject({ rateMinor: 85_000 });
-		new ShopTaskService(world.actors.carpenter).complete(row.taskId);
 		const next = world.jobsOf(row.requestId)[0]!;
 		const read = new ShopService(world.actors.grinder).task(next.taskId);
 		expect(read.jobs[0]?.units[0]).toMatchObject({ id, canTake: true, completedAt: null });
@@ -97,7 +123,6 @@ describe('one physical unit at a station', () => {
 		const first = row.units[0]!.id;
 		units().take(first);
 		units().complete(first);
-		new ShopTaskService(world.actors.carpenter).complete(row.taskId);
 		const firstGrinder = world.jobsOf(row.requestId)[0]!;
 		const itemId = new ShopService(world.actors.grinder).task(firstGrinder.taskId).jobs[0]!.itemId;
 		new CrmRequestItemsService(world.actors.manager).setQty(row.requestId, {
@@ -110,7 +135,6 @@ describe('one physical unit at a station', () => {
 			.units[0]!.id;
 		units().take(secondId);
 		units().complete(secondId);
-		new ShopTaskService(world.actors.carpenter).complete(carpenter.taskId);
 		const merged = new ShopService(world.actors.grinder).task(firstGrinder.taskId).jobs[0]!;
 		expect(merged.units.map((u) => u.id)).toEqual([first, secondId]);
 		expect(merged.units.every((u) => u.canTake)).toBe(true);

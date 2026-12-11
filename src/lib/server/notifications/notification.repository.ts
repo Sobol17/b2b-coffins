@@ -7,7 +7,7 @@ import type { ActorContext } from '$lib/types/actor';
 import type { EventKey } from '$lib/types/events';
 import type { NotificationChannel, NotificationStatus } from '$lib/types/notifications';
 import type { RequestStatus } from '$lib/types/request';
-import type { RoleCode } from '$lib/types/roles';
+import type { RoleCode, Scope } from '$lib/types/roles';
 
 export interface RequestFacts {
 	readonly id: number;
@@ -16,6 +16,7 @@ export interface RequestFacts {
 	readonly counterpartyId: number | null;
 	readonly counterpartyName: string | null;
 	readonly createdById: number;
+	readonly createdByScope: Scope;
 	readonly externalNumber: string | null;
 }
 
@@ -65,9 +66,11 @@ export class NotificationRepository extends BaseRepository<typeof notifications>
 				counterpartyId: requests.counterpartyId,
 				counterpartyName: counterparties.name,
 				createdById: requests.createdById,
+				createdByScope: users.scope,
 				externalNumber: requests.externalNumber
 			})
 			.from(requests)
+			.innerJoin(users, eq(users.id, requests.createdById))
 			.leftJoin(counterparties, eq(counterparties.id, requests.counterpartyId))
 			.where(eq(requests.id, requestId))
 			.all();
@@ -93,7 +96,14 @@ export class NotificationRepository extends BaseRepository<typeof notifications>
 			.from(users)
 			.innerJoin(userRoles, eq(userRoles.userId, users.id))
 			.innerJoin(roles, eq(roles.id, userRoles.roleId))
-			.where(and(scope, eq(users.isActive, true), isNull(users.deletedAt)))
+			.where(
+				and(
+					scope,
+					eq(users.isActive, true),
+					eq(users.isServiceAdmin, false),
+					isNull(users.deletedAt)
+				)
+			)
 			.orderBy(users.id)
 			.all();
 		const people = new Map<number, Person>();

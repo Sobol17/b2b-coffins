@@ -63,6 +63,7 @@
 			data-sveltekit-reload>Скачать Excel</a
 		>
 	</div>
+	<PriceSheetImportForm />
 	<Card.Root
 		><Card.Content>
 			<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -146,8 +147,6 @@
 			</Tooltip.Provider>
 		</Card.Content></Card.Root
 	>
-
-	<PriceSheetImportForm />
 </div>
 
 <Modal

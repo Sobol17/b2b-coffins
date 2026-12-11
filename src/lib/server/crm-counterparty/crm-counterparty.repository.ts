@@ -109,13 +109,13 @@ export class CrmCounterpartyRepository extends BaseRepository<typeof counterpart
 		this.db(tx).update(counterparties).set(patch).where(eq(counterparties.id, id)).run();
 	}
 
-	choices(tx?: Tx): CrmCounterpartyChoicesDto {
+	choices(tx?: Tx, includeAllPriceLists = false): CrmCounterpartyChoicesDto {
 		return {
 			managers: this.managerQuery(undefined, tx),
 			priceLists: this.db(tx)
 				.select({ id: priceLists.id, title: priceLists.title })
 				.from(priceLists)
-				.where(REGION_LIST)
+				.where(includeAllPriceLists ? undefined : REGION_LIST)
 				.orderBy(asc(priceLists.title), asc(priceLists.id))
 				.all()
 		};
@@ -135,6 +135,16 @@ export class CrmCounterpartyRepository extends BaseRepository<typeof counterpart
 		);
 	}
 
+	hasPriceList(id: number, tx: Tx): boolean {
+		return (
+			this.db(tx)
+				.select({ id: priceLists.id })
+				.from(priceLists)
+				.where(eq(priceLists.id, id))
+				.get() !== undefined
+		);
+	}
+
 	private managerQuery(userId: number | undefined, tx?: Tx) {
 		return this.db(tx)
 			.selectDistinct({ id: users.id, fullName: users.fullName })
@@ -145,6 +155,7 @@ export class CrmCounterpartyRepository extends BaseRepository<typeof counterpart
 				and(
 					eq(users.scope, 'crm'),
 					eq(users.isActive, true),
+					eq(users.isServiceAdmin, false),
 					isNull(users.deletedAt),
 					inArray(roles.code, [...MANAGER_ROLES]),
 					userId === undefined ? undefined : eq(users.id, userId)
