@@ -11,12 +11,22 @@ export const load: PageServerLoad = (event) => {
 	const parsed = payrollReportSchema.safeParse({ ...fallback, ...asked });
 	// A range the report refuses still opens the page: the filter stays to be corrected.
 	if (!parsed.success) {
-		return { range: fallback, report: null, problem: 'Выберите даты периода' };
+		return {
+			defaultRange: fallback,
+			range: fallback,
+			report: null,
+			problem: 'Выберите даты периода'
+		};
 	}
 	try {
-		return { range: parsed.data, report: service.report(parsed.data), problem: null };
+		return {
+			defaultRange: fallback,
+			range: parsed.data,
+			report: service.report(parsed.data),
+			problem: null
+		};
 	} catch (err) {
 		if (!(err instanceof AppError)) throw err;
-		return { range: parsed.data, report: null, problem: userMessage(err) };
+		return { defaultRange: fallback, range: parsed.data, report: null, problem: userMessage(err) };
 	}
 };

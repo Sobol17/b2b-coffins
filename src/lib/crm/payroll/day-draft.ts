@@ -48,9 +48,3 @@ export function previewOf(
 		shares: dayShares(presentIds, valid)
 	};
 }
-
-export function setCrewMember(draft: DayEntryDraft, staffId: number, ticked: boolean): void {
-	draft.crew = ticked
-		? [...new Set([...draft.crew, staffId])]
-		: draft.crew.filter((id) => id !== staffId);
-}

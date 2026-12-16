@@ -115,10 +115,9 @@ test('a worker claims one piece and the manager confirms and pays the earned sha
 			.getByRole('checkbox', { name: worker.fullName, exact: true })
 			.check();
 	}
-	await page
-		.getByRole('button', { name: 'Сохранить день и подтвердить работы', exact: true })
-		.first()
-		.click();
+	const confirm = page.getByRole('button', { name: 'Сохранить и подтвердить', exact: true });
+	await expect(confirm).toHaveCount(1);
+	await confirm.click();
 	await expect(page.getByText('День сохранён, работы подтверждены').first()).toBeVisible();
 	await page.goto('/crm/payroll');
 	await expect(
