@@ -183,7 +183,9 @@ export function crmScreens(db: Db): Screen[] {
 	const endpoints = routeFiles(ROUTES_ROOT, '+server.ts')
 		.filter((file) => /export const GET\b/.test(readFileSync(file, 'utf8')))
 		.map(templateOf);
-	return [...pages, ...endpoints].map((template) => concrete(template, ids));
+	const screens = [...pages, ...endpoints].map((template) => concrete(template, ids));
+	const visit = concrete('/crm/shop/[id]', ids);
+	return [...screens, { ...visit, path: visit.path + '?panel=1' }];
 }
 
 /** Every form action of the CRM. A refusal comes before the lookup, so any id will do. */

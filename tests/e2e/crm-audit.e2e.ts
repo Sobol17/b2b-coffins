@@ -117,7 +117,9 @@ for (const role of PRICE_BLIND) {
 		expect(readable.length).toBeGreaterThan(1);
 
 		for (const { path } of readable) {
-			const response = await page.request.get(`${path}/__data.json`);
+			const endpoint = new URL(path, page.url());
+			endpoint.pathname += '/__data.json';
+			const response = await page.request.get(endpoint.href);
 			expect(response.status(), path).toBe(200);
 			const allowed = role === 'driver' ? (DRIVER_MONEY[path] ?? []) : [];
 			const leaked = purchaseMoneyKeys(await response.text()).filter(
