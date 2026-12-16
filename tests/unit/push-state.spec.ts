@@ -37,6 +37,23 @@ function browser(over: Partial<PushBrowser> = {}) {
 const granted = { permission: () => 'granted' as const, current: () => Promise.resolve(SUB) };
 
 describe('push state of a device (C15)', () => {
+	it('offers permission on every new visit until granted, even after dismissal', async () => {
+		const { fake, calls } = browser();
+		const visit = new PushState(fake, 'key');
+		await visit.sync();
+		expect(visit.showPermissionPrompt).toBe(true);
+		visit.dismissPrompt();
+		expect(visit.showPermissionPrompt).toBe(false);
+		const next = new PushState(fake, 'key');
+		await next.sync();
+		expect(next.showPermissionPrompt).toBe(true);
+		expect(calls).toEqual([]);
+		await next.enable();
+		expect(next.showPermissionPrompt).toBe(false);
+		await next.disable();
+		expect(next.showPermissionPrompt).toBe(false);
+	});
+
 	it('never subscribes when the server has no public key', async () => {
 		const { fake, calls } = browser();
 		const state = new PushState(fake, '');
@@ -63,7 +80,9 @@ describe('push state of a device (C15)', () => {
 
 		await state.enable();
 
+		await state.sync();
 		expect(state.status).toBe('blocked');
+		expect(state.showPermissionPrompt).toBe(true);
 		expect(calls).toEqual([]);
 	});
 

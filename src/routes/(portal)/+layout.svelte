@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import PushBanner from '$lib/notifications/PushBanner.svelte';
 	import NotificationBell from '$lib/notifications/NotificationBell.svelte';
 	import { leaveOnLogout, pushStateFor } from '$lib/notifications/push-state.svelte';
 	import { portalFeedHref } from '$lib/portal/feed-href';
@@ -58,5 +59,6 @@
 			readUrl={resolve('/portal/notifications/read')}
 		/>
 	{/snippet}
+	<PushBanner publicKey={data.push.publicKey} settings={resolve('/portal/profile/notifications')} />
 	{@render children()}
 </ContourShell>

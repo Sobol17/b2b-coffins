@@ -143,6 +143,7 @@ test('C12: the owner reads the matrix and cannot change it', async ({ page }) =>
 	await expect(lowShelf.getByTestId('matrix-cell')).toHaveCount(2);
 	await expect(lowShelf).toContainText('Колокольчик');
 	await expect(matrix).not.toContainText('Почта');
+	await expect(page.getByRole('main')).not.toContainText(/МАКС|бот в MAX/i);
 	await expect(matrix.getByRole('checkbox')).toHaveCount(0);
 	await expect(matrix.getByRole('button')).toHaveCount(0);
 });
