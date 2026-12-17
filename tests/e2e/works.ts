@@ -3,8 +3,8 @@ import { dirname, join } from 'node:path';
 import { and, eq } from 'drizzle-orm';
 import { media, products } from '../../src/lib/server/db/schema';
 import { e2eDb } from './transitions';
+import { testData } from './test-data';
 
-const FILES_DIR = './data/e2e-files';
 const COVER_PATH = 'works/e2e-cover.png';
 
 /** One-pixel PNG: the landing only has to show that a photo arrives, not what is on it. */
@@ -23,28 +23,25 @@ export interface SeededWorks {
  * The seed carries no photos, so the landing spec puts its own in: one on a published model and
  * one on a hidden one. Both are written once and reused, like every other e2e fixture.
  */
-export function seedWorks(): SeededWorks {
+export function seedWorks({ carousel = false } = {}): SeededWorks {
 	const db = e2eDb();
-	const full = join(FILES_DIR, COVER_PATH);
+	const full = join(testData.files, COVER_PATH);
 	mkdirSync(dirname(full), { recursive: true });
 	writeFileSync(full, COVER_BYTES);
 
 	const shown = product(db, 'E2E-WORK-1', 'Работа для лендинга', true);
 	const hidden = product(db, 'E2E-WORK-2', 'Скрытая работа', false);
+	if (carousel) {
+		// Enough published covers to make the landing carousel scroll on a phone.
+		for (let index = 1; index <= 3; index += 1) {
+			cover(db, product(db, `E2E-CAROUSEL-${index}`, `Пример работы ${index}`, true));
+		}
+	}
 	return {
 		title: 'Работа для лендинга',
 		coverMediaId: cover(db, shown),
 		hiddenCoverMediaId: cover(db, hidden)
 	};
-}
-
-/** Enough published covers to make the landing carousel scroll on a phone. */
-export function seedCarouselWorks(): void {
-	seedWorks();
-	const db = e2eDb();
-	for (let index = 1; index <= 3; index += 1) {
-		cover(db, product(db, `E2E-CAROUSEL-${index}`, `Пример работы ${index}`, true));
-	}
 }
 
 type Db = ReturnType<typeof e2eDb>;

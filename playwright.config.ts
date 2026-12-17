@@ -1,30 +1,29 @@
 import { defineConfig, devices } from '@playwright/test';
+import { testData } from './tests/e2e/test-data';
 
-// E2E runs against the production bundle: every slice DoD is demonstrated on a real build.
+// The server, test fixtures and admin CLI must use the same isolated data and fake drivers.
+const baseURL = 'http://localhost:4173';
+Object.assign(process.env, {
+	DATABASE_PATH: testData.database,
+	FILES_DIR: testData.files,
+	SESSION_SECRET: 'e2e-session-secret-at-least-32-characters',
+	ORIGIN: baseURL,
+	MAIL_DRIVER: 'fake',
+	PUSH_DRIVER: 'fake',
+	LOG_LEVEL: 'warn'
+});
+
 export default defineConfig({
-	testDir: 'tests/e2e',
+	testDir: './tests/e2e',
 	globalSetup: './tests/e2e/global-setup.ts',
-	// One SQLite file backs the suite, so tests share state and must not race each other.
 	workers: 1,
 	testMatch: '**/*.e2e.ts',
-	forbidOnly: !!process.env.CI,
-	retries: process.env.CI ? 1 : 0,
-	reporter: process.env.CI ? 'github' : 'list',
+	forbidOnly: true,
 	webServer: {
-		// Migrate before the server boots: Playwright starts it ahead of globalSetup, and the queue
-		// worker reads job_queue on init, so a fresh database would crash the preview.
-		command: 'pnpm build && pnpm db:migrate && pnpm preview --port 4173',
-		port: 4173,
-		reuseExistingServer: !process.env.CI,
-		env: {
-			NODE_ENV: 'production',
-			ORIGIN: 'http://localhost:4173',
-			SESSION_SECRET: 'e2e-session-secret-value-at-least-32-chars',
-			DATABASE_PATH: './data/e2e.db',
-			FILES_DIR: './data/e2e-files',
-			LOG_LEVEL: 'warn'
-		}
+		command: 'pnpm build && pnpm db:migrate && pnpm seed && node build',
+		url: baseURL + '/api/health',
+		env: { NODE_ENV: 'production', HOST: 'localhost', PORT: '4173', BODY_SIZE_LIMIT: '12M' }
 	},
-	use: { baseURL: 'http://localhost:4173' },
+	use: { baseURL },
 	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }]
 });

@@ -2,8 +2,6 @@ import { execFileSync } from 'node:child_process';
 import { ACCOUNTS, type RoleKey } from './fixtures';
 import type { RequestStatus } from '../../src/lib/types/request';
 
-export const E2E_DATABASE_PATH = './data/e2e.db';
-
 export interface TransitionResult {
 	readonly ok: boolean;
 	readonly output: string;
@@ -16,7 +14,7 @@ const LOCK_PAUSE_MS = 250;
  * Moves a request the way an operator does it until the CRM screens arrive in C4 to C7: through
  * `pnpm admin`, against the e2e database, with the rights of a real account.
  *
- * The move reads before it writes in one transaction. When the preview's queue worker commits in
+ * The move reads before it writes in one transaction. When the server's queue worker commits in
  * between, SQLite refuses the upgrade at once with `database is locked`, busy_timeout or not. The
  * transaction rolls back whole, so the command is simply run again.
  */
@@ -82,8 +80,7 @@ function runAdmin(argv: readonly string[]): TransitionResult {
 	try {
 		const output = execFileSync('pnpm', [...argv], {
 			encoding: 'utf8',
-			stdio: 'pipe',
-			env: { ...process.env, DATABASE_PATH: E2E_DATABASE_PATH }
+			stdio: 'pipe'
 		});
 		return { ok: true, output };
 	} catch (err) {

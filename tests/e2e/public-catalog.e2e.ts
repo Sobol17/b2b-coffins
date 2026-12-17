@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { login, purchaseMoneyKeys } from './fixtures';
-import { seedCarouselWorks, seedWorks } from './works';
+import { seedWorks, type SeededWorks } from './works';
 
-const works = seedWorks();
-seedCarouselWorks();
+let works: SeededWorks;
+test.beforeAll(() => {
+	works = seedWorks({ carousel: true });
+});
 
 test('a guest follows both landing links to the public catalog with public photos', async ({
 	page

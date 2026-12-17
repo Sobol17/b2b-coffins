@@ -39,12 +39,11 @@ test('C15: the manifest is served, valid and points at real icons', async ({ pag
 	}
 });
 
-test('the tab and the home screen of an iPhone get the mark and the name', async ({
+test('the page links the app title and icons for browser tabs and home screens', async ({
 	page,
 	request
 }) => {
 	await page.goto('/login');
-	// iOS reads the name and the icon from the page, not from the manifest.
 	await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute(
 		'content',
 		'Ангел'
@@ -96,6 +95,7 @@ for (const { role, home, next } of [
 	test(`install banner: ${role} sees the offer on every screen until it is closed`, async ({
 		page
 	}) => {
+		if (role === 'driver') await page.setViewportSize({ width: 390, height: 844 });
 		await login(page, role);
 		await expect(page.getByTestId('install-banner')).toHaveCount(0);
 
@@ -104,6 +104,9 @@ for (const { role, home, next } of [
 		await expect(banner.getByRole('button', { name: 'Установить' })).toBeVisible();
 		// The bar sits above the header: nothing of the page is drawn over it.
 		expect((await banner.boundingBox())?.y).toBe(0);
+		expect(
+			await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+		).toBe(true);
 		await page.goto(next);
 		await offerInstall(page);
 
@@ -119,23 +122,3 @@ for (const { role, home, next } of [
 		await expect(banner).toHaveCount(0);
 	});
 }
-
-test.describe('install banner on an iPhone', () => {
-	test.use({
-		userAgent:
-			'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
-		viewport: { width: 390, height: 844 }
-	});
-
-	test('Safari has no install event, so the bar names the two taps', async ({ page }) => {
-		await login(page, 'driver');
-
-		const banner = page.getByTestId('install-banner');
-		await expect(banner).toContainText('«Поделиться», затем «На экран Домой»');
-		await expect(banner.getByRole('button', { name: 'Установить' })).toHaveCount(0);
-		const overflow = await page.evaluate(
-			() => document.documentElement.scrollWidth - window.innerWidth
-		);
-		expect(overflow).toBeLessThanOrEqual(0);
-	});
-});

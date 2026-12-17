@@ -37,7 +37,7 @@ static/                   публичные иконки, шрифты, зна�
 ui/                       HTML-макеты экранов портала «Ангел»
 docs/                     инструкции, эксплуатация и архив решений
 docker/                   Caddyfile и entrypoint.sh контейнера приложения
-.github/                  ручной workflow CI и шаблон PR
+.github/                  шаблон PR
 AGENTS.md                 порядок работы и Superpowers
 INDEX.md                  навигация по проекту
 README.md                 краткий вход в проект
@@ -211,7 +211,6 @@ PWA-ресурсы: `static/manifest.webmanifest`, `static/icons/`, `static/bran
 | `scripts/admin.ts`, `scripts/admin/`       | CLI пользователей, контрагентов, прайсов, каталога, переходов и синхронизаций       |
 | `scripts/migrate.ts`                       | Применение миграций                                                                 |
 | `scripts/ui-add.ts`                        | Генератор shadcn-svelte и проверки результата                                       |
-| `.github/workflows/ci.yml`                 | Ручной гейт без деплоя                                                              |
 | `docker/entrypoint.sh`, `docker/Caddyfile` | Запуск контейнера с миграциями и HTTPS-прокси                                       |
 | `docs/superpowers/`, `docs/plans/`         | Архив прежних решений и планов                                                      |
 
@@ -238,5 +237,4 @@ PWA-ресурсы: `static/manifest.webmanifest`, `static/icons/`, `static/bran
 ## Запуск и проверки
 
 Определения команд: [package.json](package.json). Подготовка окружения,
-точечный запуск и полный гейт: [docs/agent-workflow.md](docs/agent-workflow.md).
-Ручной CI: [.github/workflows/ci.yml](.github/workflows/ci.yml).
+точечные тесты и локальная проверка перед мёрджем — [docs/agent-workflow.md](docs/agent-workflow.md).

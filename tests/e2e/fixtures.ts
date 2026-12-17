@@ -33,7 +33,7 @@ export async function loginAs(page: Page, account: { email: string; password: st
 	await page.waitForURL('/portal');
 }
 
-/** Accounts the suite mutates. global-setup rewrites them before every run. */
+/** Accounts the suite mutates. Each run starts with a fresh seed. */
 export const TEMP_ACCOUNTS = {
 	mustChange: { email: 'temp.change@workshop.example', password: 'Temp!Access1' },
 	lockout: { email: 'temp.lock@workshop.example', password: 'Temp!Access2' },
