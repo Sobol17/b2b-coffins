@@ -92,7 +92,15 @@ test('v1.61: a work of the grinder carries its role on the list and in the day',
 	await page.getByTestId('mark-today').click();
 	await page.getByRole('button', { name: 'Добавить работу' }).click();
 	await page.getByTestId('day-entry').getByLabel('Работа').click();
-	await expect(page.getByRole('option', { name: `Шлифовщик: ${work}, 400 ₽` })).toBeVisible();
+	const option = page.getByRole('option', { name: `Шлифовщик: ${work}, 400 ₽` });
+	await expect(option).toBeVisible();
+	await option.click();
+	await expect(page.getByRole('listbox')).toHaveCount(0);
+	await page.setViewportSize({ width: 320, height: 740 });
+	await expect(page.getByTestId('day-entry').getByRole('combobox')).toContainText(work);
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+	).toBeLessThanOrEqual(0);
 });
 
 test('C10: the administrator marks a day, closes the week and pays it out', async ({ page }) => {
@@ -112,7 +120,6 @@ test('C10: the administrator marks a day, closes the week and pays it out', asyn
 	await login(page, 'manager');
 	const [anna = '', boris = '', viktor = ''] = crew;
 
-	// The customer sample: three joiners came, Anna and Boris made one box for 850 roubles.
 	await page.goto('/crm/payroll');
 	await page.getByTestId('mark-today').click();
 	await expect(page).toHaveURL(/\/crm\/payroll\/day\/\d{4}-\d{2}-\d{2}$/);
@@ -122,8 +129,8 @@ test('C10: the administrator marks a day, closes the week and pays it out', asyn
 	await page.getByRole('button', { name: 'Добавить работу' }).click();
 	const entry = page.getByTestId('day-entry');
 	await entry.getByLabel('Работа').click();
+	await page.getByPlaceholder('Поиск по списку').fill(work);
 	await page.getByRole('option', { name: new RegExp(work) }).click();
-	// The closing list swallows the next click: tick the crew only once it is gone.
 	await expect(page.getByRole('listbox')).toHaveCount(0);
 	await entry.getByLabel('Количество').fill('1');
 	for (const fullName of [anna, boris]) {
@@ -155,7 +162,12 @@ test('C10: the administrator marks a day, closes the week and pays it out', asyn
 		await pickRowAction(page, lineOf(page, crew[0] ?? ''), 'Корректировка');
 		await expect(page.getByTestId('modal')).toBeVisible({ timeout: 1000 });
 	}).toPass();
-	await page.getByTestId('modal').getByLabel('Сумма, ₽').fill('100');
+	const adjustment = page.getByTestId('modal');
+	await expect(adjustment.locator('[data-slot=radio-group-indicator]')).toHaveCount(0);
+	await adjustment.getByRole('radio', { name: 'Удержание' }).click();
+	await expect(adjustment.locator('input[name=direction]')).toHaveValue('minus');
+	await adjustment.getByRole('radio', { name: 'Доплата' }).click();
+	await adjustment.getByLabel('Сумма, ₽').fill('100');
 	await page.getByTestId('modal').getByLabel('Комментарий').fill('Премия');
 	await page.getByTestId('modal').getByRole('button', { name: 'Сохранить' }).click();
 	await expect(page.getByTestId('modal')).toHaveCount(0);

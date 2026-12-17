@@ -23,6 +23,7 @@ export class PushState {
 	/** False until the first sync answered: a toggle drawn earlier would flash the wrong side. */
 	ready = $state(false);
 	private subscribed = $state(false);
+	private promptDismissed = $state(false);
 	private permission = $state<NotificationPermission>('default');
 	private endpoint: string | null = null;
 
@@ -31,6 +32,19 @@ export class PushState {
 		private readonly publicKey: string
 	) {
 		if (browser.supported) this.permission = browser.permission();
+	}
+
+	get showPermissionPrompt(): boolean {
+		return (
+			this.ready &&
+			!this.promptDismissed &&
+			this.permission !== 'granted' &&
+			(this.status === 'off' || this.status === 'blocked')
+		);
+	}
+
+	dismissPrompt(): void {
+		this.promptDismissed = true;
 	}
 
 	get status(): PushStatus {

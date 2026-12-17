@@ -3,17 +3,30 @@
 	import { PAYROLL_TABS } from '$lib/crm/sections';
 	import ReportTable from '$lib/crm/ReportTable.svelte';
 	import { roubles } from '$lib/crm/payroll/labels';
-	import { Card, ErrorState, FilterBar, type DataTableColumn, type FilterField } from '$lib/ui';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { addDays } from '$lib/domain/payroll/calc';
+	import { DateRangePicker, ErrorState, type DataTableColumn, type DateRangeValue } from '$lib/ui';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const fields: FilterField[] = [
-		{ key: 'from', label: 'С', type: 'date', placeholder: 'Выберите дату' },
-		{ key: 'to', label: 'По', type: 'date', placeholder: 'Выберите дату' }
-	];
-	// svelte-ignore state_referenced_locally
-	let filters = $state<Record<string, string>>({ ...data.range });
+	const week = $derived(data.defaultRange);
+	const presets = $derived([
+		{ label: 'Эта неделя', ...week },
+		{ label: 'Прошлая неделя', from: addDays(week.from, -7), to: addDays(week.from, -1) },
+		{ label: 'Этот месяц', from: week.to.slice(0, 8) + '01', to: week.to }
+	]);
+	const active = $derived(
+		presets.find(({ from, to }) => from === data.range.from && to === data.range.to)
+	);
+
+	function pick({ start, end }: DateRangeValue) {
+		if (!start || !end) return;
+		void goto(resolve(`/crm/payroll/reports?from=${start}&to=${end}`), {
+			noScroll: true
+		});
+	}
 
 	const staffColumns: DataTableColumn[] = [
 		{ key: 'fullName', label: 'Сотрудник' },
@@ -41,19 +54,32 @@
 
 <div class="crm-table-page">
 	<SectionTabs tabs={PAYROLL_TABS} label="Выплаты" />
-	<div>
-		<h1 class="mb-2 text-3xl">Отчёт по выплатам</h1>
-		<p class="max-w-2xl text-fg-muted">
-			Заработок сотрудников и выработка по видам работ за выбранные даты. Корректировки в отчёт не
-			входят: они видны в ведомости недели.
-		</p>
+	<div class="flex flex-col gap-3">
+		<h1 class="text-3xl">Отчёт по выплатам</h1>
+		<div class="flex flex-wrap items-center gap-3" data-testid="payroll-range">
+			<nav aria-label="Период отчёта" class="flex flex-wrap gap-1">
+				{#each presets as preset, i (preset.label)}
+					<a
+						href={resolve(
+							i === 0
+								? '/crm/payroll/reports'
+								: `/crm/payroll/reports?from=${preset.from}&to=${preset.to}`
+						)}
+						aria-current={preset === active && !data.problem ? 'page' : undefined}
+						class="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-fg-muted hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+					>
+						{preset.label}
+					</a>
+				{/each}
+			</nav>
+			<div class="w-full sm:w-auto [&_button]:min-h-11">
+				<DateRangePicker
+					bind:value={() => ({ start: data.range.from, end: data.range.to }), pick}
+				/>
+			</div>
+		</div>
+		<p class="text-sm text-fg-muted">Без доплат и удержаний. Они учтены в ведомости недели.</p>
 	</div>
-
-	<Card.Root>
-		<Card.Content>
-			<FilterBar {fields} bind:filters />
-		</Card.Content>
-	</Card.Root>
 
 	{#if data.problem}
 		<div data-testid="report-problem"><ErrorState title={data.problem} /></div>

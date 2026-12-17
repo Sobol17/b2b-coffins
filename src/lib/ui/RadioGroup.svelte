@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { usesStandardUi } from './appearance';
+	import { RadioGroup as Radio } from 'bits-ui';
 	import * as BaseRadioGroup from '$lib/ui/base/radio-group/index.js';
 	import { definedProps } from '$lib/utils/props';
-	import { Label } from '$lib/ui/base/label/index.js';
 	import Field from './Field.svelte';
 	import type { SelectOption } from './options';
 
@@ -29,7 +28,6 @@
 	} = $props();
 
 	const generatedId = $props.id();
-	const standard = usesStandardUi();
 	const fieldId = $derived(id ?? generatedId);
 </script>
 
@@ -39,20 +37,20 @@
 			id={fieldId}
 			bind:value
 			{disabled}
-			class="flex flex-wrap gap-2"
+			orientation="horizontal"
+			aria-label={label}
+			{required}
+			class="flex w-full gap-1 rounded-lg bg-muted p-1"
 			{...definedProps({ name })}
 		>
 			{#each options as option (option.value)}
-				<!-- The whole label picks the option. -->
-				<Label
-					for="{fieldId}-{option.value}"
-					class={standard
-						? 'h-9 cursor-pointer gap-2 rounded-md border border-input bg-card px-3 transition-colors hover:bg-muted has-data-[state=checked]:border-ring'
-						: 'h-11 cursor-pointer gap-2.5 rounded-pill border border-transparent bg-surface-muted px-4 transition-colors hover:bg-chip has-data-[state=checked]:border-primary has-data-[state=checked]:bg-surface-raised'}
+				<Radio.Item
+					value={option.value}
+					id="{fieldId}-{option.value}"
+					class="min-h-11 min-w-0 flex-1 basis-auto cursor-pointer rounded-md px-2 py-2 text-sm font-medium text-fg-muted transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-card data-[state=checked]:text-primary data-[state=checked]:shadow-sm motion-reduce:transition-none"
 				>
-					<BaseRadioGroup.Item value={option.value} id="{fieldId}-{option.value}" />
 					{option.label}
-				</Label>
+				</Radio.Item>
 			{/each}
 		</BaseRadioGroup.Root>
 	{/snippet}

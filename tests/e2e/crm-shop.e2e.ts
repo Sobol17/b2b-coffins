@@ -166,3 +166,29 @@ test('C19: a station opens only its own visits and the rest get 403', async ({ p
 	await login(page, 'cp_admin');
 	expect((await page.goto('/crm/shop'))?.status()).toBe(403);
 });
+
+test('shop board opens a visit in place and preserves search on close', async ({ page }) => {
+	await login(page, 'manager');
+	const { number, card: previous } = await acceptedRequest(page, 2);
+	const board = '/crm/shop?q=' + encodeURIComponent(number);
+	await page.goto(board);
+	await expect(page.getByTestId('shop-station')).toHaveCount(4);
+	const card = page.getByTestId('shop-task').filter({ hasText: number });
+	await card.click();
+	const drawer = page.getByRole('dialog');
+	await expect(drawer.getByTestId('shop-task-number')).toHaveText(number);
+	await expect(drawer.getByTestId('shop-unit')).toHaveCount(2);
+	await page.setViewportSize({ width: 320, height: 640 });
+	const done = drawer.getByLabel('Сделано', { exact: true });
+	await done.scrollIntoViewIfNeeded();
+	await expect(done).toBeInViewport();
+	await done.fill('1');
+	await drawer.getByRole('button', { name: 'Сохранить', exact: true }).click();
+	await expect(drawer.getByTestId('shop-job-count')).toContainText('Сделано 1 из 2');
+	await page.keyboard.press('Escape');
+	await expect(page).toHaveURL(board);
+	await expect(card).toContainText('Сделано 1 из 2');
+	await expect(card).toBeFocused();
+	await page.goBack();
+	await expect(page).toHaveURL(previous);
+});

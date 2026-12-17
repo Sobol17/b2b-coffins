@@ -1,9 +1,12 @@
 <script lang="ts">
+	import Plus from '@lucide/svelte/icons/plus';
+	import Trash from '@lucide/svelte/icons/trash-2';
 	import { enhance } from '$app/forms';
-	import { Button, Checkbox, NumberInput, Select, withToast } from '$lib/ui';
+	import { Button, NumberInput, Combobox, withToast } from '$lib/ui';
 	import { PAYROLL_QTY_MAX, type WorkDayDto } from '$lib/types/crm-payroll';
+	import CrewChoices from './CrewChoices.svelte';
 	import DaySummary from './DaySummary.svelte';
-	import { draftsOf, previewOf, rateOf, setCrewMember } from './day-draft';
+	import { draftsOf, previewOf, rateOf } from './day-draft';
 	import { roubles, workTitle } from './labels';
 
 	let { day }: { day: WorkDayDto } = $props();
@@ -17,10 +20,11 @@
 	// svelte-ignore state_referenced_locally
 	let carpenters = $state([...(day.carpenterStaffIds ?? [])]);
 
+	const awaiting = $derived(day.pendingCount ?? 0);
 	const works = $derived(
 		day.workTypes.map((work) => ({
 			value: String(work.id),
-			label: `${workTitle(work)}, ${roubles(work.rateMinor)}`
+			label: `${workTitle(work)}, ${roubles(rateOf(day, String(work.id)) ?? work.rateMinor)}`
 		}))
 	);
 	const present = $derived(day.staff.filter((row) => row.present));
@@ -65,7 +69,7 @@
 	id="payroll-day-form"
 	method="POST"
 	action="?/save"
-	class="flex flex-col gap-6"
+	class="grid min-w-0 items-start gap-5 @3xl/main:grid-cols-[minmax(0,1fr)_20rem]"
 	use:enhance={withToast({
 		reset: false,
 		pending: (value) => (pending = value),
@@ -74,124 +78,128 @@
 	})}
 >
 	<input type="hidden" name="carpenterCrewPresent" value="1" />
-	<section class="flex flex-col gap-3" data-testid="day-carpenters">
-		<h2 class="text-2xl">Столярная бригада</h2>
-		<p class="text-sm text-fg-muted">
-			Столярную сумму дня система делит поровну между отмеченными здесь сотрудниками.
-		</p>
-		{#if day.historicalCarpenterIds.length > 0}
-			<p class="text-sm text-fg-muted">Для этой даты доступны исполнители уже завершённых работ.</p>
-		{/if}
-		{#if day.carpenterLocked}<p class="text-sm text-fg-muted">
-				Состав зафиксирован при подтверждении работ.
-			</p>{/if}
-		<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-			{#each carpenterOptions as worker (worker.id)}
-				<Checkbox
-					name={`carpenter.${worker.id}`}
-					value="on"
-					label={worker.fullName}
-					disabled={day.carpenterLocked ?? false}
-					bind:checked={
-						() => carpenters.includes(worker.id),
-						(checked) =>
-							(carpenters = checked
-								? [...carpenters, worker.id]
-								: carpenters.filter((id) => id !== worker.id))
-					}
-				/>
-				{#if day.carpenterLocked && carpenters.includes(worker.id)}<input
-						type="hidden"
-						name={`carpenter.${worker.id}`}
-						value="on"
-					/>{/if}
-			{:else}<p class="text-sm text-fg-muted">За этот день нет отметок из цеха.</p>{/each}
-		</div>
-	</section>
 
-	<section class="flex flex-col gap-3">
-		<h2 class="text-2xl">Что сделали</h2>
-		{#if day.workTypes.length === 0}
-			<p class="text-fg-muted">Работ нет. Добавьте их в разделе «Работы и стоимость».</p>
-		{/if}
-		<div class="flex flex-col gap-3" data-testid="day-works">
-			{#each drafts as draft, index (draft.key)}
-				{@const rateMinor = rateOf(day, draft.workTypeId)}
-				<fieldset
-					class="flex flex-col gap-3 rounded-lg border border-border p-4"
-					data-testid="day-entry"
-				>
-					<div class="grid gap-3 sm:grid-cols-[2fr_1fr]">
-						<Select
-							name={`entry.${draft.key}.work`}
-							label="Работа"
-							placeholder="Выберите работу"
-							options={works}
-							hint={rateMinor === null ? undefined : `${roubles(rateMinor)} за единицу`}
-							bind:value={
-								() => draft.workTypeId,
-								(value) => {
-									draft.workTypeId = value;
-									const allowed = crewOptions(draft);
-									draft.crew = draft.crew.filter((id) => allowed.some((row) => row.id === id));
-								}
-							}
-						/>
-						<NumberInput
-							name={`entry.${draft.key}.qty`}
-							label="Количество"
-							placeholder="Введите количество"
-							min={0}
-							max={PAYROLL_QTY_MAX}
-							bind:value={draft.qty}
-						/>
-					</div>
-					<div class="flex flex-col gap-2">
-						<span class="text-sm text-fg-muted">Кто сделал</span>
-						<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-							{#each crewOptions(draft) as worker (worker.id)}
-								<Checkbox
-									name={`entry.${draft.key}.staff.${worker.id}`}
-									value="on"
-									label={worker.fullName}
-									bind:checked={
-										() => draft.crew.includes(worker.id),
-										(ticked) => setCrewMember(draft, worker.id, ticked)
-									}
-								/>
-							{:else}<p class="text-fg-muted">За этот день нет отметок из цеха.</p>{/each}
-						</div>
-					</div>
-					<Button
-						type="button"
-						variant="ghost"
-						size="sm"
-						class="self-start"
-						onclick={() => drafts.splice(index, 1)}
+	<div class="flex min-w-0 flex-col gap-5">
+		<section class="flex flex-col gap-3" data-testid="day-carpenters">
+			<h2 class="text-lg">Столярная бригада</h2>
+			{#if day.carpenterLocked}
+				<p class="text-sm text-fg-muted">Состав зафиксирован при подтверждении работ.</p>
+			{:else if carpenterOptions.length}
+				<p class="text-sm text-fg-muted">
+					Выберите, между кем поровну разделить оплату столярных работ.
+				</p>
+			{/if}
+			{#if day.historicalCarpenterIds.length}
+				<p class="text-sm text-fg-muted">
+					В списке есть исполнители завершённых работ за этот день.
+				</p>
+			{/if}
+			<CrewChoices
+				people={carpenterOptions}
+				prefix="carpenter"
+				bind:selected={carpenters}
+				locked={day.carpenterLocked ?? false}
+			/>
+		</section>
+
+		<section class="min-w-0 border-t border-border pt-4">
+			<div class="flex flex-wrap items-center justify-between gap-2">
+				<h2 class="text-lg">Дополнительные работы</h2>
+				{#if day.workTypes.length}
+					<Button variant="outline" class="min-h-11" onclick={addEntry}
+						><Plus aria-hidden="true" />Добавить работу</Button
 					>
-						Убрать работу
-					</Button>
-				</fieldset>
-			{/each}
-		</div>
-		{#if day.workTypes.length > 0}
-			<Button type="button" variant="secondary" class="self-start" onclick={addEntry}>
-				Добавить работу
-			</Button>
-		{/if}
-	</section>
+				{:else}
+					<p class="text-fg-muted">Добавьте работы в разделе «Работы и стоимость».</p>
+				{/if}
+			</div>
+			<div class="divide-y divide-border" data-testid="day-works">
+				{#each drafts as draft, index (draft.key)}
+					{@const rateMinor = rateOf(day, draft.workTypeId)}
+					{@const eligible = crewOptions(draft)}
+					<fieldset class="flex min-w-0 flex-col gap-2 py-4" data-testid="day-entry">
+						<div
+							class="grid min-w-0 grid-cols-1 gap-3 @2xl/main:grid-cols-[minmax(0,1fr)_7rem] [&_button]:min-h-11 [&_input]:min-h-11"
+						>
+							<Combobox
+								name={`entry.${draft.key}.work`}
+								label="Работа"
+								placeholder="Выберите работу"
+								options={works}
+								bind:value={
+									() => draft.workTypeId,
+									(value) => {
+										draft.workTypeId = value;
+										const allowed = crewOptions(draft);
+										draft.crew = draft.crew.filter((id) => allowed.some((row) => row.id === id));
+									}
+								}
+							/>
+							<NumberInput
+								name={`entry.${draft.key}.qty`}
+								label="Количество"
+								placeholder="Введите количество"
+								min={0}
+								max={PAYROLL_QTY_MAX}
+								bind:value={draft.qty}
+							/>
+						</div>
 
-	<DaySummary presentCount={marked.length} totalMinor={preview.totalMinor} shares={named} />
-	<div class="flex flex-wrap gap-3">
-		{#if (day.pendingCount ?? 0) > 0}
-			<Button type="submit" formaction="?/confirm" loading={pending}
-				>Сохранить день и подтвердить работы</Button
+						<details open={day.entries[draft.key] === undefined}>
+							<summary class="min-h-11 cursor-pointer py-3 text-sm wrap-anywhere">
+								Исполнители · {draft.crew.length
+									? eligible
+											.filter((worker) => draft.crew.includes(worker.id))
+											.map((worker) => worker.fullName)
+											.join(', ')
+									: 'Не выбраны'}
+							</summary>
+							<CrewChoices
+								people={eligible}
+								prefix={`entry.${draft.key}.staff`}
+								bind:selected={draft.crew}
+							/>
+						</details>
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<span class="text-sm font-medium tabular-nums"
+								>{#if rateMinor !== null}{draft.qty || 0} × {roubles(rateMinor)} = {roubles(
+										(draft.qty || 0) * rateMinor
+									)}{/if}</span
+							>
+							<Button
+								variant="ghost"
+								class="min-h-11 px-2 text-fg-muted"
+								aria-label="Убрать работу"
+								onclick={() => drafts.splice(index, 1)}><Trash aria-hidden="true" />Убрать</Button
+							>
+						</div>
+					</fieldset>
+				{/each}
+			</div>
+		</section>
+	</div>
+
+	<div class="flex min-w-0 flex-col gap-3">
+		{#if awaiting}
+			<div class="rounded-lg bg-tone-info-soft p-4 text-sm text-tone-info">
+				<p>К подтверждению из цеха · {awaiting}</p>
+				<p class="text-xl font-semibold tabular-nums">{roubles(day.pendingTotalMinor ?? 0)}</p>
+				<p class="mt-1 text-xs">В сумму дня войдёт после подтверждения</p>
+			</div>
+		{/if}
+		<DaySummary presentCount={marked.length} totalMinor={preview.totalMinor} shares={named} />
+		{#if awaiting}
+			<Button type="submit" formaction="?/confirm" loading={pending} class="min-h-11"
+				>Сохранить и подтвердить</Button
 			>
 		{/if}
 		<Button
 			type="submit"
-			variant={(day.pendingCount ?? 0) > 0 ? 'secondary' : 'primary'}
-			loading={pending}>Сохранить день</Button
+			variant={awaiting ? 'outline' : 'primary'}
+			loading={pending}
+			class="min-h-11"
 		>
+			{awaiting ? 'Сохранить без подтверждения' : 'Сохранить день'}
+		</Button>
 	</div>
 </form>

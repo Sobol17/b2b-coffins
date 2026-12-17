@@ -4,6 +4,7 @@
 	import { ROLE_TITLE } from '$lib/crm/labels';
 	import { crmNav } from '$lib/crm/nav';
 	import { crmFeedHref } from '$lib/crm/notifications/feed-href';
+	import PushBanner from '$lib/notifications/PushBanner.svelte';
 	import NotificationBell from '$lib/notifications/NotificationBell.svelte';
 	import { leaveOnLogout, pushStateFor } from '$lib/notifications/push-state.svelte';
 	import ContourShell from '$lib/ui/ContourShell.svelte';
@@ -48,5 +49,6 @@
 			readUrl={resolve('/crm/notifications/read')}
 		/>
 	{/snippet}
+	<PushBanner publicKey={data.push.publicKey} settings={resolve('/crm/notifications')} />
 	{@render children()}
 </ContourShell>

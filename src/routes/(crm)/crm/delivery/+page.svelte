@@ -1,5 +1,4 @@
 <script lang="ts">
-	import PushBanner from '$lib/notifications/PushBanner.svelte';
 	import DeliveredStop from '$lib/crm/delivery/DeliveredStop.svelte';
 	import PlannedStop from '$lib/crm/delivery/PlannedStop.svelte';
 	import ReadyStop from '$lib/crm/delivery/ReadyStop.svelte';
@@ -14,7 +13,6 @@
 
 <div class="mx-auto flex w-full max-w-6xl flex-col gap-6">
 	<InstallPrompt />
-	<PushBanner publicKey={data.push.publicKey} />
 	<div>
 		<h1 class="mb-2 text-3xl">Доставка</h1>
 		<p class="max-w-2xl text-fg-muted">
