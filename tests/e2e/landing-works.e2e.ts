@@ -1,8 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { login, purchaseMoneyKeys } from './fixtures';
-import { seedWorks } from './works';
+import { seedWorks, type SeededWorks } from './works';
 
-const works = seedWorks();
+let works: SeededWorks;
+test.beforeAll(() => {
+	works = seedWorks();
+});
 
 test('a guest sees the examples of the work with their covers', async ({ page }) => {
 	await page.goto('/');

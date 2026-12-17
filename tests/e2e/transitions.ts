@@ -9,13 +9,13 @@ import {
 } from '../../src/lib/server/db/schema';
 import { ACCOUNTS, type RoleKey } from './fixtures';
 import { linesOf, requestId } from './shelf';
-import { E2E_DATABASE_PATH } from './transition-cli';
+import { testData } from './test-data';
 
 export { acceptReady, addToShelf, emptyShelf, SHELF_MARK, statusOf, stockUp } from './shelf';
 export { shopSync, transition, type TransitionResult } from './transition-cli';
 
 export function e2eDb(): Db {
-	return createDb(E2E_DATABASE_PATH);
+	return createDb(testData.database);
 }
 
 /**

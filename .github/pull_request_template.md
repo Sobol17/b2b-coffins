@@ -10,4 +10,4 @@ List affected tech.md sections and version, or state that contracts are unchange
 ## Validation
 
 Record executed commands, results, and skipped or blocked checks.
-Review applicable requirements in tech.md §13.5; the full merge gate is §11.1.
+For code changes, include the local `pnpm verify` result (tech.md §11.1) and relevant checks from §13.5.
